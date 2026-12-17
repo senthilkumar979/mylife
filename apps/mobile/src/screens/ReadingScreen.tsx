@@ -230,6 +230,9 @@ export function ReadingScreen() {
           );
         })}
       </View>
+      {visibleBooks.length === 0 && books.length > 0 ? (
+        <Text style={styles.emptySessions}>No books match your search or selected status.</Text>
+      ) : null}
 
       {selectedBook ? (
         <>
