@@ -28,7 +28,6 @@ The mobile app is under `apps/mobile`.
 ```bash
 cd apps/mobile
 npm install
-npx expo install expo-sqlite
 npx expo start
 ```
 
