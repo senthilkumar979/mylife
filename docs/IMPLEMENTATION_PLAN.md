@@ -45,7 +45,14 @@ See [Backup and Restore Design](BACKUP_RESTORE_DESIGN.md), [Backup Feasibility S
 
 ## Milestone 4 — Routine & Reminders
 
-Implement after the persistence and notification foundation gates pass.
+- [x] Add routines, schedules and completion-log schema (database migration v3).
+- [x] Add repository operations for routine creation, activation, schedules, completions and daily-target progress.
+- [ ] Validate migration from v2 and all repository operations on iPhone.
+- [ ] Add routine management and daily progress UI.
+- [ ] Integrate local notifications after Expo SDK 58 compatibility and permission behaviour are validated.
+- [ ] Add quiet hours, schedule edits/removal, notification rescheduling and streak calculations.
+
+Notification delivery and background execution must remain best-effort; do not promise exact-time delivery.
 
 ## Engineering rules
 
