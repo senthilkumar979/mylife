@@ -1477,3 +1477,108 @@ export async function getYearInReview(
     }))
   };
 }
+
+
+export type MilestoneCategory = "personal" | "family" | "learning" | "career" | "health" | "finance" | "other";
+export type MilestoneStatus = "active" | "completed" | "paused" | "cancelled";
+export type PersonalMilestone = {
+  id: string;
+  title: string;
+  description: string | null;
+  category: MilestoneCategory;
+  target_date: string | null;
+  progress: number;
+  status: MilestoneStatus;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type PersonalMilestoneInput = {
+  title: string;
+  description?: string | null;
+  category?: MilestoneCategory;
+  targetDate?: string | null;
+  progress?: number;
+};
+
+function validateMilestone(input: PersonalMilestoneInput): void {
+  if (!input.title.trim()) throw new Error("Milestone title cannot be empty.");
+  if (input.title.trim().length > 120) throw new Error("Milestone title must be 120 characters or fewer.");
+  if (input.description && input.description.length > 2000) throw new Error("Description must be 2,000 characters or fewer.");
+  if (input.targetDate) validateLocalDate(input.targetDate, "Target date");
+  if (input.progress !== undefined && (!Number.isInteger(input.progress) || input.progress < 0 || input.progress > 100)) {
+    throw new Error("Progress must be a whole number between 0 and 100.");
+  }
+  if (input.category && !["personal", "family", "learning", "career", "health", "finance", "other"].includes(input.category)) {
+    throw new Error("Choose a valid milestone category.");
+  }
+}
+
+export async function createPersonalMilestone(db: SQLiteDatabase, input: PersonalMilestoneInput): Promise<PersonalMilestone> {
+  validateMilestone(input);
+  const now = new Date().toISOString();
+  const milestone: PersonalMilestone = {
+    id: await createId(db), title: input.title.trim(),
+    description: input.description?.trim() || null,
+    category: input.category ?? "personal", target_date: input.targetDate || null,
+    progress: input.progress ?? 0, status: input.progress === 100 ? "completed" : "active",
+    completed_at: input.progress === 100 ? now : null, created_at: now, updated_at: now
+  };
+  await db.runAsync(
+    `INSERT INTO personal_milestones
+      (id, title, description, category, target_date, progress, status, completed_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    milestone.id, milestone.title, milestone.description, milestone.category,
+    milestone.target_date, milestone.progress, milestone.status, milestone.completed_at, now, now
+  );
+  return milestone;
+}
+
+export async function updatePersonalMilestone(db: SQLiteDatabase, id: string, input: PersonalMilestoneInput): Promise<void> {
+  validateMilestone(input);
+  const existing = await db.getFirstAsync<PersonalMilestone>("SELECT * FROM personal_milestones WHERE id = ?", id);
+  if (!existing) throw new Error("Milestone not found.");
+  const progress = input.progress ?? existing.progress;
+  const status: MilestoneStatus = progress === 100 ? "completed" :
+    existing.status === "cancelled" ? "cancelled" :
+    existing.status === "paused" ? "paused" : "active";
+  const now = new Date().toISOString();
+  const completedAt = status === "completed" ? (existing.completed_at ?? now) : null;
+  await db.runAsync(
+    `UPDATE personal_milestones SET title = ?, description = ?, category = ?,
+      target_date = ?, progress = ?, status = ?, completed_at = ?, updated_at = ?
+     WHERE id = ?`,
+    input.title.trim(), input.description?.trim() || null,
+    input.category ?? existing.category, input.targetDate === undefined ? existing.target_date : input.targetDate,
+    progress, status, completedAt, now, id
+  );
+}
+
+export async function listPersonalMilestones(
+  db: SQLiteDatabase,
+  status: "active" | "paused" | "completed" | "cancelled" | "all" = "active"
+): Promise<PersonalMilestone[]> {
+  const filter = status === "all" ? "" : "WHERE status = ?";
+  return db.getAllAsync<PersonalMilestone>(
+    `SELECT * FROM personal_milestones ${filter}
+     ORDER BY CASE WHEN status = 'active' THEN 0 WHEN status = 'paused' THEN 1 ELSE 2 END,
+       CASE WHEN target_date IS NULL THEN 1 ELSE 0 END, target_date ASC, updated_at DESC`,
+    ...(status === "all" ? [] : [status])
+  );
+}
+
+export async function setPersonalMilestoneStatus(
+  db: SQLiteDatabase, id: string, status: "active" | "paused" | "cancelled"
+): Promise<void> {
+  const now = new Date().toISOString();
+  const result = await db.runAsync(
+    "UPDATE personal_milestones SET status = ?, completed_at = NULL, updated_at = ? WHERE id = ?",
+    status, now, id
+  );
+  if (result.changes === 0) throw new Error("Milestone not found.");
+}
+
+export async function deletePersonalMilestone(db: SQLiteDatabase, id: string): Promise<void> {
+  const result = await db.runAsync("DELETE FROM personal_milestones WHERE id = ?", id);
+  if (result.changes === 0) throw new Error("Milestone not found.");
+}
