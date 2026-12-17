@@ -9,8 +9,9 @@
 - [x] Generate opaque capture IDs with SQLite `randomblob(16)`; remove the non-cryptographic JavaScript fallback.
 - [x] Add GitHub Actions validation for dependency installation, TypeScript typecheck and Expo SDK dependency diagnostics on mobile pull requests and main pushes.\n- [ ] Install dependencies and run typecheck on the developer Mac; fix any issues reported by CI.
 - [ ] Verify save/load after app restart on a physical iPhone.
-- [ ] Configure native iOS App Group and WidgetKit extension.
-- [ ] Verify widget reads a shared, read-only snapshot.
+- [x] Select Expo Widgets for the iOS WidgetKit extension; configure the MyLife App Group and initial Today widget target.
+- [ ] Build and verify the Expo Widgets native target on the developer Mac; keep Android widgets disabled.
+- [ ] Connect the widget to a compact, read-only App Group snapshot derived from SQLite; verify refresh after app data changes.
 - [ ] Add versioned JSON export and browser import smoke test.
 
 ### Validation gate
