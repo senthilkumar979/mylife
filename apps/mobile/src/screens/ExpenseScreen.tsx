@@ -88,6 +88,8 @@ export function ExpenseScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [exportStartDate, setExportStartDate] = useState(() => monthBounds(localDateKey().slice(0, 7)).start);
+  const [exportEndDate, setExportEndDate] = useState(() => monthBounds(localDateKey().slice(0, 7)).end);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -186,19 +188,18 @@ export function ExpenseScreen() {
     }
   };
 
-  const exportSelectedMonth = async () => {
+  const exportDateRange = async () => {
     if (exporting) return;
     try {
       setExporting(true);
       setError(null);
-      const { start, end } = monthBounds(selectedMonth);
-      const rows = await listExpenseTransactionsForExport(db, start, end);
+      const rows = await listExpenseTransactionsForExport(db, exportStartDate.trim(), exportEndDate.trim());
       if (rows.length === 0) {
-        setError("There are no transactions to export for this month.");
+        setError("There are no transactions to export for this date range.");
         return;
       }
       if (!FileSystem.cacheDirectory) throw new Error("Temporary file storage is unavailable.");
-      const filename = `mylife-expenses-${selectedMonth}.csv`;
+      const filename = `mylife-expenses-${exportStartDate.trim()}-to-${exportEndDate.trim()}.csv`;
       const fileUri = `${FileSystem.cacheDirectory}${filename}`;
       const csv = buildExpenseCsv(rows);
       await FileSystem.writeAsStringAsync(fileUri, csv, { encoding: FileSystem.EncodingType.UTF8 });
@@ -207,7 +208,7 @@ export function ExpenseScreen() {
       await Sharing.shareAsync(fileUri, {
         mimeType: "text/csv",
         UTI: "public.comma-separated-values-text",
-        dialogTitle: `Export expenses · ${monthLabel(selectedMonth)}`
+        dialogTitle: `Export expenses · ${exportStartDate.trim()} to ${exportEndDate.trim()}`
       });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to export expenses.");
@@ -293,9 +294,37 @@ export function ExpenseScreen() {
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Next month" disabled={selectedMonth >= localDateKey().slice(0, 7)} onPress={() => setSelectedMonth(month => shiftMonth(month, 1))} style={[styles.monthArrow, selectedMonth >= localDateKey().slice(0, 7) && styles.disabled]}><Text style={styles.monthArrowText}>›</Text></Pressable>
         </View>
-        <Pressable accessibilityRole="button" disabled={exporting} onPress={() => void exportSelectedMonth()} style={[styles.exportButton, exporting && styles.disabled]}>
-          <Text style={styles.exportButtonText}>{exporting ? "Preparing CSV…" : "Export month as CSV"}</Text>
-        </Pressable>
+        <View style={styles.exportCard}>
+          <Text style={styles.breakdownTitle}>Export transactions</Text>
+          <Text style={styles.exportHint}>Choose an inclusive date range. EUR and INR remain separate in the CSV.</Text>
+          <View style={styles.exportDateRow}>
+            <View style={styles.exportDateField}>
+              <Text style={styles.fieldLabel}>FROM · YYYY-MM-DD</Text>
+              <TextInput
+                value={exportStartDate}
+                onChangeText={setExportStartDate}
+                placeholder="YYYY-MM-DD"
+                autoCapitalize="none"
+                style={styles.input}
+                accessibilityLabel="Export start date"
+              />
+            </View>
+            <View style={styles.exportDateField}>
+              <Text style={styles.fieldLabel}>TO · YYYY-MM-DD</Text>
+              <TextInput
+                value={exportEndDate}
+                onChangeText={setExportEndDate}
+                placeholder="YYYY-MM-DD"
+                autoCapitalize="none"
+                style={styles.input}
+                accessibilityLabel="Export end date"
+              />
+            </View>
+          </View>
+          <Pressable accessibilityRole="button" disabled={exporting} onPress={() => void exportDateRange()} style={[styles.exportButton, exporting && styles.disabled]}>
+            <Text style={styles.exportButtonText}>{exporting ? "Preparing CSV…" : "Export date range as CSV"}</Text>
+          </Pressable>
+        </View>
         <View style={styles.summaryGrid}>
           {(["EUR", "INR"] as const).map(code => {
             const spent = monthlySummary.find(row => row.currency === code && row.type === "expense");
@@ -458,7 +487,11 @@ const styles = StyleSheet.create({
   currentMonthLabel: { color: colors.violet, fontSize: 8, fontWeight: "800", letterSpacing: 1.2, marginTop: 2 },
   comparisonCard: { backgroundColor: colors.white, borderRadius: 14, padding: 13, marginTop: 12, gap: 12 },
   comparisonRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  exportButton: { backgroundColor: colors.violetSoft, borderRadius: 11, paddingVertical: 11, alignItems: "center", marginBottom: 10 },
+  exportCard: { backgroundColor: colors.white, borderRadius: 14, padding: 13, marginBottom: 10, gap: 9, borderWidth: 1, borderColor: colors.border },
+  exportHint: { color: colors.textMuted, fontSize: 10, lineHeight: 15 },
+  exportDateRow: { flexDirection: "row", gap: 8 },
+  exportDateField: { flex: 1, gap: 5 },
+  exportButton: { backgroundColor: colors.violetSoft, borderRadius: 11, paddingVertical: 11, alignItems: "center", marginTop: 2 },
   exportButtonText: { color: colors.violet, fontSize: 11, fontWeight: "800" },
   summaryGrid: { flexDirection: "row", gap: 9 },
   summaryCard: { flex: 1, backgroundColor: colors.white, borderRadius: 13, padding: 12, borderWidth: 1, borderColor: colors.border },
