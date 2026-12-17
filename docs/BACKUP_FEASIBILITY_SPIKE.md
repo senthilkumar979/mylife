@@ -241,3 +241,67 @@ References:
 - RNQC 1.x implementation coverage: https://github.com/margelo/react-native-quick-crypto/blob/main/.docs/implementation-coverage.md
 
 **Implementation consequence:** Use the asynchronous Argon2id API; test Expo prebuild and the sodium build flag as separate gates. The package's documented API coverage is not a substitute for a physical-device test.
+
+
+## 11. Archive and bounded-memory feasibility review — 2026-12-17
+
+### Expo file I/O
+
+Expo SDK 58's `expo-file-system` documentation describes:
+- `File.readableStream()`, backed by a `FileHandle`, reading 1,024-byte chunks by default.
+- `File.writableStream()`, also backed by a `FileHandle`.
+- Random-access asynchronous `FileHandle.readBytes()` and `writeBytes()`.
+- Explicit `FileHandle.close()` requirements.
+
+This is a useful native file-I/O foundation for a streaming archive pipeline. The SDK 58 docs list these APIs for iOS, Android and tvOS; they do not establish that the exact same Expo FileSystem implementation is available to the future browser importer. The browser importer should use browser File/Blob streams and a shared format-level implementation where possible.
+
+Reference: https://docs.expo.dev/versions/v58.0.0/sdk/filesystem/
+
+### Archive candidate: fflate 0.8.x
+
+The `fflate` project documents:
+- Streaming ZIP creation using `Zip`, `ZipDeflate`, `AsyncZipDeflate` and `ZipPassThrough`.
+- Streaming extraction using `Unzip` and registered decompression implementations.
+- ZIP64 support in the 0.8.4 changelog.
+- Browser-oriented async processing using workers, with an explicit worker startup overhead.
+
+This makes fflate a plausible cross-runtime archive candidate, but it is not approved. The React Native runtime must be tested for worker availability and async API behaviour. If worker APIs are unavailable or unreliable, synchronous streaming transforms may block the JS thread; this needs a physical-device benchmark. The archive pipeline must not use convenience APIs that materialize the entire ZIP into one `Uint8Array`.
+
+References:
+- https://www.npmjs.com/package/fflate
+- https://github.com/101arrowz/fflate/blob/master/CHANGELOG.md
+
+### Important streaming-unzip integrity caveat
+
+A recent upstream issue reports that fflate 0.8.3's streaming `Unzip` can emit an earlier entry when the input archive is truncated before a later entry, without reporting the incomplete archive; `unzipSync` rejects the same input. This means successful per-entry streaming callbacks alone are not proof that the complete ZIP archive was received.
+
+Required safeguards:
+- Require and validate the final ZIP end-of-central-directory record (including ZIP64 locator/record when applicable).
+- Validate central-directory entry count, offsets, sizes, names and CRCs against the streamed entries.
+- Require the encrypted envelope's authenticated payload length and whole-payload integrity checks to pass before treating the archive as valid.
+- Add truncation tests at every boundary: inside local header, file data, data descriptor, central directory, ZIP64 structures and end record.
+- Never restore/activate data merely because some files were emitted by the streaming parser.
+
+Upstream report: https://github.com/101arrowz/fflate/issues/323
+
+### Encryption / compression pipeline risk
+
+The approved encryption decision specifies XChaCha20-Poly1305 AEAD over the complete compressed payload. The current research has not yet established whether the selected RNQC API can process that payload incrementally while preserving the approved authenticated-envelope semantics.
+
+A one-shot AEAD call over a large archive may require the complete plaintext and ciphertext in memory. That could defeat the bounded-memory archive requirement.
+
+Do not silently replace the approved format. The POC must explicitly measure peak memory and determine whether:
+1. the chosen implementation can safely process the agreed envelope with bounded memory; or
+2. a separately reviewed, versioned chunked-AEAD envelope design is needed.
+
+Any chunked format would be a change to the approved archive design and requires an explicit product/security decision before implementation. Each chunk would need independent authentication, strict ordering/index binding, nonce uniqueness, authenticated finalization, truncation detection, and a documented browser implementation. Do not invent a home-grown streaming cipher mode.
+
+### Current decision
+
+- Add `fflate` 0.8.x as an archive candidate only.
+- Use Expo SDK 58 FileSystem streams as the native file-I/O POC candidate.
+- Do not approve fflate until native worker/stream behaviour, memory use, ZIP64, truncation and malformed-archive tests pass.
+- Treat streaming ZIP parser completion and encrypted-envelope integrity as separate validation gates.
+- Resolve the one-shot-versus-bounded-memory AEAD question before production backup implementation.
+
+**Status:** Documentation research only; no package installation, native archive test, memory benchmark, or physical-device validation has been performed.
