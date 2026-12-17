@@ -67,9 +67,8 @@ export async function syncRoutineNotifications(db: SQLiteDatabase): Promise<void
     existing.delete(identifier);
   }
 
-  const staleIdentifiers = [...existing.keys()];
-  if (staleIdentifiers.length) {
-    await Notifications.cancelScheduledNotificationsAsync(staleIdentifiers);
+  for (const identifier of existing.keys()) {
+    await Notifications.cancelScheduledNotificationAsync(identifier);
   }
 }
 
