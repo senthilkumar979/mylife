@@ -35,10 +35,6 @@ const RoutineWidgetView = (
     ? Math.min(selectedRoutine.completed, selectedRoutine.target)
     : props.completed;
   const headlineTotal = selectedRoutine ? selectedRoutine.target : props.total;
-  const headlineProgress = headlineTotal > 0
-    ? Math.round((headlineCompleted / headlineTotal) * 100)
-    : 0;
-
   if (environment.widgetFamily === "systemSmall") {
     return (
       <VStack modifiers={[
@@ -47,13 +43,13 @@ const RoutineWidgetView = (
       ]}>
         <Text modifiers={[font({ weight: "bold", size: 15 })]}>MyLife</Text>
         <Text modifiers={[font({ size: 11 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
-          {selectedRoutine ? selectedRoutine.name.toUpperCase() : "ROUTINES"}
+          ROUTINES
         </Text>
         <Text modifiers={[font({ weight: "bold", size: 29 })]}>
           {headlineCompleted}/{headlineTotal}
         </Text>
         <Text modifiers={[font({ size: 12 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
-          {selectedRoutine ? "daily target" : `goals complete · ${progress}%`}
+          {selectedRoutine ? selectedRoutine.name : `goals complete · ${progress}%`}
         </Text>
       </VStack>
     );
