@@ -44,7 +44,7 @@ async function runSnapshotPoc(): Promise<Report> {
 
     destination = await SQLite.openDatabaseAsync(SNAPSHOT_NAME);
     await destination.execAsync("DROP TABLE IF EXISTS poc_rows;");
-    let signalFirstBatch: (() => void) | null = null;
+    let signalFirstBatch: () => void = () => undefined;
     const firstBatchCommitted = new Promise<void>(resolve => {
       signalFirstBatch = resolve;
     });
@@ -56,8 +56,7 @@ async function runSnapshotPoc(): Promise<Report> {
           await source!.runAsync("INSERT INTO poc_rows (id, batch_id, row_kind) VALUES (?, ?, ?)", `${batchId}-b`, batchId, "b");
         });
         if (index === 0) {
-          signalFirstBatch?.();
-          signalFirstBatch = null;
+          signalFirstBatch();
         }
         if (index % 4 === 0) await new Promise<void>(resolve => setTimeout(resolve, 0));
       }
