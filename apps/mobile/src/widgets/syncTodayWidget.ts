@@ -61,8 +61,9 @@ export async function syncTodayWidget(db: SQLiteDatabase): Promise<void> {
        LIMIT 1`,
       today, today, weekdayBit, currentTime
     ),
-    db.getAllAsync<{ name: string; completed: number; target: number }>(
+    db.getAllAsync<{ id: string; name: string; completed: number; target: number }>(
       `SELECT
+         r.id,
          r.name,
          COALESCE(c.completion_count, 0) AS completed,
          r.daily_target AS target
@@ -78,8 +79,7 @@ export async function syncTodayWidget(db: SQLiteDatabase): Promise<void> {
          AND (r.end_date IS NULL OR r.end_date >= ?)
        ORDER BY
          CASE WHEN COALESCE(c.completion_count, 0) >= r.daily_target THEN 1 ELSE 0 END,
-         r.name COLLATE NOCASE ASC
-       LIMIT 6`,
+         r.name COLLATE NOCASE ASC`,
       today, today, today
     ),
     db.getFirstAsync<{ content: string }>(
@@ -91,13 +91,21 @@ export async function syncTodayWidget(db: SQLiteDatabase): Promise<void> {
     )
   ]);
 
-  const routineHighlights = routineRows.length > 0
-    ? routineRows.map(routine => {
-        const name = routine.name.replace(/\\s+/g, " ").trim();
-        const completed = Math.min(routine.completed, routine.target);
-        return `${name} · ${completed}/${routine.target}`;
-      }).join("\\n")
+  const routineItems = routineRows.map(routine => ({
+    id: routine.id,
+    name: routine.name.replace(/\\s+/g, " ").trim(),
+    completed: Math.min(routine.completed, routine.target),
+    target: routine.target
+  }));
+  const routineHighlights = routineItems.length > 0
+    ? routineItems.slice(0, 6).map(routine => `${routine.name} · ${routine.completed}/${routine.target}`).join("\\n")
     : "No active routines yet";
+
+  const routineOptions = [
+    { name: "All routines", value: "all" },
+    ...routineItems.map(routine => ({ name: routine.name, value: routine.id }))
+  ];
+  routineWidget.setConfigurationParameterEnum("routineId", routineOptions);
 
   const completed = routineProgress?.completed ?? 0;
   const total = routineProgress?.total ?? 0;
@@ -120,7 +128,8 @@ export async function syncTodayWidget(db: SQLiteDatabase): Promise<void> {
     routineWidget.updateSnapshot({
       completed,
       total,
-      highlights: routineHighlights
+      highlights: routineHighlights,
+      routineItems: JSON.stringify(routineItems)
     }),
     captureWidget.updateSnapshot({
       inboxCount,
