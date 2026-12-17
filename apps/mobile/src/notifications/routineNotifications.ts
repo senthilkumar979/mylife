@@ -100,8 +100,8 @@ export async function disableRoutineNotifications(db: SQLiteDatabase): Promise<v
   const identifiers = pending
     .filter(item => item.identifier.startsWith(IDENTIFIER_PREFIX))
     .map(item => item.identifier);
-  if (identifiers.length) {
-    await Notifications.cancelScheduledNotificationsAsync(identifiers);
+  for (const identifier of identifiers) {
+    await Notifications.cancelScheduledNotificationAsync(identifier);
   }
 }
 
