@@ -122,6 +122,15 @@ export function DashboardScreen({ onNavigate }: Props) {
               <Text style={styles.featureLink}>Open inbox  →</Text>
             </SurfaceCard>
           </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => onNavigate("reading")} style={styles.featurePressable}>
+            <SurfaceCard accent={colors.coral} style={styles.featureCard}>
+              <View style={[styles.featureIcon, { backgroundColor: colors.coralSoft }]}><Text style={[styles.featureGlyph, { color: colors.coral }]}>▤</Text></View>
+              <Text style={styles.featureTitle}>Reading</Text>
+              <Text style={styles.featureMetric}>Personal library</Text>
+              <Text style={styles.featureDescription}>Track pages and keep ideas from books.</Text>
+              <Text style={styles.featureLink}>Open library  →</Text>
+            </SurfaceCard>
+          </Pressable>
         </View>
 
         <View style={styles.sectionHeading}>
@@ -176,8 +185,8 @@ const styles = StyleSheet.create({
   sectionHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginBottom: 12, marginTop: 2 },
   sectionTitle: { color: colors.ink, fontSize: 18, fontWeight: "800", letterSpacing: -0.3 },
   sectionHint: { color: colors.textMuted, fontSize: 10 },
-  featureGrid: { flexDirection: "row", gap: 11, marginBottom: 24 },
-  featurePressable: { flex: 1 },
+  featureGrid: { flexDirection: "row", flexWrap: "wrap", gap: 11, marginBottom: 24 },
+  featurePressable: { width: "48%", flexGrow: 1 },
   featureCard: { minHeight: 190, padding: 13, borderRadius: radii.card },
   featureIcon: { width: 35, height: 35, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 13 },
   featureGlyph: { fontSize: 20, fontWeight: "700" },
