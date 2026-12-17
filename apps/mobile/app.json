@@ -39,7 +39,8 @@
               "ios": {
                 "supportedFamilies": [
                   "systemSmall",
-                  "systemMedium"
+                  "systemMedium",
+                  "systemLarge"
                 ],
                 "initialLayout": "src/widgets/TodayWidget.tsx"
               }

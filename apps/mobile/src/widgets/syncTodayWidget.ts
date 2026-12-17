@@ -4,6 +4,7 @@ import { todayWidget } from "./registerTodayWidget";
 export type TodayWidgetSnapshot = {
   routinesCompleted: number;
   routinesTotal: number;
+  routineHighlights: string;
   captureInboxCount: number;
   nextReminder: string;
 };
@@ -25,7 +26,7 @@ export async function syncTodayWidget(db: SQLiteDatabase): Promise<void> {
   const weekdayBit = 1 << now.getDay();
   const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 
-  const [routineProgress, captureCount, reminder] = await Promise.all([
+  const [routineProgress, captureCount, reminder, routineRows] = await Promise.all([
     db.getFirstAsync<{ completed: number; total: number }>(
       `SELECT
          COALESCE(SUM(CASE WHEN COALESCE(c.completion_count, 0) >= r.daily_target THEN 1 ELSE 0 END), 0) AS completed,
@@ -57,12 +58,42 @@ export async function syncTodayWidget(db: SQLiteDatabase): Promise<void> {
        ORDER BY s.local_time ASC
        LIMIT 1`,
       today, today, weekdayBit, currentTime
+    ),
+    db.getAllAsync<{ name: string; completed: number; target: number }>(
+      `SELECT
+         r.name,
+         COALESCE(c.completion_count, 0) AS completed,
+         r.daily_target AS target
+       FROM routines r
+       LEFT JOIN (
+         SELECT routine_id, COUNT(*) AS completion_count
+         FROM routine_completions
+         WHERE local_date = ?
+         GROUP BY routine_id
+       ) c ON c.routine_id = r.id
+       WHERE r.is_active = 1
+         AND (r.start_date IS NULL OR r.start_date <= ?)
+         AND (r.end_date IS NULL OR r.end_date >= ?)
+       ORDER BY
+         CASE WHEN COALESCE(c.completion_count, 0) >= r.daily_target THEN 1 ELSE 0 END,
+         r.name COLLATE NOCASE ASC
+       LIMIT 6`,
+      today, today, today
     )
   ]);
+
+  const routineHighlights = routineRows.length > 0
+    ? routineRows.map(routine => {
+        const name = routine.name.replace(/\s+/g, " ").trim();
+        const completed = Math.min(routine.completed, routine.target);
+        return `${name} · ${completed}/${routine.target}`;
+      }).join("\n")
+    : "No active routines yet";
 
   const snapshot: TodayWidgetSnapshot = {
     routinesCompleted: routineProgress?.completed ?? 0,
     routinesTotal: routineProgress?.total ?? 0,
+    routineHighlights,
     captureInboxCount: captureCount?.count ?? 0,
     nextReminder: reminder
       ? `${reminder.local_time} · ${reminder.name}`
