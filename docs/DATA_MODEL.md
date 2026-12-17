@@ -23,6 +23,10 @@
 - PersonalMilestone: title, description, category, target date, optional progress/target/unit, status and completion date.
 - Attachment: relative path, MIME type, filename, size, checksum and creation timestamp.
 
+## Expense Tracker v1 scope
+
+Expense transactions record income or expense, a positive integer amount in minor currency units, explicit EUR or INR currency, optional category, optional description and local occurrence date. Amounts are never stored as floating-point values. Reporting groups by currency; EUR and INR must not be added together. Currency conversion and exchange-rate provenance are deferred until a separate, explicit conversion design is approved. Categories are typed as income or expense; built-in categories cannot be archived, while custom categories can be archived without deleting historical transactions.
+
 ## Reading Tracker v1 scope
 
 The first implementation stores book title, author, optional relative cover attachment path, total pages, current page, genre, language, ISBN, status, rating and start/completion dates. Reading sessions store local session date, page range, pages read, optional duration and note. Book journal entries support notes, quotes, lessons, observations, characters and summaries with optional page references.
