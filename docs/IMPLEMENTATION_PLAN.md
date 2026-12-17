@@ -53,8 +53,11 @@ See [Backup and Restore Design](BACKUP_RESTORE_DESIGN.md), [Backup Feasibility S
 - [x] Add daily progress display based on logged completions.
 - [x] Add repository and UI support for editing an existing reminder schedule without creating a duplicate.
 - [ ] Validate UI and repository flows on a physical iPhone.
-- [x] Add an initial Expo SDK 58 local-notification integration with explicit permission opt-in and repeating weekday calendar triggers.\n- [ ] Validate scheduling, rescheduling, pause/delete cleanup, timezone travel behaviour and iOS pending-request capacity on a physical iPhone.
-- [ ] Add quiet hours, schedule edits/removal, notification rescheduling and streak calculations.
+- [x] Add an initial Expo SDK 58 local-notification integration with explicit permission opt-in and repeating weekday calendar triggers.
+- [ ] Validate scheduling, rescheduling, pause/delete cleanup, timezone travel behaviour and iOS pending-request capacity on a physical iPhone.
+- [x] Add configurable quiet hours with overnight-range support; reminders inside the quiet window are skipped rather than delayed.
+- [ ] Validate quiet-hour boundary cases and notification rescheduling on a physical iPhone.
+- [ ] Add streak calculations.
 
 Notification delivery and background execution must remain best-effort; do not promise exact-time delivery.
 

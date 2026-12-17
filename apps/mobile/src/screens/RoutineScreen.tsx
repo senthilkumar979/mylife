@@ -9,7 +9,7 @@ import {
   View
 } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
-import { areRoutineNotificationsEnabled, disableRoutineNotifications, enableRoutineNotifications, syncRoutineNotifications } from "../notifications/routineNotifications";
+import { areRoutineNotificationsEnabled, disableRoutineNotifications, enableRoutineNotifications, getQuietHours, saveQuietHours, syncRoutineNotifications, type QuietHours } from "../notifications/routineNotifications";
 import { colors, radii, spacing } from "../design/tokens";
 import {
   addRoutineSchedule,
@@ -58,6 +58,8 @@ export function RoutineScreen() {
   const [error, setError] = useState<string | null>(null);
   const [notificationStatus, setNotificationStatus] = useState<string>("Not enabled");
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  const [quietHours, setQuietHours] = useState<QuietHours>({ enabled: false, start: "22:00", end: "07:00" });
+  const [quietHoursSaving, setQuietHoursSaving] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -66,6 +68,7 @@ export function RoutineScreen() {
       const remindersEnabled = await areRoutineNotificationsEnabled(db);
       setNotificationsEnabled(remindersEnabled);
       setNotificationStatus(remindersEnabled ? "Enabled" : "Not enabled");
+      setQuietHours(await getQuietHours(db));
       const rows = await listRoutines(db, showInactive);
       setRoutines(rows);
       const scheduleEntries = await Promise.all(rows.map(async routine => [
@@ -106,6 +109,19 @@ export function RoutineScreen() {
       setNotificationStatus("Disabled");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to disable reminders.");
+    }
+  };
+
+  const saveQuietHoursSettings = async () => {
+    try {
+      setQuietHoursSaving(true);
+      await saveQuietHours(db, quietHours);
+      await syncRoutineNotifications(db);
+      setError(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save quiet hours.");
+    } finally {
+      setQuietHoursSaving(false);
     }
   };
 
@@ -229,6 +245,40 @@ export function RoutineScreen() {
       <View style={styles.sectionIntro}>
         <Text style={styles.title}>Your routines</Text>
         <Text style={styles.subtitle}>Consistency is built one day at a time.</Text>
+        <View style={styles.notificationPanel}>
+          <View style={styles.notificationRow}>
+            <View style={styles.notificationCopy}>
+              <Text style={styles.notificationTitle}>Routine reminders</Text>
+              <Text style={styles.notificationStatus}>{notificationStatus}</Text>
+            </View>
+            <Pressable accessibilityRole="button" onPress={() => void (notificationsEnabled ? disableNotifications() : enableNotifications())} style={styles.notificationButton}>
+              <Text style={styles.notificationButtonText}>{notificationsEnabled ? "Disable" : "Enable"}</Text>
+            </Pressable>
+          </View>
+          <View style={styles.quietHeading}>
+            <View style={styles.notificationCopy}>
+              <Text style={styles.notificationTitle}>Quiet hours</Text>
+              <Text style={styles.notificationStatus}>Suppress reminders during these hours</Text>
+            </View>
+            <Pressable accessibilityRole="switch" accessibilityState={{ checked: quietHours.enabled }} onPress={() => setQuietHours(value => ({ ...value, enabled: !value.enabled }))} style={[styles.quietToggle, quietHours.enabled && styles.quietToggleActive]}>
+              <Text style={[styles.quietToggleText, quietHours.enabled && styles.quietToggleTextActive]}>{quietHours.enabled ? "On" : "Off"}</Text>
+            </Pressable>
+          </View>
+          <View style={styles.quietFields}>
+            <View style={styles.quietField}>
+              <Text style={styles.fieldLabel}>From</Text>
+              <TextInput value={quietHours.start} onChangeText={value => setQuietHours(current => ({ ...current, start: value }))} placeholder="22:00" keyboardType="numbers-and-punctuation" maxLength={5} style={styles.quietInput} />
+            </View>
+            <View style={styles.quietField}>
+              <Text style={styles.fieldLabel}>Until</Text>
+              <TextInput value={quietHours.end} onChangeText={value => setQuietHours(current => ({ ...current, end: value }))} placeholder="07:00" keyboardType="numbers-and-punctuation" maxLength={5} style={styles.quietInput} />
+            </View>
+            <Pressable accessibilityRole="button" disabled={quietHoursSaving} onPress={() => void saveQuietHoursSettings()} style={[styles.saveQuietButton, quietHoursSaving && styles.disabled]}>
+              <Text style={styles.saveQuietText}>{quietHoursSaving ? "Saving…" : "Save"}</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.quietHint}>Overnight ranges are supported. Reminders inside quiet hours are skipped, not delayed.</Text>
+        </View>
       </View>
 
       <View style={styles.form}>
@@ -337,12 +387,24 @@ const styles = StyleSheet.create({
   heroDivider: { width: 1, height: 34, backgroundColor: "#555873" },
   heroOrb: { position: "absolute", width: 150, height: 150, borderRadius: 75, backgroundColor: colors.violet, opacity: 0.25, right: -48, top: -55 },
   sectionIntro: { marginBottom: 16 },
-  notificationRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 14, padding: 12, borderRadius: radii.control, backgroundColor: colors.violetSoft },
+  notificationPanel: { marginTop: 14, padding: 12, borderRadius: radii.control, backgroundColor: colors.violetSoft, gap: 12 },
+  notificationRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   notificationCopy: { flex: 1, gap: 3 },
   notificationTitle: { color: colors.ink, fontSize: 13, fontWeight: "700" },
   notificationStatus: { color: colors.textMuted, fontSize: 11 },
   notificationButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: radii.control, backgroundColor: colors.violet },
   notificationButtonText: { color: colors.white, fontSize: 12, fontWeight: "700" },
+  quietHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border },
+  quietToggle: { minWidth: 52, height: 32, alignItems: "center", justifyContent: "center", borderRadius: radii.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  quietToggleActive: { backgroundColor: colors.violet, borderColor: colors.violet },
+  quietToggleText: { color: colors.textMuted, fontSize: 11, fontWeight: "700" },
+  quietToggleTextActive: { color: colors.white },
+  quietFields: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  quietField: { flex: 1, gap: 4 },
+  quietInput: { borderWidth: 1, borderColor: colors.border, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 8, color: colors.ink, fontSize: 13, backgroundColor: colors.white },
+  saveQuietButton: { minHeight: 38, justifyContent: "center", paddingHorizontal: 13, borderRadius: 9, backgroundColor: colors.ink },
+  saveQuietText: { color: colors.white, fontSize: 11, fontWeight: "700" },
+  quietHint: { color: colors.textMuted, fontSize: 10, lineHeight: 14 },
   title: { color: colors.ink, fontSize: 25, fontWeight: "800", letterSpacing: -0.4 },
   subtitle: { color: colors.textMuted, fontSize: 13, marginTop: 4 },
   form: { backgroundColor: colors.white, padding: 17, borderRadius: radii.card, gap: 12, borderWidth: 1, borderColor: colors.border },
