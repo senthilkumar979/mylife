@@ -57,7 +57,7 @@ See [Backup and Restore Design](BACKUP_RESTORE_DESIGN.md), [Backup Feasibility S
 - [ ] Validate scheduling, rescheduling, pause/delete cleanup, timezone travel behaviour and iOS pending-request capacity on a physical iPhone.
 - [x] Add configurable quiet hours with overnight-range support; reminders inside the quiet window are skipped rather than delayed.
 - [ ] Validate quiet-hour boundary cases and notification rescheduling on a physical iPhone.
-- [ ] Add streak calculations.
+- [x] Derive current and best routine streaks from completion logs; show per-routine streaks and the active-routine personal best on Today.
 
 Notification delivery and background execution must remain best-effort; do not promise exact-time delivery.
 
