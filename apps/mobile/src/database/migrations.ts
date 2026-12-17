@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-const DATABASE_VERSION = 5;
+const DATABASE_VERSION = 6;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   const result = await db.getFirstAsync<{ user_version: number }>(
@@ -171,6 +171,43 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
 
     if (currentVersion < 5) {
       await db.execAsync(`ALTER TABLE books ADD COLUMN cover_path TEXT; INSERT OR REPLACE INTO app_meta (key, value) VALUES ('database_version', '5');`);
+    }
+
+    if (currentVersion < 6) {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS expense_categories (
+          id TEXT PRIMARY KEY NOT NULL,
+          name TEXT NOT NULL,
+          type TEXT NOT NULL CHECK (type IN ('income', 'expense')),
+          is_builtin INTEGER NOT NULL DEFAULT 0 CHECK (is_builtin IN (0, 1)),
+          is_archived INTEGER NOT NULL DEFAULT 0 CHECK (is_archived IN (0, 1)),
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          UNIQUE (name COLLATE NOCASE, type)
+        );
+
+        CREATE TABLE IF NOT EXISTS expense_transactions (
+          id TEXT PRIMARY KEY NOT NULL,
+          type TEXT NOT NULL CHECK (type IN ('income', 'expense')),
+          amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+          currency TEXT NOT NULL CHECK (currency IN ('EUR', 'INR')),
+          category_id TEXT REFERENCES expense_categories(id) ON DELETE SET NULL,
+          description TEXT,
+          occurred_on TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_expense_transactions_date
+          ON expense_transactions(occurred_on DESC, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_expense_transactions_type_date
+          ON expense_transactions(type, occurred_on DESC);
+        CREATE INDEX IF NOT EXISTS idx_expense_transactions_category_date
+          ON expense_transactions(category_id, occurred_on DESC);
+
+        INSERT OR REPLACE INTO app_meta (key, value)
+        VALUES ('database_version', '6');
+      `);
     }
 
     await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);
