@@ -26,6 +26,7 @@ import {
   type Routine,
   type RoutineSchedule
 } from "../database/repository";
+import { syncTodayWidget } from "../widgets/syncTodayWidget";
 
 const DAYS = [
   { label: "S", value: 0 }, { label: "M", value: 1 }, { label: "T", value: 2 },
@@ -87,6 +88,7 @@ export function RoutineScreen() {
         routine.id, await getRoutineStreakStats(db, routine.id, today)
       ] as const));
       setStreaks(Object.fromEntries(streakEntries));
+      await syncTodayWidget(db);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load routines.");
     } finally {
