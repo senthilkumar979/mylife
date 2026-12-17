@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
+import * as FileSystem from "expo-file-system/legacy";
+import * as Sharing from "expo-sharing";
 import { SurfaceCard } from "../components/SurfaceCard";
 import { colors, spacing } from "../design/tokens";
 import {
-  createExpenseTransaction, updateExpenseTransaction, deleteExpenseTransaction, createExpenseCategory, archiveExpenseCategory, listExpenseCategories, listExpenseTransactions, getExpensePeriodSummary, getExpenseCategorySummary, upsertExpenseBudget, listExpenseBudgets, deleteExpenseBudget,
+  createExpenseTransaction, updateExpenseTransaction, deleteExpenseTransaction, createExpenseCategory, archiveExpenseCategory, listExpenseCategories, listExpenseTransactions, listExpenseTransactionsForExport, getExpensePeriodSummary, getExpenseCategorySummary, upsertExpenseBudget, listExpenseBudgets, deleteExpenseBudget,
   type ExpenseCategory, type ExpenseCurrency, type ExpenseTransaction, type ExpenseType, type ExpensePeriodSummary, type ExpenseCategorySummary, type ExpenseBudget
 } from "../database/repository";
 
@@ -38,6 +40,27 @@ function parseMinorUnits(value: string): number | null {
   return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
 }
 
+
+function csvCell(value: string | number | null): string {
+  const raw = value == null ? "" : String(value);
+  const text = typeof value === "string" && /^[=+\-@\t\r]/.test(raw) ? \`'\${raw}\` : raw;
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+function buildExpenseCsv(rows: Awaited<ReturnType<typeof listExpenseTransactionsForExport>>): string {
+  const header = ["Date", "Type", "Amount", "Currency", "Category", "Note", "Transaction ID"];
+  const records = rows.map(row => [
+    row.occurred_on,
+    row.type,
+    (row.amount_minor / 100).toFixed(2),
+    row.currency,
+    row.category_name,
+    row.description,
+    row.id
+  ]);
+  return "\uFEFF" + [header, ...records].map(record => record.map(csvCell).join(",")).join("\r\n");
+}
+
 function formatMoney(minor: number, currency: ExpenseCurrency) {
   return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(minor / 100);
 }
@@ -64,6 +87,7 @@ export function ExpenseScreen() {
   const [budgets, setBudgets] = useState<ExpenseBudget[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -162,6 +186,36 @@ export function ExpenseScreen() {
     }
   };
 
+  const exportSelectedMonth = async () => {
+    if (exporting) return;
+    try {
+      setExporting(true);
+      setError(null);
+      const { start, end } = monthBounds(selectedMonth);
+      const rows = await listExpenseTransactionsForExport(db, start, end);
+      if (rows.length === 0) {
+        setError("There are no transactions to export for this month.");
+        return;
+      }
+      if (!FileSystem.cacheDirectory) throw new Error("Temporary file storage is unavailable.");
+      const filename = `mylife-expenses-${selectedMonth}.csv`;
+      const fileUri = `${FileSystem.cacheDirectory}${filename}`;
+      const csv = buildExpenseCsv(rows);
+      await FileSystem.writeAsStringAsync(fileUri, csv, { encoding: FileSystem.EncodingType.UTF8 });
+      const canShare = await Sharing.isAvailableAsync();
+      if (!canShare) throw new Error("Sharing is not available on this device.");
+      await Sharing.shareAsync(fileUri, {
+        mimeType: "text/csv",
+        UTI: "public.comma-separated-values-text",
+        dialogTitle: `Export expenses · ${monthLabel(selectedMonth)}`
+      });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to export expenses.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const confirmDelete = (item: ExpenseTransaction) => {
     Alert.alert(
       "Delete transaction?",
@@ -239,6 +293,9 @@ export function ExpenseScreen() {
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Next month" disabled={selectedMonth >= localDateKey().slice(0, 7)} onPress={() => setSelectedMonth(month => shiftMonth(month, 1))} style={[styles.monthArrow, selectedMonth >= localDateKey().slice(0, 7) && styles.disabled]}><Text style={styles.monthArrowText}>›</Text></Pressable>
         </View>
+        <Pressable accessibilityRole="button" disabled={exporting} onPress={() => void exportSelectedMonth()} style={[styles.exportButton, exporting && styles.disabled]}>
+          <Text style={styles.exportButtonText}>{exporting ? "Preparing CSV…" : "Export month as CSV"}</Text>
+        </Pressable>
         <View style={styles.summaryGrid}>
           {(["EUR", "INR"] as const).map(code => {
             const spent = monthlySummary.find(row => row.currency === code && row.type === "expense");
@@ -401,6 +458,8 @@ const styles = StyleSheet.create({
   currentMonthLabel: { color: colors.violet, fontSize: 8, fontWeight: "800", letterSpacing: 1.2, marginTop: 2 },
   comparisonCard: { backgroundColor: colors.white, borderRadius: 14, padding: 13, marginTop: 12, gap: 12 },
   comparisonRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  exportButton: { backgroundColor: colors.violetSoft, borderRadius: 11, paddingVertical: 11, alignItems: "center", marginBottom: 10 },
+  exportButtonText: { color: colors.violet, fontSize: 11, fontWeight: "800" },
   summaryGrid: { flexDirection: "row", gap: 9 },
   summaryCard: { flex: 1, backgroundColor: colors.white, borderRadius: 13, padding: 12, borderWidth: 1, borderColor: colors.border },
   summaryCurrency: { color: colors.violet, fontSize: 9, fontWeight: "800", letterSpacing: 1 },
