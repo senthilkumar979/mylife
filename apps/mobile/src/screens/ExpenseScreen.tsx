@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
 import { SurfaceCard } from "../components/SurfaceCard";
@@ -43,20 +43,18 @@ export function ExpenseScreen() {
     try {
       setError(null);
       const [categoryRows, transactionRows] = await Promise.all([
-        listExpenseCategories(db, type),
+        listExpenseCategories(db),
         listExpenseTransactions(db, { type: filter === "all" ? undefined : filter })
       ]);
       setCategories(categoryRows);
       setTransactions(transactionRows);
-      setCategoryId(current => categoryRows.some(item => item.id === current) ? current : categoryRows[0]?.id ?? null);
+      setCategoryId(current => categoryRows.some(item => item.id === current && item.type === type && !item.is_archived) ? current : categoryRows.find(item => item.type === type && !item.is_archived)?.id ?? null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load expenses.");
     } finally { setLoading(false); }
   }, [db, type, filter]);
 
   useEffect(() => { void refresh(); }, [refresh]);
-
-  const selectedCategory = useMemo(() => categories.find(item => item.id === categoryId) ?? null, [categories, categoryId]);
 
   const save = async () => {
     const amountMinor = parseMinorUnits(amount);
@@ -104,7 +102,7 @@ export function ExpenseScreen() {
           </View>
           <Text style={styles.fieldLabel}>CATEGORY</Text>
           <View style={styles.categoryRow}>
-            {categories.map(item => (
+            {categories.filter(item => item.type === type && !item.is_archived).map(item => (
               <Pressable key={item.id} onPress={() => setCategoryId(item.id)} style={[styles.categoryChip, categoryId === item.id && styles.categoryChipSelected]}>
                 <Text style={[styles.categoryText, categoryId === item.id && styles.categoryTextSelected]}>{item.name}</Text>
               </Pressable>
