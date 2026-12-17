@@ -1,28 +1,29 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
+export type QuickCaptureType = "idea" | "thought" | "quote" | "task" | "bookNote";
+export type QuickCaptureStatus = "inbox" | "processed" | "archived";
+
 export type QuickCapture = {
   id: string;
   content: string;
-  type: "idea" | "thought" | "quote" | "task" | "bookNote";
+  type: QuickCaptureType;
   captured_at: string;
-  status: "inbox" | "processed" | "archived";
+  status: QuickCaptureStatus;
 };
 
 export async function createQuickCapture(
   db: SQLiteDatabase,
-  content: string
+  content: string,
+  type: QuickCaptureType = "thought"
 ): Promise<QuickCapture> {
   const trimmedContent = content.trim();
   if (!trimmedContent) {
     throw new Error("Capture content cannot be empty.");
   }
 
-  // Generate opaque IDs inside SQLite instead of relying on Math.random()
-  // or platform-specific crypto availability in the React Native runtime.
   const idResult = await db.getFirstAsync<{ id: string }>(
     "SELECT lower(hex(randomblob(16))) AS id"
   );
-
   if (!idResult?.id) {
     throw new Error("Unable to generate a record identifier.");
   }
@@ -30,7 +31,7 @@ export async function createQuickCapture(
   const capture: QuickCapture = {
     id: idResult.id,
     content: trimmedContent,
-    type: "thought",
+    type,
     captured_at: new Date().toISOString(),
     status: "inbox"
   };
@@ -50,13 +51,27 @@ export async function createQuickCapture(
 }
 
 export async function listQuickCaptures(
-  db: SQLiteDatabase
+  db: SQLiteDatabase,
+  status: QuickCaptureStatus = "inbox"
 ): Promise<QuickCapture[]> {
   return db.getAllAsync<QuickCapture>(
     `SELECT id, content, type, captured_at, status
      FROM quick_captures
-     WHERE status != 'archived'
+     WHERE status = ?
      ORDER BY captured_at DESC
-     LIMIT 20`
+     LIMIT 100`,
+    status
+  );
+}
+
+export async function updateQuickCaptureStatus(
+  db: SQLiteDatabase,
+  id: string,
+  status: QuickCaptureStatus
+): Promise<void> {
+  await db.runAsync(
+    "UPDATE quick_captures SET status = ? WHERE id = ?",
+    status,
+    id
   );
 }
