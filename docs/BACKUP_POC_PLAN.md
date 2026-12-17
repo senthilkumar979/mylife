@@ -386,3 +386,37 @@ Retrieve the exact npm tarball for `@ammarahmed/react-native-sodium@2.0.0-alpha.
 If the exact tarball cannot be obtained or source provenance cannot be established, reject the package for production use and proceed to a small, auditable Expo native module around upstream libsodium.
 
 **Status:** Source audit blocked by package/repository mismatch. No package install, build, native source audit, benchmark or device test was performed.
+
+
+## 17. Public API surface assessment — @ammarahmed/react-native-sodium@2.0.0-alpha.3
+
+The npm-published README's API table documents:
+- `deriveKey` (Argon2i13);
+- `hashPassword` (Argon2id13 login hash);
+- one-shot `encrypt` / `decrypt`;
+- `encryptMulti` / `decryptMulti`;
+- file-level `encryptFile` / `decryptFile` using Secretstream;
+- `hashFile`.
+
+The documented API does **not** list a raw configurable `crypto_pwhash` / Argon2id KDF method, nor low-level Secretstream `init_push`, `push`, `init_pull`, `pull` operations. Its file API writes ciphertext to a package-managed cache path; decryption supports package-defined output modes including cache/file. This does not prove that the library cannot internally support arbitrary output paths, but it does not document the low-level controls MyLife needs for its own envelope, AAD and staging design.
+
+The README describes precompiled native binaries; exact binary provenance and reproducibility remain unverified.
+
+### Candidate decision
+
+**Do not select this package for MyLife's production backup implementation.** It demonstrates that a React Native Secretstream file wrapper exists, but its documented API does not establish a configurable Argon2id backup KDF or the low-level stream controls required by the approved format.
+
+This is a documentation-surface rejection, not a completed native source audit. The exact npm tarball, generated declarations and native source still have not been inspected. If a future exact-source audit demonstrates the required lower-level APIs, this decision can be revisited; do not rely on undocumented exports.
+
+### Preferred implementation direction
+
+Proceed with a small, purpose-built Expo Modules API wrapper around a pinned upstream libsodium release for **iOS first**. Keep the module narrow and file-oriented:
+1. Argon2id `crypto_pwhash` with caller-provided 16-byte salt, bounded/validated opslimit and memlimit, and exactly 32-byte output.
+2. Secretstream `init_push` / `push` / `init_pull` / `pull` over MyLife-owned file handles, with explicit AAD and FINAL-tag enforcement.
+3. Bounded native file I/O; no whole-archive JS buffers.
+4. Explicit native key/state cleanup and best-effort zeroization, with no secret values in exceptions/logs.
+5. Version/build provenance for libsodium and deterministic cross-platform fixtures against `libsodium-wrappers-sumo`.
+
+Do not build the wrapper until Gate 0 baseline (install, typecheck, iOS dev build) is green. Build it as a throwaway POC first, not as production backup flow.
+
+**Status:** Public README/API surface reviewed. Exact tarball/native source audit, package installation, native build, crypto fixtures, benchmarks and physical-device tests remain outstanding.
