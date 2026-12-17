@@ -169,6 +169,15 @@ export function DashboardScreen({ onNavigate }: Props) {
           <Text style={styles.reviewArrow}>→</Text>
         </Pressable>
 
+        <Pressable accessibilityRole="button" onPress={() => onNavigate("milestones")} style={styles.reviewEntry}>
+          <View style={styles.reviewCopy}>
+            <Text style={styles.reviewEyebrow}>LONGER-TERM DIRECTION</Text>
+            <Text style={styles.reviewTitle}>Personal milestones</Text>
+            <Text style={styles.reviewDescription}>Keep meaningful goals, progress and target dates in view.</Text>
+          </View>
+          <Text style={styles.reviewArrow}>→</Text>
+        </Pressable>
+
         <View style={styles.sectionHeading}>
           <Text style={styles.sectionTitle}>On your mind</Text>
           <Pressable onPress={() => onNavigate("capture")}><Text style={styles.seeAll}>See all</Text></Pressable>
