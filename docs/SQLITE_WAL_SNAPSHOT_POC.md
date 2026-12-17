@@ -9,7 +9,7 @@ It never opens or changes `mylife.db`, production migrations, or user records.
 ## Automated checks
 
 The in-app tool:
-1. Recreates the two POC databases.
+1. Resets the two dedicated POC databases and their test table.
 2. Enables WAL on the source and inserts 20 committed seed batches (two rows per transaction).
 3. Runs 80 two-row transactions while `SQLite.backupDatabaseAsync()` snapshots the source.
 4. Closes and reopens both databases.
