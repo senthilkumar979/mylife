@@ -19,13 +19,17 @@ The code changes above are committed, but they are not yet runtime-validated. Do
 
 ## Milestone 2 — Backup and restore
 
-- Consistent SQLite snapshot (WAL-safe).
-- Attachments and manifest.
-- Checksums and archive verification.
-- iCloud Drive / Files destination.
-- Seven successful daily backups retained.
-- Prune only after a new backup verifies.
-- Restore staging, safety backup and integrity validation.
+- [x] Define backup and restore requirements, verification sequence, retention, restore safety, and acceptance criteria.
+- [ ] Decide archive encryption and key recovery strategy.
+- [ ] Validate iOS destination access and background-write constraints.
+- [ ] Validate WAL-safe SQLite snapshot API for the selected Expo SDK.
+- [ ] Select and test archive and checksum libraries.
+- [ ] Implement verified manual backup.
+- [ ] Implement safe restore with pre-restore safety backup.
+- [ ] Implement seven-successful-daily-backup retention.
+- [ ] Add best-effort automatic backup scheduling and launch-time freshness check.
+
+See [Backup and Restore Design](BACKUP_RESTORE_DESIGN.md). The design is documented; no backup or restore code is implemented yet.
 
 ## Milestone 3 — Routine & Reminders
 
