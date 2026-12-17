@@ -20,6 +20,7 @@ import {
   type QuickCaptureStatus,
   type QuickCaptureType
 } from "../database/repository";
+import { syncTodayWidget } from "../widgets/syncTodayWidget";
 
 const CAPTURE_TYPES: { value: QuickCaptureType; label: string }[] = [
   { value: "thought", label: "Thought" },
@@ -51,6 +52,7 @@ export function HomeScreen() {
     try {
       setError(null);
       setCaptures(await listQuickCaptures(db, viewStatus));
+      await syncTodayWidget(db);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load captures.");
     } finally {
