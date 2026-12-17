@@ -99,7 +99,7 @@ export function HomeScreen() {
           multiline
           maxLength={5000}
           placeholder="What's on your mind?"
-          placeholderTextColor="#96928C"
+          placeholderTextColor="#9698AA"
           value={content}
           onChangeText={setContent}
           style={styles.input}
@@ -200,37 +200,37 @@ export function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingHorizontal: 22, paddingTop: 24, backgroundColor: "#F7F7F5" },
-  eyebrow: { color: "#A04E73", fontSize: 11, fontWeight: "800", letterSpacing: 1.8 },
-  title: { color: "#20201F", fontSize: 30, fontWeight: "700", marginTop: 8 },
-  subtitle: { color: "#706D67", fontSize: 14, marginTop: 6 },
-  composer: { backgroundColor: "#FFFFFF", borderRadius: 18, padding: 14, marginTop: 22 },
-  input: { minHeight: 88, maxHeight: 160, color: "#292825", fontSize: 16, lineHeight: 23, padding: 2 },
+  container: { flex: 1, paddingHorizontal: 22, paddingTop: 22, backgroundColor: "#F5F5FA" },
+  eyebrow: { color: "#8067E8", fontSize: 10, fontWeight: "800", letterSpacing: 2 },
+  title: { color: "#20233D", fontSize: 31, fontWeight: "800", marginTop: 8, letterSpacing: -0.6 },
+  subtitle: { color: "#777A91", fontSize: 14, marginTop: 6 },
+  composer: { backgroundColor: "#FFFFFF", borderRadius: 22, padding: 17, marginTop: 22, borderWidth: 1, borderColor: "#ECECF3" },
+  input: { minHeight: 88, maxHeight: 160, color: "#20233D", fontSize: 16, lineHeight: 23, padding: 2 },
   typeRow: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 12 },
-  typeChip: { borderRadius: 20, backgroundColor: "#F2F0ED", paddingHorizontal: 11, paddingVertical: 8 },
-  typeChipSelected: { backgroundColor: "#F5E5EC" },
-  typeText: { color: "#6F6B65", fontSize: 12, fontWeight: "600" },
-  typeTextSelected: { color: "#963D66" },
-  saveButton: { backgroundColor: "#A04E73", borderRadius: 12, alignItems: "center", paddingVertical: 13, marginTop: 14 },
+  typeChip: { borderRadius: 20, backgroundColor: "#F0EFF8", paddingHorizontal: 11, paddingVertical: 8 },
+  typeChipSelected: { backgroundColor: "#F0ECFF" },
+  typeText: { color: "#777A91", fontSize: 12, fontWeight: "600" },
+  typeTextSelected: { color: "#7057D6" },
+  saveButton: { backgroundColor: "#8067E8", borderRadius: 12, alignItems: "center", paddingVertical: 13, marginTop: 14 },
   saveButtonDisabled: { opacity: 0.45 },
   saveButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
   listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 26, marginBottom: 12 },
-  sectionTitle: { color: "#292825", fontSize: 19, fontWeight: "700" },
+  sectionTitle: { color: "#20233D", fontSize: 19, fontWeight: "700" },
   filterRow: { flexDirection: "row", gap: 6 },
-  filterChip: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 16, backgroundColor: "#ECEAE6" },
-  filterChipSelected: { backgroundColor: "#EAD2DD" },
-  filterText: { color: "#716D67", fontSize: 11, fontWeight: "600" },
-  filterTextSelected: { color: "#873455" },
+  filterChip: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 16, backgroundColor: "#F0EFF8" },
+  filterChipSelected: { backgroundColor: "#F0ECFF" },
+  filterText: { color: "#777A91", fontSize: 11, fontWeight: "600" },
+  filterTextSelected: { color: "#7057D6" },
   list: { gap: 10, paddingBottom: 28 },
   captureCard: { backgroundColor: "#FFFFFF", borderRadius: 14, padding: 15 },
   captureMeta: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  captureType: { color: "#A04E73", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
-  captureDate: { color: "#96928C", fontSize: 11 },
-  captureContent: { color: "#302E2A", fontSize: 14, lineHeight: 21, marginTop: 10 },
+  captureType: { color: "#8067E8", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
+  captureDate: { color: "#9698AA", fontSize: 11 },
+  captureContent: { color: "#343957", fontSize: 14, lineHeight: 21, marginTop: 10 },
   itemActions: { flexDirection: "row", gap: 20, marginTop: 14 },
-  actionText: { color: "#A04E73", fontSize: 12, fontWeight: "700" },
-  archiveText: { color: "#858078", fontSize: 12, fontWeight: "600" },
-  empty: { color: "#858078", textAlign: "center", paddingVertical: 30, fontSize: 13 },
-  error: { color: "#B42318", fontSize: 12, marginTop: 8 },
+  actionText: { color: "#8067E8", fontSize: 12, fontWeight: "700" },
+  archiveText: { color: "#777A91", fontSize: 12, fontWeight: "600" },
+  empty: { color: "#777A91", textAlign: "center", paddingVertical: 30, fontSize: 13 },
+  error: { color: "#C74755", fontSize: 12, marginTop: 8 },
   loader: { marginTop: 24 }
 });
