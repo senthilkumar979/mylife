@@ -20,8 +20,10 @@ The code changes above are committed, but they are not yet runtime-validated. Do
 ## Milestone 2 — Backup and restore
 
 - [x] Define backup and restore requirements, verification sequence, retention, restore safety, and acceptance criteria.
-- [ ] Decide archive encryption and key recovery strategy.
+- [x] Decide archive encryption: user-managed passphrase, Argon2id-derived 256-bit key, XChaCha20-Poly1305 AEAD; key recovery is intentionally impossible if the passphrase is lost.
 - [ ] Validate iOS destination access and background-write constraints.
+- [ ] Validate libsodium/Argon2id native Expo integration, physical-device KDF performance, and browser compatibility.
+- [ ] Validate optional device-only Keychain storage and background access on a physical iPhone.
 - [ ] Validate WAL-safe SQLite snapshot API for the selected Expo SDK.
 - [ ] Select and test archive and checksum libraries.
 - [ ] Implement verified manual backup.
