@@ -1,5 +1,5 @@
 import { createWidget } from "expo-widgets";
-import layoutRegistry from "expo-widgets/bundle/build/ExpoWidgetsLayoutRegistry.json";
+import { getWidgetLayout } from "./layoutRegistry";
 
 type RoutineWidgetProps = {
   completed: number;
@@ -12,7 +12,7 @@ type RoutineWidgetConfiguration = {
   routineId: string;
 };
 
-const routine = layoutRegistry.widgets.RoutineWidget;
+const entry = getWidgetLayout("RoutineWidget");
 const initialProps: RoutineWidgetProps = {
   completed: routine.initialProps?.completed ?? 0,
   total: routine.initialProps?.total ?? 0,
@@ -22,6 +22,6 @@ const initialProps: RoutineWidgetProps = {
 
 export const routineWidget = createWidget<RoutineWidgetProps, RoutineWidgetConfiguration>(
   "RoutineWidget",
-  routine.layout as never,
+  entry.layout as never,
   initialProps
 );
