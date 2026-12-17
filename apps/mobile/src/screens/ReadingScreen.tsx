@@ -26,12 +26,12 @@ export function ReadingScreen() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (preferredBookId?: string) => {
     try {
       setError(null);
       const rows = await listBooks(db);
       setBooks(rows);
-      const selected = rows.find(book => book.id === selectedBookId) ?? rows[0] ?? null;
+      const selected = rows.find(book => book.id === (preferredBookId ?? selectedBookId)) ?? rows[0] ?? null;
       if (selected) {
         setSelectedBookId(selected.id);
         setPage(String(selected.current_page));
@@ -62,7 +62,7 @@ export function ReadingScreen() {
       setTitle(""); setAuthor(""); setTotalPages(""); setShowAddBook(false);
       setSelectedBookId(book.id);
       Keyboard.dismiss();
-      await refresh();
+      await refresh(book.id);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to add book.");
     } finally { setSaving(false); }
