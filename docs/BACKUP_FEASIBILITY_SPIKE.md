@@ -382,3 +382,48 @@ Therefore:
 - Ensure the complete authenticated encrypted stream is finalized before treating decompressed files as eligible for restore.
 
 **Status:** Research clarification only; no library selection or runtime tests have been completed.
+
+
+## 14. Native sodium build flag and browser interoperability correction
+
+The RNQC 1.x implementation-coverage document lists `xchacha20-poly1305` as an extended cipher and states that extended ciphers require `SODIUM_ENABLED=1` on iOS and Android.
+
+The complete-setup guide's environment-variable subsection is specifically titled XSalsa20 Support. Do not interpret that narrower subsection as evidence that XChaCha20-Poly1305 works without sodium being enabled.
+
+POC must prove the flag reaches generated native builds:
+- iOS: inspect generated CocoaPods build configuration and confirm the flag is applied before `pod install`.
+- Android: inspect generated Gradle configuration and confirm the sodium-enabled property reaches the native build.
+- Execute an XChaCha20-Poly1305 round trip in the installed app. A successful prebuild alone is not proof.
+
+References:
+- RNQC implementation coverage: https://github.com/margelo/react-native-quick-crypto/blob/main/.docs/implementation-coverage.md
+- RNQC complete setup: https://margelo.github.io/react-native-quick-crypto/docs/introduction/complete-setup
+
+### Browser-side decryption
+
+RNQC's published 1.x coverage lists Argon2id under WebCrypto `subtle.deriveBits` / `subtle.deriveKey`. It lists standard `ChaCha20-Poly1305` for WebCrypto encrypt/decrypt, but XChaCha20-Poly1305 is listed separately as an RNQC extended cipher, not as a WebCrypto algorithm.
+
+Therefore:
+- Do not claim browser-native WebCrypto can decrypt MyLife's XChaCha20-Poly1305 archive.
+- Do not require RNQC itself to run in the browser.
+- The future browser importer needs a separately selected, maintained browser-compatible implementation of the exact XChaCha20-Poly1305 construction (for example, a vetted libsodium WebAssembly binding, subject to API, maintenance, security, and bundle-size review).
+- Use the exact same Argon2id parameter set, salt, 32-byte key output, XChaCha nonce, AAD bytes, and ciphertext/tag format on both platforms.
+- Create cross-platform known-answer fixtures before any backup format is considered stable. Test native encrypt -> browser decrypt and browser encrypt -> native decrypt, plus modified header/AAD/ciphertext rejection.
+
+Argon2id appearing in RNQC's WebCrypto support table does not prove browser interoperability for the complete envelope. The full round trip is the acceptance criterion.
+
+### Envelope test fixtures
+
+Before selecting an archive container, create deterministic test-only fixtures from an independent reference implementation. Never reuse fixed salts or nonces in production.
+
+The fixture suite must include:
+1. Native implementation decrypts a reference-generated archive.
+2. Browser implementation decrypts the same archive.
+3. Browser implementation encrypts a fixture that native code decrypts.
+4. Any one-bit change to authenticated header/AAD or ciphertext fails authentication.
+5. Wrong passphrase fails without exposing whether header parsing or authentication caused the failure.
+6. Unsupported envelope version and out-of-policy KDF parameters are rejected before expensive KDF work.
+
+The archive format is not frozen until these fixtures pass on a physical iPhone and at least one supported desktop browser.
+
+**Status:** Documentation correction only. No package is selected or validated; no native build, browser implementation or runtime test is claimed.
