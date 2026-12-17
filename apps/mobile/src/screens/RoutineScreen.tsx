@@ -16,6 +16,7 @@ import {
   createRoutine,
   deleteRoutineSchedule,
   getRoutineDailyProgress,
+  getRoutineStreakStats,
   listRoutineSchedules,
   listRoutines,
   recordRoutineCompletion,
@@ -45,6 +46,7 @@ export function RoutineScreen() {
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [schedules, setSchedules] = useState<Record<string, RoutineSchedule[]>>({});
   const [progress, setProgress] = useState<Record<string, { completed: number; target: number }>>({});
+  const [streaks, setStreaks] = useState<Record<string, { currentStreak: number; bestStreak: number; lastCompletedDate: string | null }>>({});
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
   const [target, setTarget] = useState("1");
@@ -81,6 +83,10 @@ export function RoutineScreen() {
         return [routine.id, { completed: result.completed, target: result.target }] as const;
       }));
       setProgress(Object.fromEntries(progressEntries));
+      const streakEntries = await Promise.all(rows.map(async routine => [
+        routine.id, await getRoutineStreakStats(db, routine.id, today)
+      ] as const));
+      setStreaks(Object.fromEntries(streakEntries));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load routines.");
     } finally {
@@ -349,6 +355,10 @@ export function RoutineScreen() {
                 </View>
                 <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${percent}%` }]} /></View>
                 <Text style={styles.progressCaption}>{percent === 100 ? "Daily target complete" : "Today's progress"}</Text>
+                <View style={styles.streakRow}>
+                  <Text style={styles.streakCurrent}>Current streak · {streaks[item.id]?.currentStreak ?? 0} days</Text>
+                  <Text style={styles.streakBest}>Best · {streaks[item.id]?.bestStreak ?? 0} days</Text>
+                </View>
                 {itemSchedules.length ? (
                   <View style={styles.scheduleList}>
                     {itemSchedules.map(schedule => (
@@ -442,6 +452,9 @@ const styles = StyleSheet.create({
   progressTrack: { height: 6, backgroundColor: colors.border, borderRadius: 4, overflow: "hidden" },
   progressFill: { height: 6, backgroundColor: colors.violet, borderRadius: 4 },
   progressCaption: { color: colors.textMuted, fontSize: 10 },
+  streakRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 2, marginBottom: 4 },
+  streakCurrent: { color: colors.inkSoft, fontSize: 10, fontWeight: "700" },
+  streakBest: { color: colors.textMuted, fontSize: 10, fontWeight: "600" },
   scheduleList: { gap: 5 },
   scheduleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   scheduleActions: { flexDirection: "row", alignItems: "center", gap: 16 },
