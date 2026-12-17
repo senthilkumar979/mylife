@@ -1152,6 +1152,34 @@ export async function deleteExpenseBudget(
   if (result.changes === 0) throw new Error("Budget not found.");
 }
 
+
+export type ExpenseExportRow = {
+  id: string;
+  type: ExpenseType;
+  amount_minor: number;
+  currency: ExpenseCurrency;
+  occurred_on: string;
+  category_name: string;
+  description: string | null;
+};
+
+export async function listExpenseTransactionsForExport(
+  db: SQLiteDatabase, startDate: string, endDate: string
+): Promise<ExpenseExportRow[]> {
+  validateLocalDate(startDate, "Export start date");
+  validateLocalDate(endDate, "Export end date");
+  if (endDate < startDate) throw new Error("Export end date cannot be before start date.");
+  return db.getAllAsync<ExpenseExportRow>(
+    `SELECT t.id, t.type, t.amount_minor, t.currency, t.occurred_on,
+       COALESCE(c.name, 'Uncategorised') AS category_name, t.description
+     FROM expense_transactions t
+     LEFT JOIN expense_categories c ON c.id = t.category_id
+     WHERE t.occurred_on >= ? AND t.occurred_on <= ?
+     ORDER BY t.occurred_on ASC, t.created_at ASC, t.id ASC`,
+    startDate, endDate
+  );
+}
+
 export type ExpenseCategorySummary = {
   category_id: string | null;
   category_name: string;
