@@ -359,3 +359,30 @@ Reference:
 - https://www.npmjs.com/package/@ammarahmed/react-native-sodium
 
 **Status:** Published README/API evidence only. No package install, build, source-level audit, benchmark or device test has been performed.
+
+
+## 16. Source audit access result — 2026-12-17
+
+The exact published package source for `@ammarahmed/react-native-sodium@2.0.0-alpha.3` has **not** been audited yet.
+
+The npm search result identifies the package homepage/repository as `https://github.com/lyubo/react-native-sodium`. The accessible GitHub repository currently exposes the older unscoped `react-native-sodium@0.4.0` package, and the published alpha tag/ref could not be resolved there. Therefore that repository must not be treated as the source for the scoped alpha package, and no conclusions about its exact TypeScript exports or native implementation can be drawn from it.
+
+The available public README evidence still supports only these statements:
+- The alpha README documents file-level Secretstream encryption/decryption in 512 KiB chunks.
+- Its documented `deriveKey()` uses Argon2i13.
+- Its documented `hashPassword()` is an Argon2id login-hash operation, not a documented backup KDF.
+
+**Do not claim that raw `crypto_pwhash` is absent or present.** The exact npm tarball, declarations, iOS/Android source and binary provenance remain unverified.
+
+### Required next action
+
+Retrieve the exact npm tarball for `@ammarahmed/react-native-sodium@2.0.0-alpha.3` from the package registry and inspect its contents locally. Verify:
+1. Package `repository`, `dist.tarball`, `gitHead`, integrity and provenance metadata.
+2. Actual exported TypeScript API and generated declarations.
+3. Whether a configurable raw Argon2id `crypto_pwhash` API accepts caller-provided salt, opslimit, memlimit and 32-byte output.
+4. Whether arbitrary-file Secretstream primitives or only package-managed file operations are exposed.
+5. Native iOS/Android implementation, libsodium version/source provenance, build reproducibility and React Native New Architecture compatibility.
+
+If the exact tarball cannot be obtained or source provenance cannot be established, reject the package for production use and proceed to a small, auditable Expo native module around upstream libsodium.
+
+**Status:** Source audit blocked by package/repository mismatch. No package install, build, native source audit, benchmark or device test was performed.
