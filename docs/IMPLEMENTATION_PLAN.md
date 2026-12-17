@@ -61,7 +61,7 @@ See [Backup and Restore Design](BACKUP_RESTORE_DESIGN.md), [Backup Feasibility S
 
 Notification delivery and background execution must remain best-effort; do not promise exact-time delivery.
 
-## Design and AI contribution foundation
+## Milestone 5 — Reading Tracker\n\n- [x] Add SQLite v4 schema for books, reading sessions and book journal entries.\n- [x] Add repository operations for book creation/listing, progress sessions, status and journal entries.\n- [x] Add initial Reading screen and Today dashboard navigation.\n- [ ] Validate migration from v3, reading progress calculations and journal persistence on a physical iPhone.\n- [ ] Add book editing, search/filter, richer metadata, reading statistics and book detail experience.\n\n## Design and AI contribution foundation
 
 - [x] Add shared design tokens and reusable surface/navigation components.
 - [x] Add a local-first Today dashboard using routine progress and Quick Capture inbox data.
