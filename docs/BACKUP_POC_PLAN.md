@@ -420,3 +420,78 @@ Proceed with a small, purpose-built Expo Modules API wrapper around a pinned ups
 Do not build the wrapper until Gate 0 baseline (install, typecheck, iOS dev build) is green. Build it as a throwaway POC first, not as production backup flow.
 
 **Status:** Public README/API surface reviewed. Exact tarball/native source audit, package installation, native build, crypto fixtures, benchmarks and physical-device tests remain outstanding.
+
+## 18. iOS-first Expo/libsodium module POC contract
+
+### SDK compatibility constraint
+
+MyLife currently targets Expo SDK 58. Use the Expo Modules API 1.0 Module DSL for this POC. Expo's current documentation says the newer Modules API 2.0 templates require SDK 59 or later; SDK 56–58 local modules default to API 1.0. Do not copy API 2.0 examples or upgrade MyLife to SDK 59 merely to use the newer syntax. Reassess after SDK 58 baseline is green.
+
+Create a local iOS-only Expo module inside this app, using the official local-module scaffold. Do not publish a reusable npm package and do not add Android code for this iOS-only POC.
+
+### Native dependency strategy
+
+Use a pinned, verified upstream libsodium source release and produce an iOS XCFramework using the official Apple build script. Record the source release, archive checksum/signature verification, build-tool versions, architectures, deployment target and XCFramework checksum. Prefer building from source over adopting an opaque precompiled binary. Do not commit generated build products unless required by the agreed repository policy.
+
+The module's podspec should link the verified XCFramework through CocoaPods. Avoid manually editing generated Xcode project files; use the local Expo module and podspec integration. Confirm the exact linkage and static/dynamic framework behaviour in the POC before settling it.
+
+### Narrow native API boundary
+
+The POC should expose file-oriented async methods, not raw crypto state or derived keys to JavaScript. Proposed shape (not yet a frozen public API):
+- encryptFile(inputUrl, outputUrl, passphrase, envelopeMetadata)
+- decryptFile(inputUrl, outputUrl, passphrase, expectedMetadata)
+
+Native implementation responsibilities:
+1. Validate paths, file sizes, envelope version and KDF parameters before expensive work.
+2. Generate a fresh random salt for each backup.
+3. Derive exactly 32 bytes with libsodium Argon2id crypto_pwhash; accept only the versioned, bounded KDF policy. Never allow archive-provided parameters to exceed local hard limits.
+4. Initialize Secretstream and write its header and framed encrypted messages to a temporary output file.
+5. Authenticate canonical envelope metadata as AAD consistently for every message.
+6. On decrypt, authenticate every message and require exactly one valid FINAL tag at end-of-file; reject truncation, missing FINAL and trailing bytes.
+7. Keep keys and Secretstream state in native memory; never return them to JS, SQLite, logs or exceptions.
+8. Process bounded chunks from file handles; never read the whole archive into JS or native memory.
+9. Write only to a caller-provided staging path. Never overwrite the active database or final backup path before verification/atomic promotion.
+10. Clear mutable key/state buffers on every success and failure path using libsodium zeroization APIs where applicable.
+
+The passphrase must not be persisted by this module. Keychain storage remains a separate, later POC.
+
+### POC phases and acceptance
+
+P0 — Build integration
+- Baseline app dependency installation, typecheck and iOS development build pass first.
+- Scaffold local iOS module with SDK 58-compatible Module DSL.
+- Link a pinned libsodium XCFramework.
+- Expose only a harmless native getVersion() diagnostic initially.
+- Build and launch on a physical iPhone.
+
+P1 — Argon2id
+- Add async native KDF call with explicit passphrase encoding and salt validation.
+- Compare output against independent libsodium known-answer fixtures.
+- Test invalid salt/parameter lengths, minimum/maximum policy bounds and allocation failures.
+- Confirm UI remains responsive and no key bytes cross into JS.
+- Test wrong passphrase at the later full-stream stage.
+
+P2 — Secretstream file round trip
+- Implement file-backed encrypt/decrypt with fixed-size buffers.
+- Test empty input, one chunk, chunk boundary ±1 byte, many chunks and large fixture.
+- Reject altered header, AAD, chunk, order, duplicate, truncation, missing FINAL and trailing bytes.
+- Verify temporary outputs are deleted on every failure.
+- Cross-test against libsodium-wrappers-sumo browser fixtures in both directions.
+
+P3 — Physical-device performance
+- Benchmark 10 MB, 100 MB and 500 MB compressed payload fixtures on the oldest supported iPhone.
+- Measure Argon2id separately from stream encryption/decryption.
+- Record wall time, peak resident memory, CPU, UI responsiveness, bytes written and cleanup/failure time.
+- Require bounded memory and no termination on the 500 MB fixture.
+
+### Stop conditions
+
+Stop and reassess if:
+- upstream source provenance or build reproducibility cannot be established;
+- Expo SDK 58 / RN 0.88 / New Architecture integration requires fragile generated-project patches;
+- the module cannot keep keys/state out of JavaScript and logs;
+- memory scales with total archive size;
+- native/browser fixtures disagree;
+- any tampered or incomplete stream is accepted.
+
+This is a POC contract only. It does not freeze the envelope framing, public TypeScript API, chunk size, libsodium release, KDF cost parameters or production dependency versions.
