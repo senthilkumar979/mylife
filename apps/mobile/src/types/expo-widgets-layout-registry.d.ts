@@ -7,11 +7,30 @@ declare module "expo-widgets/bundle/build/ExpoWidgetsLayoutRegistry.json" {
     nextReminder?: string;
   };
 
+  type RoutineWidgetInitialProps = {
+    completed?: number;
+    total?: number;
+    highlights?: string;
+  };
+
+  type CaptureWidgetInitialProps = {
+    inboxCount?: number;
+    latestCapture?: string;
+  };
+
   const layoutRegistry: {
     widgets: {
       TodayWidget: {
         layout: string;
         initialProps?: TodayWidgetInitialProps;
+      };
+      RoutineWidget: {
+        layout: string;
+        initialProps?: RoutineWidgetInitialProps;
+      };
+      CaptureWidget: {
+        layout: string;
+        initialProps?: CaptureWidgetInitialProps;
       };
     };
   };
