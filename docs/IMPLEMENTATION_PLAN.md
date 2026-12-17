@@ -21,17 +21,18 @@ The code changes above are committed, but they are not yet runtime-validated. Do
 
 - [x] Define backup and restore requirements, verification sequence, retention, restore safety, and acceptance criteria.
 - [x] Decide archive encryption: user-managed passphrase, Argon2id-derived 256-bit key, XChaCha20-Poly1305 AEAD; key recovery is intentionally impossible if the passphrase is lost.
-- [ ] Validate iOS destination access and background-write constraints.
-- [ ] Validate libsodium/Argon2id native Expo integration, physical-device KDF performance, and browser compatibility.
-- [ ] Validate optional device-only Keychain storage and background access on a physical iPhone.
-- [ ] Validate WAL-safe SQLite snapshot API for the selected Expo SDK.
-- [ ] Select and test archive and checksum libraries.
+- [x] Research and document candidate APIs for SQLite snapshots, iOS directory access, libsodium, and Keychain.
+- [ ] POC WAL-safe snapshot using `SQLite.backupDatabaseAsync()` with active WAL writes.
+- [ ] POC native libsodium Argon2id + XChaCha20-Poly1305 in an Expo SDK 58 development build; benchmark on iPhone and cross-test on web.
+- [ ] POC Keychain retrieval after first unlock during background execution; confirm device-only semantics.
+- [ ] POC persistent iCloud Drive directory access using a native security-scoped bookmark and coordinated writes.
+- [ ] Select and test bounded-memory archive/compression and checksum libraries.
 - [ ] Implement verified manual backup.
 - [ ] Implement safe restore with pre-restore safety backup.
 - [ ] Implement seven-successful-daily-backup retention.
 - [ ] Add best-effort automatic backup scheduling and launch-time freshness check.
 
-See [Backup and Restore Design](BACKUP_RESTORE_DESIGN.md). The design is documented; no backup or restore code is implemented yet.
+See [Backup and Restore Design](BACKUP_RESTORE_DESIGN.md) and [Backup Feasibility Spike](BACKUP_FEASIBILITY_SPIKE.md). Research is documented; no backup or restore code is implemented yet.
 
 ## Milestone 3 — Routine & Reminders
 
