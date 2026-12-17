@@ -11,6 +11,7 @@ declare module "expo-widgets/bundle/build/ExpoWidgetsLayoutRegistry.json" {
     completed?: number;
     total?: number;
     highlights?: string;
+    routineItems?: string;
   };
 
   type CaptureWidgetInitialProps = {
