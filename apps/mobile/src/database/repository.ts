@@ -1383,3 +1383,97 @@ export async function deleteWisdomItem(db: SQLiteDatabase, id: string): Promise<
   const result = await db.runAsync("DELETE FROM wisdom_items WHERE id = ?", id);
   if (result.changes === 0) throw new Error("Wisdom item not found.");
 }
+
+
+export type YearInReview = {
+  year: number;
+  routineCompletions: number;
+  routineDaysCompleted: number;
+  routinesUsed: number;
+  booksCompleted: number;
+  readingSessions: number;
+  pagesRead: number;
+  minutesRead: number;
+  tasksCreated: number;
+  tasksCompleted: number;
+  wisdomSaved: number;
+  capturesCreated: number;
+  money: { currency: ExpenseCurrency; incomeMinor: number; expenseMinor: number; transactionCount: number }[];
+};
+
+export async function getYearInReview(
+  db: SQLiteDatabase,
+  year: number
+): Promise<YearInReview> {
+  if (!Number.isInteger(year) || year < 2000 || year > 9999) {
+    throw new Error("Choose a valid calendar year.");
+  }
+  const start = `${year}-01-01`;
+  const end = `${year}-12-31`;
+  const startIso = `${start}T00:00:00.000Z`;
+  const endIso = `${year + 1}-01-01T00:00:00.000Z`;
+  const [
+    routine, reading, completedBooks, tasks, wisdom, captures, money
+  ] = await Promise.all([
+    db.getFirstAsync<{ completions: number; days: number; routines: number }>(
+      `SELECT COUNT(*) AS completions,
+        COUNT(DISTINCT local_date) AS days,
+        COUNT(DISTINCT routine_id) AS routines
+       FROM routine_completions WHERE local_date >= ? AND local_date <= ?`,
+      start, end
+    ),
+    db.getFirstAsync<{ sessions: number; pages: number; minutes: number }>(
+      `SELECT COUNT(*) AS sessions, COALESCE(SUM(pages_read), 0) AS pages,
+        COALESCE(SUM(duration_minutes), 0) AS minutes
+       FROM reading_sessions WHERE session_date >= ? AND session_date <= ?`,
+      start, end
+    ),
+    db.getFirstAsync<{ count: number }>(
+      "SELECT COUNT(*) AS count FROM books WHERE status = 'completed' AND completed_on >= ? AND completed_on <= ?",
+      start, end
+    ),
+    db.getFirstAsync<{ created: number; completed: number }>(
+      `SELECT COUNT(*) AS created,
+        SUM(CASE WHEN completed_at >= ? AND completed_at < ? THEN 1 ELSE 0 END) AS completed
+       FROM quick_tasks WHERE created_at >= ? AND created_at < ?`,
+      startIso, endIso, startIso, endIso
+    ),
+    db.getFirstAsync<{ count: number }>(
+      "SELECT COUNT(*) AS count FROM wisdom_items WHERE created_at >= ? AND created_at < ?",
+      startIso, endIso
+    ),
+    db.getFirstAsync<{ count: number }>(
+      "SELECT COUNT(*) AS count FROM quick_captures WHERE captured_at >= ? AND captured_at < ?",
+      startIso, endIso
+    ),
+    db.getAllAsync<{ currency: ExpenseCurrency; income: number; expense: number; count: number }>(
+      `SELECT currency,
+        COALESCE(SUM(CASE WHEN type = 'income' THEN amount_minor ELSE 0 END), 0) AS income,
+        COALESCE(SUM(CASE WHEN type = 'expense' THEN amount_minor ELSE 0 END), 0) AS expense,
+        COUNT(*) AS count
+       FROM expense_transactions
+       WHERE occurred_on >= ? AND occurred_on <= ?
+       GROUP BY currency ORDER BY currency`,
+      start, end
+    )
+  ]);
+
+  return {
+    year,
+    routineCompletions: routine?.completions ?? 0,
+    routineDaysCompleted: routine?.days ?? 0,
+    routinesUsed: routine?.routines ?? 0,
+    booksCompleted: completedBooks?.count ?? 0,
+    readingSessions: reading?.sessions ?? 0,
+    pagesRead: reading?.pages ?? 0,
+    minutesRead: reading?.minutes ?? 0,
+    tasksCreated: tasks?.created ?? 0,
+    tasksCompleted: tasks?.completed ?? 0,
+    wisdomSaved: wisdom?.count ?? 0,
+    capturesCreated: captures?.count ?? 0,
+    money: money.map(row => ({
+      currency: row.currency, incomeMinor: row.income,
+      expenseMinor: row.expense, transactionCount: row.count
+    }))
+  };
+}
