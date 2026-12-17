@@ -15,6 +15,7 @@ import { WisdomScreen } from "./src/screens/WisdomScreen";
 import { YearInReviewScreen } from "./src/screens/YearInReviewScreen";
 import { MilestonesScreen } from "./src/screens/MilestonesScreen";
 import { MoreScreen } from "./src/screens/MoreScreen";
+import { BackupSnapshotPocScreen } from "./src/screens/BackupSnapshotPocScreen";
 import { colors } from "./src/design/tokens";
 import "./src/widgets/registerTodayWidget";
 import "./src/widgets/registerRoutineWidget";
