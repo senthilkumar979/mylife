@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
 import { SurfaceCard } from "../components/SurfaceCard";
 import { colors, spacing } from "../design/tokens";
 import {
-  createExpenseTransaction, listExpenseCategories, listExpenseTransactions,
+  createExpenseTransaction, updateExpenseTransaction, deleteExpenseTransaction, listExpenseCategories, listExpenseTransactions,
   type ExpenseCategory, type ExpenseCurrency, type ExpenseTransaction, type ExpenseType
 } from "../database/repository";
 
@@ -35,6 +35,7 @@ export function ExpenseScreen() {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [transactions, setTransactions] = useState<ExpenseTransaction[]>([]);
   const [filter, setFilter] = useState<"all" | ExpenseType>("all");
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,17 +62,50 @@ export function ExpenseScreen() {
     if (amountMinor == null) { setError("Enter an amount greater than zero with up to 2 decimal places."); return; }
     try {
       setSaving(true);
-      await createExpenseTransaction(db, {
-        type, amountMinor, currency, categoryId,
-        description, occurredOn
-      });
-      setAmount("");
-      setDescription("");
-      setOccurredOn(localDateKey());
+      const input = { type, amountMinor, currency, categoryId, description, occurredOn };
+      if (editingId) await updateExpenseTransaction(db, editingId, input);
+      else await createExpenseTransaction(db, input);
+      resetForm();
       await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save transaction.");
     } finally { setSaving(false); }
+  };
+
+  const resetForm = () => {
+    setEditingId(null);
+    setType("expense");
+    setCurrency("EUR");
+    setAmount("");
+    setDescription("");
+    setOccurredOn(localDateKey());
+    setCategoryId(null);
+  };
+
+  const startEditing = (item: ExpenseTransaction) => {
+    setEditingId(item.id);
+    setType(item.type);
+    setCurrency(item.currency);
+    setAmount((item.amount_minor / 100).toFixed(2));
+    setDescription(item.description ?? "");
+    setOccurredOn(item.occurred_on);
+    setCategoryId(item.category_id);
+    setError(null);
+  };
+
+  const confirmDelete = (item: ExpenseTransaction) => {
+    Alert.alert(
+      "Delete transaction?",
+      "This permanently removes the transaction from your local ledger.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: () => {
+          void deleteExpenseTransaction(db, item.id)
+            .then(async () => { if (editingId === item.id) resetForm(); await refresh(); })
+            .catch(cause => setError(cause instanceof Error ? cause.message : "Unable to delete transaction."));
+        } }
+      ]
+    );
   };
 
   return (
@@ -113,8 +147,9 @@ export function ExpenseScreen() {
           <Text style={styles.fieldLabel}>NOTE (OPTIONAL)</Text>
           <TextInput value={description} onChangeText={setDescription} placeholder="What was this for?" placeholderTextColor={colors.textMuted} style={styles.input} maxLength={300} />
           <Pressable accessibilityRole="button" disabled={saving} onPress={() => void save()} style={[styles.saveButton, saving && styles.disabled]}>
-            <Text style={styles.saveButtonText}>{saving ? "Saving…" : "Add transaction"}</Text>
+            <Text style={styles.saveButtonText}>{saving ? "Saving…" : editingId ? "Save changes" : "Add transaction"}</Text>
           </Pressable>
+          {editingId ? <Pressable onPress={resetForm} style={styles.cancelEdit}><Text style={styles.cancelEditText}>Cancel editing</Text></Pressable> : null}
         </SurfaceCard>
 
         <View style={styles.listHeader}>
@@ -143,7 +178,13 @@ export function ExpenseScreen() {
                     <Text style={styles.transactionTitle}>{item.description || category?.name || "Transaction"}</Text>
                     <Text style={styles.transactionMeta}>{category?.name ?? "Uncategorised"} · {item.occurred_on}</Text>
                   </View>
-                  <Text style={[styles.transactionAmount, item.type === "income" && styles.incomeAmount]}>{item.type === "income" ? "+" : "−"}{formatMoney(item.amount_minor, item.currency)}</Text>
+                  <View style={styles.transactionActions}>
+                    <Text style={[styles.transactionAmount, item.type === "income" && styles.incomeAmount]}>{item.type === "income" ? "+" : "−"}{formatMoney(item.amount_minor, item.currency)}</Text>
+                    <View style={styles.actionRow}>
+                      <Pressable accessibilityRole="button" onPress={() => startEditing(item)}><Text style={styles.actionText}>Edit</Text></Pressable>
+                      <Pressable accessibilityRole="button" onPress={() => confirmDelete(item)}><Text style={styles.deleteText}>Delete</Text></Pressable>
+                    </View>
+                  </View>
                 </View>
               );
             }}
@@ -182,6 +223,8 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10, color: colors.ink, fontSize: 12, backgroundColor: colors.white },
   saveButton: { backgroundColor: colors.ink, borderRadius: 11, alignItems: "center", paddingVertical: 13, marginTop: 5 },
   saveButtonText: { color: colors.white, fontSize: 12, fontWeight: "800" },
+  cancelEdit: { alignItems: "center", paddingVertical: 8 },
+  cancelEditText: { color: colors.textMuted, fontSize: 11, fontWeight: "700" },
   disabled: { opacity: 0.5 },
   listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 23, marginBottom: 10 },
   sectionTitle: { color: colors.ink, fontSize: 17, fontWeight: "800" },
@@ -196,6 +239,10 @@ const styles = StyleSheet.create({
   transactionTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },
   transactionMeta: { color: colors.textMuted, fontSize: 9 },
   transactionAmount: { color: colors.danger, fontSize: 12, fontWeight: "800" },
+  transactionActions: { alignItems: "flex-end", gap: 8 },
+  actionRow: { flexDirection: "row", gap: 12 },
+  actionText: { color: colors.violet, fontSize: 10, fontWeight: "800" },
+  deleteText: { color: colors.danger, fontSize: 10, fontWeight: "800" },
   incomeAmount: { color: colors.emerald },
   empty: { color: colors.textMuted, textAlign: "center", paddingVertical: 22, fontSize: 11 },
   error: { color: colors.danger, fontSize: 11, marginTop: 8 },
