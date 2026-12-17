@@ -628,13 +628,18 @@ export async function updateBook(
     throw new Error("Rating must be between 1 and 5.");
   }
   const now = new Date().toISOString();
+  const today = currentLocalDate();
   await db.runAsync(
     `UPDATE books SET title = ?, author = ?, total_pages = ?, genre = ?,
-      language = ?, isbn = ?, status = ?, rating = ?, updated_at = ?
+      language = ?, isbn = ?, status = ?, rating = ?,
+      started_on = CASE WHEN ? IN ('reading', 'completed') THEN COALESCE(started_on, ?) ELSE started_on END,
+      completed_on = CASE WHEN ? = 'completed' THEN COALESCE(completed_on, ?) ELSE NULL END,
+      updated_at = ?
       WHERE id = ?`,
     title, input.author?.trim() || null, totalPages, input.genre?.trim() || null,
     input.language?.trim() || null, input.isbn?.trim() || null,
-    input.status, input.rating ?? null, now, bookId
+    input.status, input.rating ?? null, input.status, today,
+    input.status, today, now, bookId
   );
 }
 
