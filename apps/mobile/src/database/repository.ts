@@ -1081,7 +1081,7 @@ export async function upsertExpenseBudget(
   db: SQLiteDatabase,
   input: { categoryId: string; currency: ExpenseCurrency; month: string; amountMinor: number }
 ): Promise<void> {
-  if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(input.month)) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(input.month)) {
     throw new Error("Budget month must use YYYY-MM format.");
   }
   if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) {
@@ -1117,7 +1117,7 @@ export async function upsertExpenseBudget(
 export async function listExpenseBudgets(
   db: SQLiteDatabase, month: string
 ): Promise<ExpenseBudget[]> {
-  if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
     throw new Error("Budget month must use YYYY-MM format.");
   }
   return db.getAllAsync<ExpenseBudget>(
