@@ -32,7 +32,7 @@ The code changes above are committed, but they are not yet runtime-validated. Do
 - [ ] Implement seven-successful-daily-backup retention.
 - [ ] Add best-effort automatic backup scheduling and launch-time freshness check.
 
-See [Backup and Restore Design](BACKUP_RESTORE_DESIGN.md) and [Backup Feasibility Spike](BACKUP_FEASIBILITY_SPIKE.md). Research is documented; no backup or restore code is implemented yet.
+See [Backup and Restore Design](BACKUP_RESTORE_DESIGN.md), [Backup Feasibility Spike](BACKUP_FEASIBILITY_SPIKE.md), and the [Consolidated Backup POC Plan](BACKUP_POC_PLAN.md). Research is documented; no backup or restore code is implemented yet.
 
 ## Milestone 3 — Routine & Reminders
 
