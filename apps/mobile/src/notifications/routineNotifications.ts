@@ -104,3 +104,11 @@ export async function disableRoutineNotifications(db: SQLiteDatabase): Promise<v
     await Notifications.cancelScheduledNotificationsAsync(identifiers);
   }
 }
+
+export async function areRoutineNotificationsEnabled(db: SQLiteDatabase): Promise<boolean> {
+  const preference = await db.getFirstAsync<{ value: string }>(
+    "SELECT value FROM app_meta WHERE key = ?",
+    APP_META_KEY
+  );
+  return preference?.value === "1";
+}
