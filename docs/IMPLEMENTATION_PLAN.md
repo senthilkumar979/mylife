@@ -97,6 +97,10 @@ Notification delivery and background execution must remain best-effort; do not p
 - [x] Add previous/next month navigation for transaction history, summaries, category breakdowns and budgets.
 - [x] Add same-currency spending comparison with the immediately previous calendar month.
 - [ ] Validate month navigation, leap-year/month-end boundaries, transaction date filtering, and EUR/INR comparisons on a physical iPhone.
+- [x] Add full selected-month CSV export with original currency, category, notes and stable transaction IDs.
+- [x] Use UTF-8 BOM and CRLF for spreadsheet compatibility; escape CSV fields and mitigate spreadsheet formula injection in text fields.
+- [x] Share the generated CSV through the native iOS share sheet; no server or account required.
+- [ ] Validate Expo Sharing/file-system compatibility, CSV content and escaping, large-month exports, and Save to Files on a physical iPhone.
 
 ## Design and AI contribution foundation
 
