@@ -6,6 +6,7 @@ import { PlatformColor } from "react-native";
 type TodayWidgetProps = {
   routinesCompleted: number;
   routinesTotal: number;
+  routineHighlights: string;
   captureInboxCount: number;
   nextReminder: string;
 };
@@ -36,6 +37,50 @@ const TodayWidgetView = (props: TodayWidgetProps, environment: WidgetEnvironment
         <Text modifiers={[font({ size: 12 })]}>
           Inbox: {props.captureInboxCount}
         </Text>
+      </VStack>
+    );
+  }
+
+  if (environment.widgetFamily === "systemLarge") {
+    return (
+      <VStack modifiers={[
+        padding({ all: 20 }),
+        containerBackground(PlatformColor("systemBackground"), "widget")
+      ]}>
+        <HStack>
+          <Text modifiers={[font({ weight: "bold", size: 20 })]}>MyLife</Text>
+          <Text modifiers={[font({ size: 12 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
+            TODAY
+          </Text>
+        </HStack>
+        <HStack>
+          <VStack>
+            <Text modifiers={[font({ size: 11 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
+              ROUTINES COMPLETE
+            </Text>
+            <Text modifiers={[font({ weight: "bold", size: 29 })]}>
+              {props.routinesCompleted}/{props.routinesTotal}
+            </Text>
+          </VStack>
+          <VStack>
+            <Text modifiers={[font({ size: 11 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
+              CAPTURE INBOX
+            </Text>
+            <Text modifiers={[font({ weight: "bold", size: 29 })]}>
+              {props.captureInboxCount}
+            </Text>
+          </VStack>
+        </HStack>
+        <VStack>
+          <Text modifiers={[font({ weight: "bold", size: 12 })]}>YOUR ROUTINES</Text>
+          <Text modifiers={[font({ size: 14 })]}>{props.routineHighlights}</Text>
+        </VStack>
+        <VStack>
+          <Text modifiers={[font({ size: 11 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
+            NEXT REMINDER
+          </Text>
+          <Text modifiers={[font({ weight: "medium", size: 14 })]}>{props.nextReminder}</Text>
+        </VStack>
       </VStack>
     );
   }
@@ -88,6 +133,7 @@ const TodayWidgetView = (props: TodayWidgetProps, environment: WidgetEnvironment
 export default createWidget<TodayWidgetProps>("TodayWidget", TodayWidgetView, {
   routinesCompleted: 0,
   routinesTotal: 0,
+  routineHighlights: "Open MyLife to refresh",
   captureInboxCount: 0,
   nextReminder: "Open MyLife to refresh"
 });
