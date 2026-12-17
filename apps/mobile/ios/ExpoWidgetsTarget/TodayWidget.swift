@@ -14,3 +14,29 @@ struct TodayWidget: Widget {
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
   }
 }
+
+struct RoutineWidget: Widget {
+  let name: String = "RoutineWidget"
+
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: name, provider: WidgetsTimelineProvider(name: name)) { entry in
+      WidgetsEntryView(entry: entry)
+    }
+    .configurationDisplayName("MyLife Routines")
+    .description("Today's routine progress and active routines.")
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+  }
+}
+
+struct CaptureWidget: Widget {
+  let name: String = "CaptureWidget"
+
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: name, provider: WidgetsTimelineProvider(name: name)) { entry in
+      WidgetsEntryView(entry: entry)
+    }
+    .configurationDisplayName("MyLife Capture")
+    .description("Your quick capture inbox count and latest item.")
+    .supportedFamilies([.systemSmall, .systemMedium])
+  }
+}
