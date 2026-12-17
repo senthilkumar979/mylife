@@ -1021,6 +1021,34 @@ export async function listExpenseTransactions(
   );
 }
 
+export async function updateExpenseTransaction(
+  db: SQLiteDatabase, transactionId: string, input: ExpenseTransactionInput
+): Promise<void> {
+  if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) {
+    throw new Error("Amount must be a positive value in minor currency units.");
+  }
+  const occurredOn = input.occurredOn ?? currentLocalDate();
+  validateLocalDate(occurredOn, "Transaction date");
+  if (input.categoryId) {
+    const category = await db.getFirstAsync<{ type: ExpenseType; is_archived: number }>(
+      "SELECT type, is_archived FROM expense_categories WHERE id = ?",
+      input.categoryId
+    );
+    if (!category || category.type !== input.type || category.is_archived) {
+      throw new Error("Choose an active category that matches the transaction type.");
+    }
+  }
+  const result = await db.runAsync(
+    `UPDATE expense_transactions
+     SET type = ?, amount_minor = ?, currency = ?, category_id = ?,
+         description = ?, occurred_on = ?, updated_at = ?
+     WHERE id = ?`,
+    input.type, input.amountMinor, input.currency, input.categoryId ?? null,
+    input.description?.trim() || null, occurredOn, new Date().toISOString(), transactionId
+  );
+  if (result.changes === 0) throw new Error("Expense transaction not found.");
+}
+
 export async function deleteExpenseTransaction(
   db: SQLiteDatabase, transactionId: string
 ): Promise<void> {
