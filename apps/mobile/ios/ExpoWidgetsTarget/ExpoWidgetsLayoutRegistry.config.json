@@ -3,6 +3,14 @@
     {
       "name": "TodayWidget",
       "initialLayout": "src/widgets/TodayWidget.tsx"
+    },
+    {
+      "name": "RoutineWidget",
+      "initialLayout": "src/widgets/RoutineWidget.tsx"
+    },
+    {
+      "name": "CaptureWidget",
+      "initialLayout": "src/widgets/CaptureWidget.tsx"
     }
   ]
 }

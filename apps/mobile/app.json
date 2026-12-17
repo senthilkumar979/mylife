@@ -44,6 +44,31 @@
                 ],
                 "initialLayout": "src/widgets/TodayWidget.tsx"
               }
+            },
+            {
+              "name": "RoutineWidget",
+              "displayName": "MyLife Routines",
+              "description": "Today's routine progress and active routines.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge"
+                ],
+                "initialLayout": "src/widgets/RoutineWidget.tsx"
+              }
+            },
+            {
+              "name": "CaptureWidget",
+              "displayName": "MyLife Capture",
+              "description": "Your quick capture inbox count and latest item.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
+                "initialLayout": "src/widgets/CaptureWidget.tsx"
+              }
             }
           ]
         }

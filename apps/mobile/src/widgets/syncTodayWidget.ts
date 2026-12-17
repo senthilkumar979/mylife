@@ -1,4 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
+import { captureWidget } from "./registerCaptureWidget";
+import { routineWidget } from "./registerRoutineWidget";
 import { todayWidget } from "./registerTodayWidget";
 
 export type TodayWidgetSnapshot = {
@@ -17,8 +19,8 @@ function localDateKey(date: Date): string {
 }
 
 /**
- * Builds the widget snapshot from the same on-device SQLite database used by
- * the app, then asks Expo Widgets to publish a new WidgetKit timeline entry.
+ * Builds compact widget snapshots from the on-device SQLite source of truth.
+ * WidgetKit receives snapshots only; the extension never queries SQLite.
  */
 export async function syncTodayWidget(db: SQLiteDatabase): Promise<void> {
   const now = new Date();
@@ -26,7 +28,7 @@ export async function syncTodayWidget(db: SQLiteDatabase): Promise<void> {
   const weekdayBit = 1 << now.getDay();
   const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 
-  const [routineProgress, captureCount, reminder, routineRows] = await Promise.all([
+  const [routineProgress, captureCount, reminder, routineRows, latestCapture] = await Promise.all([
     db.getFirstAsync<{ completed: number; total: number }>(
       `SELECT
          COALESCE(SUM(CASE WHEN COALESCE(c.completion_count, 0) >= r.daily_target THEN 1 ELSE 0 END), 0) AS completed,
@@ -79,26 +81,50 @@ export async function syncTodayWidget(db: SQLiteDatabase): Promise<void> {
          r.name COLLATE NOCASE ASC
        LIMIT 6`,
       today, today, today
+    ),
+    db.getFirstAsync<{ content: string }>(
+      `SELECT content
+       FROM quick_captures
+       WHERE status = 'inbox'
+       ORDER BY captured_at DESC
+       LIMIT 1`
     )
   ]);
 
   const routineHighlights = routineRows.length > 0
     ? routineRows.map(routine => {
-        const name = routine.name.replace(/\s+/g, " ").trim();
+        const name = routine.name.replace(/\\s+/g, " ").trim();
         const completed = Math.min(routine.completed, routine.target);
         return `${name} · ${completed}/${routine.target}`;
-      }).join("\n")
+      }).join("\\n")
     : "No active routines yet";
 
-  const snapshot: TodayWidgetSnapshot = {
-    routinesCompleted: routineProgress?.completed ?? 0,
-    routinesTotal: routineProgress?.total ?? 0,
-    routineHighlights,
-    captureInboxCount: captureCount?.count ?? 0,
-    nextReminder: reminder
-      ? `${reminder.local_time} · ${reminder.name}`
-      : "No more reminders today"
-  };
+  const completed = routineProgress?.completed ?? 0;
+  const total = routineProgress?.total ?? 0;
+  const inboxCount = captureCount?.count ?? 0;
+  const latestCaptureText = latestCapture?.content.replace(/\\s+/g, " ").trim() ?? "";
+  const latestCapturePreview = latestCaptureText.length > 100
+    ? `${latestCaptureText.slice(0, 97)}…`
+    : latestCaptureText;
 
-  await todayWidget.updateSnapshot(snapshot);
+  await Promise.all([
+    todayWidget.updateSnapshot({
+      routinesCompleted: completed,
+      routinesTotal: total,
+      routineHighlights,
+      captureInboxCount: inboxCount,
+      nextReminder: reminder
+        ? `${reminder.local_time} · ${reminder.name}`
+        : "No more reminders today"
+    }),
+    routineWidget.updateSnapshot({
+      completed,
+      total,
+      highlights: routineHighlights
+    }),
+    captureWidget.updateSnapshot({
+      inboxCount,
+      latestCapture: latestCapturePreview
+    })
+  ]);
 }
