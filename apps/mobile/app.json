@@ -25,6 +25,27 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.in.mentorbridge.mylife",
+          "enableAndroid": false,
+          "widgets": [
+            {
+              "name": "TodayWidget",
+              "displayName": "MyLife Today",
+              "description": "A quick view of your routines, next reminder and capture inbox.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
+                "initialLayout": "src/widgets/TodayWidget.tsx"
+              }
+            }
+          ]
+        }
       ]
     ]
   }
