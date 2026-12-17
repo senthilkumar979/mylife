@@ -110,6 +110,15 @@ Notification delivery and background execution must remain best-effort; do not p
 - [x] Add a focused Quick Tasks screen and navigation entry.
 - [ ] Validate v7→v8 migration, date validation, task persistence, view boundaries, completion/reopen and deletion on a physical iPhone.
 
+## Milestone 8 — Random Wisdom
+
+- [x] Add SQLite v9 schema for saved quotes, Thirukkural entries and personal lessons.
+- [x] Add local create, edit, search, favourite and delete repository operations.
+- [x] Add optional source attribution, language, translation, explanation and book linkage.
+- [x] Add Random Wisdom collection screen, dashboard entry and navigation.
+- [ ] Validate v8→v9 migration, CRUD, search, favourites, book deletion behaviour and persistence after restart on a physical iPhone.
+- [ ] Review long Tamil text rendering, accessibility, keyboard behaviour and six/seven-tab navigation on a physical iPhone.
+
 ## Design and AI contribution foundation
 
 - [x] Add shared design tokens and reusable surface/navigation components.

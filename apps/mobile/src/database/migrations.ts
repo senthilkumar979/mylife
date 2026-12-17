@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-const DATABASE_VERSION = 8;
+const DATABASE_VERSION = 9;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   const result = await db.getFirstAsync<{ user_version: number }>(
@@ -257,6 +257,33 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
         CREATE INDEX IF NOT EXISTS idx_quick_tasks_status_due
           ON quick_tasks(is_completed, due_date, created_at DESC);
         INSERT OR REPLACE INTO app_meta (key, value) VALUES ('database_version', '8');
+      `);
+    }
+
+    if (currentVersion < 9) {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS wisdom_items (
+          id TEXT PRIMARY KEY NOT NULL,
+          kind TEXT NOT NULL CHECK (kind IN ('quote', 'lesson', 'thirukkural')),
+          content TEXT NOT NULL CHECK (length(trim(content)) > 0),
+          source_title TEXT,
+          source_author TEXT,
+          language TEXT NOT NULL DEFAULT 'en',
+          translation TEXT,
+          explanation TEXT,
+          book_id TEXT REFERENCES books(id) ON DELETE SET NULL,
+          is_favorite INTEGER NOT NULL DEFAULT 0 CHECK (is_favorite IN (0, 1)),
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_wisdom_items_favorite_updated
+          ON wisdom_items(is_favorite, updated_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_wisdom_items_kind_updated
+          ON wisdom_items(kind, updated_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_wisdom_items_book
+          ON wisdom_items(book_id);
+        INSERT OR REPLACE INTO app_meta (key, value)
+        VALUES ('database_version', '9');
       `);
     }
 
