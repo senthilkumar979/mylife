@@ -46,6 +46,7 @@ The initial token module is `apps/mobile/src/design/tokens.ts`. Screen-level sty
 ## Current implementation status
 
 - Initial tokens, reusable surface/navigation components, a Today dashboard, and first visual refreshes for Routine and Quick Capture are implemented.
+- Routine and Quick Capture core colour usage has been aligned with semantic tokens; common card and form patterns still need further extraction.
 - This is an initial visual direction, not a finished design system.
 - Dark appearance, typography scale, spacing/radius tokens adoption, shared components, haptics, motion, VoiceOver audit and physical-device visual QA remain open.
 - No screen is considered design-approved until reviewed on an actual iPhone at standard and larger text sizes.
