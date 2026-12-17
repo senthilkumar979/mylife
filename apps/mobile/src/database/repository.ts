@@ -17,8 +17,18 @@ export async function createQuickCapture(
     throw new Error("Capture content cannot be empty.");
   }
 
+  // Generate opaque IDs inside SQLite instead of relying on Math.random()
+  // or platform-specific crypto availability in the React Native runtime.
+  const idResult = await db.getFirstAsync<{ id: string }>(
+    "SELECT lower(hex(randomblob(16))) AS id"
+  );
+
+  if (!idResult?.id) {
+    throw new Error("Unable to generate a record identifier.");
+  }
+
   const capture: QuickCapture = {
-    id: createId(),
+    id: idResult.id,
     content: trimmedContent,
     type: "thought",
     captured_at: new Date().toISOString(),
@@ -49,18 +59,4 @@ export async function listQuickCaptures(
      ORDER BY captured_at DESC
      LIMIT 20`
   );
-}
-
-function createId(): string {
-  // UUID v4 using the platform crypto API when available.
-  const cryptoApi = globalThis.crypto;
-  if (cryptoApi?.randomUUID) {
-    return cryptoApi.randomUUID();
-  }
-
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (char) => {
-    const random = Math.floor(Math.random() * 16);
-    const value = char === "x" ? random : (random & 0x3) | 0x8;
-    return value.toString(16);
-  });
 }

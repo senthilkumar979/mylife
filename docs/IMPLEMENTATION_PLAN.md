@@ -5,11 +5,17 @@
 - [x] Initialise repository.
 - [x] Add Expo SDK 58 TypeScript app shell.
 - [x] Add SQLite migration v1 and a test repository.
+- [x] Add migration v2 indexes for capture status/date and type/date queries.
+- [x] Generate opaque capture IDs with SQLite `randomblob(16)`; remove the non-cryptographic JavaScript fallback.
 - [ ] Install dependencies and run typecheck.
 - [ ] Verify save/load after app restart on a physical iPhone.
 - [ ] Configure native iOS App Group and WidgetKit extension.
 - [ ] Verify widget reads a shared, read-only snapshot.
 - [ ] Add versioned JSON export and browser import smoke test.
+
+### Validation gate
+
+The code changes above are committed, but they are not yet runtime-validated. Do not mark the dependency, typecheck, persistence, or native-widget items complete until they have been tested on the Mac and iPhone.
 
 ## Milestone 2 — Backup and restore
 
