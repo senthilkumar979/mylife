@@ -4,7 +4,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { SurfaceCard } from "../components/SurfaceCard";
 import { colors, radii, spacing } from "../design/tokens";
 import {
-  addBookJournalEntry, createBook, deleteBook, getReadingGoalProgress, getReadingInsights, listBooks, listBookJournalEntries, listReadingSessions, recordReadingSession, setReadingWeeklyTarget, updateBook,
+  addBookJournalEntry, createBook, deleteBook, deleteBookJournalEntry, getReadingGoalProgress, getReadingInsights, listBooks, listBookJournalEntries, listReadingSessions, recordReadingSession, setReadingWeeklyTarget, updateBook, updateBookJournalEntry,
   type Book, type BookJournalEntry, type BookJournalType, type BookStatus, type ReadingGoalProgress, type ReadingInsights, type ReadingSession
 } from "../database/repository";
 
@@ -25,6 +25,7 @@ export function ReadingScreen() {
   const [journalContent, setJournalContent] = useState("");
   const [pageReference, setPageReference] = useState("");
   const [journalType, setJournalType] = useState<BookJournalType>("note");
+  const [editingJournalId, setEditingJournalId] = useState<string | null>(null);
   const [showAddBook, setShowAddBook] = useState(false);
   const [editingBook, setEditingBook] = useState(false);
   const [search, setSearch] = useState("");
@@ -170,12 +171,37 @@ export function ReadingScreen() {
     } finally { setSaving(false); }
   };
 
+  const beginEditJournal = (entry: BookJournalEntry) => {
+    setEditingJournalId(entry.id); setJournalType(entry.type);
+    setJournalContent(entry.content); setPageReference(entry.page_reference ?? "");
+  };
+  const cancelEditJournal = () => {
+    setEditingJournalId(null); setJournalType("note"); setJournalContent(""); setPageReference("");
+  };
+  const confirmDeleteJournal = (entry: BookJournalEntry) => {
+    Alert.alert("Delete journal entry?", "This permanently deletes this entry.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: () => {
+        void (async () => {
+          try {
+            await deleteBookJournalEntry(db, entry.id);
+            if (editingJournalId === entry.id) cancelEditJournal();
+            await refresh(selectedBook?.id);
+          } catch (cause) {
+            setError(cause instanceof Error ? cause.message : "Unable to delete journal entry.");
+          }
+        })();
+      }}
+    ]);
+  };
+
   const saveJournal = async () => {
     if (!selectedBook || !journalContent.trim() || saving) return;
     try {
       setSaving(true);
-      await addBookJournalEntry(db, selectedBook.id, journalType, journalContent, pageReference);
-      setJournalContent(""); setPageReference("");
+      if (editingJournalId) await updateBookJournalEntry(db, editingJournalId, journalType, journalContent, pageReference);
+      else await addBookJournalEntry(db, selectedBook.id, journalType, journalContent, pageReference);
+      setEditingJournalId(null); setJournalContent(""); setPageReference("");
       Keyboard.dismiss();
       await refresh();
     } catch (cause) {
