@@ -92,6 +92,7 @@ function MainApp() {
       {tab === "wisdom" ? <WisdomScreen /> : null}
       {tab === "yearReview" ? <YearInReviewScreen onBack={() => setTab("home")} /> : null}
       {tab === "milestones" ? <MilestonesScreen onBack={() => setTab("home")} /> : null}
+      {tab === "backupPoc" && __DEV__ ? <BackupSnapshotPocScreen onBack={() => setTab("more")} /> : null}
       {tab !== "home" ? <BottomTabBar selected={tab === "routines" || tab === "capture" ? tab : "more"} onSelect={setTab} /> : null}
     </SafeAreaView>
   );
