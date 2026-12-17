@@ -9,7 +9,7 @@ import {
   View
 } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
-import { enableRoutineNotifications, syncRoutineNotifications } from "../notifications/routineNotifications";
+import { areRoutineNotificationsEnabled, disableRoutineNotifications, enableRoutineNotifications, syncRoutineNotifications } from "../notifications/routineNotifications";
 import { colors, radii, spacing } from "../design/tokens";
 import {
   addRoutineSchedule,
@@ -57,6 +57,7 @@ export function RoutineScreen() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notificationStatus, setNotificationStatus] = useState<string>("Not enabled");
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -87,14 +88,14 @@ export function RoutineScreen() {
     try {
       setNotificationStatus("Requesting permission…");
       const enabled = await enableRoutineNotifications(db);
-      setNotificationStatus(enabled ? "Enabled" : "Permission denied in iOS Settings");
+      setNotificationsEnabled(enabled);\n      setNotificationStatus(enabled ? "Enabled" : "Permission denied in iOS Settings");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to enable reminders.");
       setNotificationStatus("Not enabled");
     }
   };
 
-  const resetForm = () => {
+  const disableNotifications = async () => {\n    try {\n      await disableRoutineNotifications(db);\n      setNotificationsEnabled(false);\n      setNotificationStatus("Disabled");\n    } catch (cause) {\n      setError(cause instanceof Error ? cause.message : "Unable to disable reminders.");\n    }\n  };\n\n  const resetForm = () => {
     setName("");
     setCategory("");
     setTarget("1");
