@@ -4,8 +4,8 @@ import { useSQLiteContext } from "expo-sqlite";
 import { SurfaceCard } from "../components/SurfaceCard";
 import { colors, spacing } from "../design/tokens";
 import {
-  createExpenseTransaction, updateExpenseTransaction, deleteExpenseTransaction, listExpenseCategories, listExpenseTransactions, getExpensePeriodSummary, getExpenseCategorySummary,
-  type ExpenseCategory, type ExpenseCurrency, type ExpenseTransaction, type ExpenseType, type ExpensePeriodSummary, type ExpenseCategorySummary
+  createExpenseTransaction, updateExpenseTransaction, deleteExpenseTransaction, createExpenseCategory, archiveExpenseCategory, listExpenseCategories, listExpenseTransactions, getExpensePeriodSummary, getExpenseCategorySummary, upsertExpenseBudget, listExpenseBudgets, deleteExpenseBudget,
+  type ExpenseCategory, type ExpenseCurrency, type ExpenseTransaction, type ExpenseType, type ExpensePeriodSummary, type ExpenseCategorySummary, type ExpenseBudget
 } from "../database/repository";
 
 function localDateKey() {
@@ -38,6 +38,10 @@ export function ExpenseScreen() {
   const [categorySummary, setCategorySummary] = useState<ExpenseCategorySummary[]>([]);
   const [filter, setFilter] = useState<"all" | ExpenseType>("all");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [budgetAmount, setBudgetAmount] = useState("");
+  const [budgetCategoryId, setBudgetCategoryId] = useState<string | null>(null);
+  const [budgets, setBudgets] = useState<ExpenseBudget[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,16 +51,19 @@ export function ExpenseScreen() {
       setError(null);
       const today = localDateKey();
       const monthStart = `${today.slice(0, 7)}-01`;
-      const [categoryRows, transactionRows, summaryRows, categoryRowsSummary] = await Promise.all([
+      const [categoryRows, transactionRows, summaryRows, categoryRowsSummary, budgetRows] = await Promise.all([
         listExpenseCategories(db),
         listExpenseTransactions(db, { type: filter === "all" ? undefined : filter }),
         getExpensePeriodSummary(db, monthStart, today),
-        getExpenseCategorySummary(db, monthStart, today)
+        getExpenseCategorySummary(db, monthStart, today),
+        listExpenseBudgets(db, today.slice(0, 7))
       ]);
       setCategories(categoryRows);
       setTransactions(transactionRows);
       setMonthlySummary(summaryRows);
       setCategorySummary(categoryRowsSummary);
+      setBudgets(budgetRows);
+      setBudgetCategoryId(current => current && categoryRows.some(item => item.id === current && item.type === "expense" && !item.is_archived) ? current : categoryRows.find(item => item.type === "expense" && !item.is_archived)?.id ?? null);
       setCategoryId(current => categoryRows.some(item => item.id === current && item.type === type && !item.is_archived) ? current : categoryRows.find(item => item.type === type && !item.is_archived)?.id ?? null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load expenses.");
@@ -99,6 +106,38 @@ export function ExpenseScreen() {
     setOccurredOn(item.occurred_on);
     setCategoryId(item.category_id);
     setError(null);
+  };
+
+  const addCategory = async () => {
+    try {
+      await createExpenseCategory(db, { name: newCategoryName, type });
+      setNewCategoryName("");
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to add category.");
+    }
+  };
+
+  const confirmArchiveCategory = (item: ExpenseCategory) => {
+    Alert.alert("Archive category?", `"${item.name}" will be hidden for new transactions. Existing history is retained.`, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Archive", style: "destructive", onPress: () => {
+        void archiveExpenseCategory(db, item.id).then(refresh).catch(cause => setError(cause instanceof Error ? cause.message : "Unable to archive category."));
+      } }
+    ]);
+  };
+
+  const saveBudget = async () => {
+    const amountMinor = parseMinorUnits(budgetAmount);
+    if (!budgetCategoryId) { setError("Choose an expense category for this budget."); return; }
+    if (amountMinor == null) { setError("Enter a budget greater than zero with up to 2 decimal places."); return; }
+    try {
+      await upsertExpenseBudget(db, { categoryId: budgetCategoryId, currency, month: localDateKey().slice(0, 7), amountMinor });
+      setBudgetAmount("");
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save budget.");
+    }
   };
 
   const confirmDelete = (item: ExpenseTransaction) => {
@@ -150,6 +189,16 @@ export function ExpenseScreen() {
               </Pressable>
             ))}
           </View>
+          <View style={styles.inlineAddRow}>
+            <TextInput value={newCategoryName} onChangeText={setNewCategoryName} placeholder={`New ${type} category`} placeholderTextColor={colors.textMuted} style={[styles.input, styles.inlineInput]} maxLength={40} />
+            <Pressable onPress={() => void addCategory()} style={styles.smallButton}><Text style={styles.smallButtonText}>Add</Text></Pressable>
+          </View>
+          {categories.filter(item => item.type === type && !item.is_archived && !item.is_builtin).map(item => (
+            <View key={item.id} style={styles.manageCategoryRow}>
+              <Text style={styles.categoryText}>{item.name}</Text>
+              <Pressable onPress={() => confirmArchiveCategory(item)}><Text style={styles.deleteText}>Archive</Text></Pressable>
+            </View>
+          ))}
           <Text style={styles.fieldLabel}>DATE · YYYY-MM-DD</Text>
           <TextInput value={occurredOn} onChangeText={setOccurredOn} placeholder="YYYY-MM-DD" autoCapitalize="none" style={styles.input} />
           <Text style={styles.fieldLabel}>NOTE (OPTIONAL)</Text>
@@ -175,6 +224,39 @@ export function ExpenseScreen() {
             );
           })}
         </View>
+        <View style={styles.budgetCard}>
+          <Text style={styles.breakdownTitle}>Monthly category budgets</Text>
+          <Text style={styles.budgetHint}>Set a spending limit for this month · {currency}</Text>
+          <View style={styles.categoryRow}>
+            {categories.filter(item => item.type === "expense" && !item.is_archived).map(item => (
+              <Pressable key={item.id} onPress={() => setBudgetCategoryId(item.id)} style={[styles.categoryChip, budgetCategoryId === item.id && styles.categoryChipSelected]}>
+                <Text style={[styles.categoryText, budgetCategoryId === item.id && styles.categoryTextSelected]}>{item.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <View style={styles.inlineAddRow}>
+            <TextInput value={budgetAmount} onChangeText={setBudgetAmount} keyboardType="decimal-pad" placeholder="Budget amount" placeholderTextColor={colors.textMuted} style={[styles.input, styles.inlineInput]} />
+            <Pressable onPress={() => void saveBudget()} style={styles.smallButton}><Text style={styles.smallButtonText}>Save</Text></Pressable>
+          </View>
+          {budgets.filter(item => item.currency === currency).map(item => {
+            const ratio = item.amount_minor > 0 ? item.spent_minor / item.amount_minor : 0;
+            return (
+              <View key={item.id} style={styles.budgetItem}>
+                <View style={styles.budgetItemHeader}>
+                  <Text style={styles.transactionTitle}>{item.category_name}</Text>
+                  <Text style={styles.transactionMeta}>{formatMoney(item.spent_minor, item.currency)} / {formatMoney(item.amount_minor, item.currency)}</Text>
+                </View>
+                <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${Math.min(ratio, 1) * 100}%`, backgroundColor: ratio > 1 ? colors.danger : colors.emerald }]} /></View>
+                <View style={styles.budgetItemHeader}>
+                  <Text style={[styles.transactionMeta, ratio > 1 && styles.overBudget]}>{ratio > 1 ? "Over budget" : `${Math.round(ratio * 100)}% used`}</Text>
+                  <Pressable onPress={() => Alert.alert("Delete budget?", "This removes the budget limit, not transactions.", [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: () => { void deleteExpenseBudget(db, item.id).then(refresh).catch(cause => setError(cause instanceof Error ? cause.message : "Unable to delete budget.")); } }])}><Text style={styles.deleteText}>Remove</Text></Pressable>
+                </View>
+              </View>
+            );
+          })}
+          {budgets.filter(item => item.currency === currency).length === 0 ? <Text style={styles.empty}>No {currency} budgets for this month yet.</Text> : null}
+        </View>
+
         {categorySummary.some(row => row.type === "expense") ? (
           <View style={styles.breakdownCard}>
             <Text style={styles.breakdownTitle}>Spending by category</Text>
@@ -274,6 +356,18 @@ const styles = StyleSheet.create({
   breakdownCard: { backgroundColor: colors.white, borderRadius: 14, padding: 13, marginTop: 10, gap: 11 },
   breakdownTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },
   breakdownRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+  budgetCard: { backgroundColor: colors.white, borderRadius: 14, padding: 13, marginTop: 16, gap: 10 },
+  budgetHint: { color: colors.textMuted, fontSize: 10 },
+  inlineAddRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 5 },
+  inlineInput: { flex: 1 },
+  smallButton: { backgroundColor: colors.ink, borderRadius: 9, paddingHorizontal: 14, paddingVertical: 11 },
+  smallButtonText: { color: colors.white, fontSize: 10, fontWeight: "800" },
+  manageCategoryRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 5 },
+  budgetItem: { gap: 7, paddingTop: 8 },
+  budgetItemHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  progressTrack: { height: 7, borderRadius: 5, backgroundColor: colors.surfaceMuted, overflow: "hidden" },
+  progressFill: { height: 7, borderRadius: 5 },
+  overBudget: { color: colors.danger, fontWeight: "800" },
   listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 23, marginBottom: 10 },
   sectionTitle: { color: colors.ink, fontSize: 17, fontWeight: "800" },
   filterRow: { flexDirection: "row", gap: 5 },
