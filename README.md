@@ -12,7 +12,7 @@ A local-first, widget-first personal data app for iPhone.
 
 ## Current implementation status
 
-This repository is being bootstrapped. The first milestone is the mobile app shell and a durable SQLite foundation. Native WidgetKit integration will be validated as a separate proof-of-concept gate.
+This repository is being bootstrapped. The first milestone is the mobile app shell and a durable SQLite foundation. Native WidgetKit integration will be validated as a separate proof-of-concept gate. Backup and restore requirements are documented but not implemented.
 
 ## Requirements
 
@@ -39,6 +39,8 @@ For native iOS development, use a development build and Xcode. Expo Go is not th
 - [Product requirements](docs/PRD.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Data model](docs/DATA_MODEL.md)
+- [Backup and restore design](docs/BACKUP_RESTORE_DESIGN.md)
+- [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
 
 ## Status
 
