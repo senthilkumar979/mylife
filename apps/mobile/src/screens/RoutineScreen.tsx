@@ -9,8 +9,7 @@ import {
   View
 } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
-import * as Notifications from "expo-notifications";
-import { syncRoutineNotifications } from "../notifications/routineNotifications";
+import { enableRoutineNotifications, syncRoutineNotifications } from "../notifications/routineNotifications";
 import { colors, radii, spacing } from "../design/tokens";
 import {
   addRoutineSchedule,
@@ -86,18 +85,12 @@ export function RoutineScreen() {
 
   const enableNotifications = async () => {
     try {
-      const current = await Notifications.getPermissionsAsync();
-      const permission = current.granted ? current : await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowBadge: false, allowSound: true } });
-      const allowed = permission.granted || permission.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
-      if (!allowed) {
-        setNotificationStatus("Permission denied in iOS Settings");
-        return;
-      }
-      setNotificationStatus("Permission granted — scheduling reminders");
-      await syncRoutineNotifications(db);
-      setNotificationStatus("Enabled");
+      setNotificationStatus("Requesting permission…");
+      const enabled = await enableRoutineNotifications(db);
+      setNotificationStatus(enabled ? "Enabled" : "Permission denied in iOS Settings");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to enable reminders.");
+      setNotificationStatus("Not enabled");
     }
   };
 
