@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "MyLife",
+    "slug": "mylife",
+    "scheme": "mylife",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "in.mentorbridge.mylife"
+    }
+  }
+}
