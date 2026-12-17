@@ -305,3 +305,80 @@ Any chunked format would be a change to the approved archive design and requires
 - Resolve the one-shot-versus-bounded-memory AEAD question before production backup implementation.
 
 **Status:** Documentation research only; no package installation, native archive test, memory benchmark, or physical-device validation has been performed.
+
+
+## 12. Streaming authenticated encryption — important format discovery
+
+### Libsodium Secretstream
+
+Libsodium provides a dedicated streaming authenticated-encryption construction:
+`crypto_secretstream_xchacha20poly1305`.
+
+The official API:
+- Initializes an encryption stream with `init_push`, producing a public stream header.
+- Authenticates each message independently while maintaining stream state.
+- Supports authenticated additional data (AAD) on each push/pull operation.
+- Uses encrypted tags including `TAG_MESSAGE`, `TAG_PUSH`, `TAG_REKEY`, and `TAG_FINAL`.
+- Requires the receiver to process messages in order and normally continue until a valid `TAG_FINAL` message is received.
+- Detects invalid/tampered messages; a missing final tag must be treated as an incomplete/truncated stream.
+
+This is a mature libsodium primitive specifically designed for authenticated encryption of files and streams. It is a much stronger candidate for bounded-memory encrypted backup payloads than manually inventing chunk framing around repeated one-shot AEAD calls.
+
+Official reference: https://doc.libsodium.org/secret-key_cryptography/secretstream
+
+### Compatibility distinction
+
+Do not assume the existing RNQC candidate exposes Secretstream. Its published implementation coverage lists XChaCha20-Poly1305 one-shot AEAD but does not list the Secretstream API.
+
+A separate React Native wrapper repository, `sodium-friends/react-native-libsodium`, documents bindings for:
+- `crypto_secretstream_xchacha20poly1305_keygen`
+- `init_push` / `push`
+- `init_pull` / `pull`
+- state, header, key and tag constants
+
+Reference: https://github.com/sodium-friends/react-native-libsodium
+
+This repository is a distinct candidate from the previously documented `serenity-kit/react-native-libsodium`. Do not treat the projects as interchangeable. The sodium-friends wrapper's actual maintenance status, native build compatibility with Expo SDK 58 / RN 0.88 / New Architecture, Argon2id availability, memory ownership, and browser interoperability have not been established. Its API listing is not approval.
+
+### Proposed design investigation (not yet approved)
+
+Investigate a versioned archive envelope that:
+1. Derives the stream key from the user passphrase with the already-approved Argon2id KDF and per-archive salt.
+2. Compresses the logical backup payload as a stream.
+3. Encrypts the compressed bytes using libsodium Secretstream XChaCha20-Poly1305 in bounded chunks.
+4. Authenticates immutable envelope metadata as AAD on every message (or via an authenticated initial metadata message), with a precisely specified canonical byte encoding.
+5. Requires successful authentication of every chunk and a valid final tag before decompression output can be committed or restore can proceed.
+6. Uses strict chunk-size limits, total plaintext/ciphertext limits, and bounded staging.
+7. Defines how a browser decryptor implements the exact same stream format.
+
+This would preserve the selected Argon2id KDF and XChaCha20-Poly1305 cryptographic family, but it is **not the same wire format** as the currently documented one-shot AEAD envelope. It is a security-relevant format change and requires explicit user approval before implementation. Do not silently substitute Secretstream.
+
+### Required proof and threat-model checks
+
+- Confirm the selected RN binding implements the official Secretstream algorithm and parameter sizes without JS reimplementation.
+- Confirm a maintained browser implementation can read and write the exact same test vectors.
+- Validate tamper detection, reorder, duplicate, missing, truncated, appended-after-final, empty stream, and oversized chunk cases.
+- Ensure no plaintext is exposed to the active database or restore destination until the final tag and all archive checks pass. Use a staging area and delete it on failure.
+- Confirm crash recovery and cleanup for partial encrypted files.
+- Test memory use on the oldest supported iPhone with a representative multi-GB archive if that size is in product scope.
+- Review nonce/stream-header generation, key lifetime, zeroization, AAD canonicalization, and archive versioning with a security reviewer.
+
+**Current decision:** Secretstream is the leading bounded-memory encryption design candidate for further investigation. It is not approved and no current encryption format is changed by this research.
+
+## 13. fflate streaming unzip clarification
+
+The upstream maintainer clarified that streaming `Unzip` scans local file headers and intentionally behaves like ZIP recovery mode; it does not validate the final central directory or reject an archive merely because the stream ends before later entries. This is expected API behaviour, not a bug that should be assumed fixed in a newer version.
+
+The 0.8.4 changelog clarifies streaming limitations and adds ZIP64 writing support. It also notes that decompression can still expand by up to 1032x in some cases unless output limits or filters are applied.
+
+References:
+- https://github.com/101arrowz/fflate/issues/323
+- https://github.com/101arrowz/fflate/blob/master/CHANGELOG.md
+
+Therefore:
+- Do not use streaming `Unzip` as the sole archive-validity check.
+- Require explicit central-directory / end-of-central-directory validation, ZIP64 handling, CRC checks, and bounded decompressed output.
+- Treat all archive entry names and metadata as untrusted; reject absolute paths, traversal, duplicate normalized paths, unsupported methods and inconsistent sizes.
+- Ensure the complete authenticated encrypted stream is finalized before treating decompressed files as eligible for restore.
+
+**Status:** Research clarification only; no library selection or runtime tests have been completed.
