@@ -136,6 +136,12 @@ Notification delivery and background execution must remain best-effort; do not p
 - [ ] Validate v9→v10 migration, date validation, progress/status transitions, persistence and target-date boundaries on a physical iPhone.
 - [ ] Review accessibility, date entry UX and navigation crowding on a physical iPhone.
 
+## Navigation refinement
+
+- [x] Reduce persistent bottom navigation to Today, Routines, Capture and More.
+- [x] Move Reading, Expenses, Quick Tasks, Random Wisdom, Personal Milestones and Year in Review into a single More hub.
+- [ ] Validate navigation state, back paths, safe-area layout and accessibility on physical iPhone sizes.
+
 ## Design and AI contribution foundation
 
 - [x] Add shared design tokens and reusable surface/navigation components.
