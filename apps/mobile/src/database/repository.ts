@@ -706,7 +706,7 @@ export async function getReadingInsights(
        ORDER BY month ASC`,
       (() => {
         const [y, m] = today.split("-").map(Number);
-        const start = new Date(Date.UTC(y, m - 7, 1));
+        const start = new Date(Date.UTC(y, m - 6, 1));
         return start.toISOString().slice(0, 10);
       })(),
       today
@@ -720,8 +720,15 @@ export async function getReadingInsights(
     minutesThisMonth: monthTotals?.minutes ?? 0,
     pagesThisYear: yearTotals?.pages ?? 0,
     minutesThisYear: yearTotals?.minutes ?? 0,
-    months: monthlyRows.map(row => ({
-      month: row.month, pagesRead: row.pages, minutesRead: row.minutes, sessions: row.sessions
-    }))
+    months: Array.from({ length: 6 }, (_, index) => {
+      const [currentYear, currentMonth] = today.split("-").map(Number);
+      const date = new Date(Date.UTC(currentYear, currentMonth - 1 - (5 - index), 1));
+      const key = date.toISOString().slice(0, 7);
+      const row = monthlyRows.find(item => item.month === key);
+      return {
+        month: key, pagesRead: row?.pages ?? 0,
+        minutesRead: row?.minutes ?? 0, sessions: row?.sessions ?? 0
+      };
+    })
   };
 }
