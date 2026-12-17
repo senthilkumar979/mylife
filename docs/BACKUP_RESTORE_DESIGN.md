@@ -52,7 +52,7 @@ mylife-backup/
   checksums.sha256
 ```
 
-The archive may be ZIP, but its exact compression and encryption implementation is an engineering decision to validate before coding.
+The logical payload is compressed first, then the complete payload (manifest, database, attachments, and checksums) is encrypted as one archive. No plaintext manifest or attachment metadata is exposed outside the encrypted envelope. The archive/container implementation must be validated in the Expo native runtime before coding.
 
 ### Manifest fields
 
@@ -201,11 +201,43 @@ The backup archive is an app recovery format. The portable export is a separatel
 - Backup status clearly distinguishes local archive creation from iCloud synchronisation.
 - Export format is documented and independent of SQLite implementation details.
 
-## 14. Decisions required before implementation
+## 14. Encryption design — approved, not implemented
 
-1. **Backup encryption:** decide whether v1 archives are encrypted with a user-managed passphrase, or whether encryption is deferred with an explicit warning that Files archives are readable by anyone who can access them. Do not invent a device-only key that makes future restore impossible.
-2. **Destination semantics:** validate whether the chosen iOS document-provider approach supports reliable repeated writes and background access to the selected iCloud Drive folder. If not, use an app-owned iCloud ubiquity container or require manual export; do not promise unsupported background access.
-3. **SQLite snapshot API:** validate the supported online backup mechanism against the exact Expo SDK and native SQLite version.
-4. **Archive format:** choose and test a maintained ZIP and checksum implementation compatible with the Expo native runtime.
+**Decision:** v1 backup archives are encrypted with a user-managed passphrase.
 
-These decisions must be settled before the backup feature is implemented. This document defines requirements; it does not claim that backup or restore is implemented.
+### Cryptographic envelope
+- Compress the complete logical backup payload first, then encrypt it. The manifest, database, attachments, and checksums must all be inside the encrypted payload.
+- Derive a 256-bit encryption key from the passphrase using **Argon2id**.
+- Use **XChaCha20-Poly1305** authenticated encryption (AEAD).
+- Generate a fresh cryptographically secure random salt and nonce for every archive.
+- Use a versioned envelope header containing the format version, algorithm identifiers, Argon2id parameters, salt, nonce, and ciphertext length.
+- Authenticate the header as AEAD associated data (AAD).
+- Use a maintained, audited libsodium implementation. Do not implement cryptographic primitives.
+- Validate native Expo compatibility and future browser compatibility before selecting the final package/integration.
+- Benchmark Argon2id parameters on supported physical iPhones. Store the parameters in each archive and enforce strict upper bounds before performing expensive KDF work.
+
+### Passphrase handling
+- The user sets and confirms a passphrase. Recommend at least 16 characters; password-manager-generated passphrases are supported. Do not impose arbitrary character-composition rules.
+- Never store the passphrase in logs, analytics, manifests, SQLite, crash reports, or ordinary application preferences.
+- Clearly warn: **If the passphrase is lost, MyLife cannot recover or decrypt the backup.**
+- Recommend storing the passphrase in a password manager and keeping an independent recovery copy.
+- Optionally offer **Remember passphrase on this device** as an explicit opt-in for unattended backup.
+- If opted in, store the secret only in iOS Keychain using a device-only, non-synchronising accessibility class suitable for background access after first unlock. Never use AsyncStorage, SQLite, files, or App Group defaults.
+- Validate Keychain availability during background execution on a physical device. If the passphrase is not remembered, require it for each backup and do not claim unattended encrypted backup can run.
+- A replacement device requires the user to enter the passphrase again. The old device's Keychain item is not a recovery mechanism.
+- Allow the user to forget the locally remembered passphrase without deleting existing archives.
+
+### Restore and failure handling
+- Validate the envelope version and strict KDF parameter bounds before deriving a key.
+- Ask for the passphrase, derive the key, and authenticate/decrypt the archive before decompressing it.
+- Decompress only into a bounded staging area; then validate the manifest, checksums, SQLite integrity, schema, attachment references, and relationships before activation.
+- Wrong passphrase and tampered archive should produce a generic authentication/decryption failure; do not leak secret-dependent details.
+- Test wrong passphrase, truncated archive, unsupported version, modified header/ciphertext, excessive KDF parameters, archive bombs, path traversal, secret leakage, replacement-device restore, and future browser decryption.
+
+## 15. Remaining engineering decisions and validation
+
+1. **Destination semantics:** validate whether the chosen iOS document-provider approach supports reliable repeated writes and background access to the selected iCloud Drive folder. If not, use an app-owned iCloud ubiquity container or require manual export; do not promise unsupported background access.
+2. **SQLite snapshot API:** validate the supported online backup mechanism against the exact Expo SDK and native SQLite version.
+3. **Archive and crypto libraries:** select and test maintained ZIP/compression, checksum, and libsodium integrations compatible with the Expo native runtime and future web importer.
+
+The encryption approach is approved as a design decision, but it is not implemented or runtime-validated. This document does not claim that backup or restore is implemented.
