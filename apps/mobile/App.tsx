@@ -1,26 +1,22 @@
 import { useState } from "react";
-import { Pressable, SafeAreaView, StatusBar, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView, StatusBar, StyleSheet } from "react-native";
 import { SQLiteProvider } from "expo-sqlite";
 import { migrateDbIfNeeded } from "./src/database/migrations";
+import { BottomTabBar, type AppTab } from "./src/components/BottomTabBar";
+import { DashboardScreen } from "./src/screens/DashboardScreen";
 import { HomeScreen } from "./src/screens/HomeScreen";
 import { RoutineScreen } from "./src/screens/RoutineScreen";
-
-type Section = "capture" | "routines";
+import { colors } from "./src/design/tokens";
 
 function MainApp() {
-  const [section, setSection] = useState<Section>("routines");
+  const [tab, setTab] = useState<AppTab>("home");
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="dark-content" />
-      <View style={styles.tabs}>
-        <Pressable onPress={() => setSection("routines")} style={[styles.tab, section === "routines" && styles.tabActive]}>
-          <Text style={[styles.tabText, section === "routines" && styles.tabTextActive]}>Routines</Text>
-        </Pressable>
-        <Pressable onPress={() => setSection("capture")} style={[styles.tab, section === "capture" && styles.tabActive]}>
-          <Text style={[styles.tabText, section === "capture" && styles.tabTextActive]}>Quick Capture</Text>
-        </Pressable>
-      </View>
-      {section === "routines" ? <RoutineScreen /> : <HomeScreen />}
+      {tab === "home" ? <DashboardScreen onNavigate={setTab} /> : null}
+      {tab === "routines" ? <RoutineScreen /> : null}
+      {tab === "capture" ? <HomeScreen /> : null}
+      {tab !== "home" ? <BottomTabBar selected={tab} onSelect={setTab} /> : null}
     </SafeAreaView>
   );
 }
@@ -34,10 +30,5 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F7F7F5" },
-  tabs: { flexDirection: "row", paddingHorizontal: 20, paddingTop: 8, gap: 8, backgroundColor: "#F7F7F5" },
-  tab: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 18, backgroundColor: "#ECEAE6" },
-  tabActive: { backgroundColor: "#EAD2DD" },
-  tabText: { color: "#716D67", fontSize: 12, fontWeight: "600" },
-  tabTextActive: { color: "#873455", fontWeight: "800" }
+  safeArea: { flex: 1, backgroundColor: colors.canvas }
 });
