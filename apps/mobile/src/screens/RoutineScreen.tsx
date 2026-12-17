@@ -340,7 +340,7 @@ export function RoutineScreen() {
             const percent = Math.min(100, Math.round(itemProgress.completed / Math.max(1, itemProgress.target) * 100));
             const itemSchedules = schedules[item.id] ?? [];
             return (
-              <View style={[styles.routineCard, item.is_active !== 1 && styles.inactiveCard]}>
+              <View key={item.id} style={[styles.routineCard, item.is_active !== 1 && styles.inactiveCard]}>
                 <View style={styles.cardTop}>
                   <View style={styles.cardTitleWrap}>
                     <Text style={styles.routineName}>{item.name}</Text>
