@@ -4,8 +4,8 @@ import { useSQLiteContext } from "expo-sqlite";
 import { SurfaceCard } from "../components/SurfaceCard";
 import { colors, spacing } from "../design/tokens";
 import {
-  createExpenseTransaction, updateExpenseTransaction, deleteExpenseTransaction, listExpenseCategories, listExpenseTransactions,
-  type ExpenseCategory, type ExpenseCurrency, type ExpenseTransaction, type ExpenseType
+  createExpenseTransaction, updateExpenseTransaction, deleteExpenseTransaction, listExpenseCategories, listExpenseTransactions, getExpensePeriodSummary, getExpenseCategorySummary,
+  type ExpenseCategory, type ExpenseCurrency, type ExpenseTransaction, type ExpenseType, type ExpensePeriodSummary, type ExpenseCategorySummary
 } from "../database/repository";
 
 function localDateKey() {
@@ -34,6 +34,8 @@ export function ExpenseScreen() {
   const [categories, setCategories] = useState<ExpenseCategory[]>([]);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [transactions, setTransactions] = useState<ExpenseTransaction[]>([]);
+  const [monthlySummary, setMonthlySummary] = useState<ExpensePeriodSummary[]>([]);
+  const [categorySummary, setCategorySummary] = useState<ExpenseCategorySummary[]>([]);
   const [filter, setFilter] = useState<"all" | ExpenseType>("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,12 +45,18 @@ export function ExpenseScreen() {
   const refresh = useCallback(async () => {
     try {
       setError(null);
-      const [categoryRows, transactionRows] = await Promise.all([
+      const today = localDateKey();
+      const monthStart = `${today.slice(0, 7)}-01`;
+      const [categoryRows, transactionRows, summaryRows, categoryRowsSummary] = await Promise.all([
         listExpenseCategories(db),
-        listExpenseTransactions(db, { type: filter === "all" ? undefined : filter })
+        listExpenseTransactions(db, { type: filter === "all" ? undefined : filter }),
+        getExpensePeriodSummary(db, monthStart, today),
+        getExpenseCategorySummary(db, monthStart, today)
       ]);
       setCategories(categoryRows);
       setTransactions(transactionRows);
+      setMonthlySummary(summaryRows);
+      setCategorySummary(categoryRowsSummary);
       setCategoryId(current => categoryRows.some(item => item.id === current && item.type === type && !item.is_archived) ? current : categoryRows.find(item => item.type === type && !item.is_archived)?.id ?? null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load expenses.");
@@ -152,6 +160,36 @@ export function ExpenseScreen() {
           {editingId ? <Pressable onPress={resetForm} style={styles.cancelEdit}><Text style={styles.cancelEditText}>Cancel editing</Text></Pressable> : null}
         </SurfaceCard>
 
+        <Text style={styles.summaryHeading}>This month · {localDateKey().slice(0, 7)}</Text>
+        <View style={styles.summaryGrid}>
+          {(["EUR", "INR"] as const).map(code => {
+            const spent = monthlySummary.find(row => row.currency === code && row.type === "expense");
+            const earned = monthlySummary.find(row => row.currency === code && row.type === "income");
+            return (
+              <View key={code} style={styles.summaryCard}>
+                <Text style={styles.summaryCurrency}>{code}</Text>
+                <Text style={styles.summaryAmount}>{formatMoney(spent?.totalMinor ?? 0, code)}</Text>
+                <Text style={styles.summaryLabel}>Spent</Text>
+                <Text style={styles.summaryIncome}>{formatMoney(earned?.totalMinor ?? 0, code)} received</Text>
+              </View>
+            );
+          })}
+        </View>
+        {categorySummary.some(row => row.type === "expense") ? (
+          <View style={styles.breakdownCard}>
+            <Text style={styles.breakdownTitle}>Spending by category</Text>
+            {categorySummary.filter(row => row.type === "expense").map(row => (
+              <View key={`${row.currency}-${row.category_id ?? "none"}`} style={styles.breakdownRow}>
+                <View style={styles.transactionCopy}>
+                  <Text style={styles.transactionTitle}>{row.category_name}</Text>
+                  <Text style={styles.transactionMeta}>{row.transaction_count} transactions · {row.currency}</Text>
+                </View>
+                <Text style={styles.transactionAmount}>{formatMoney(row.total_minor, row.currency)}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
         <View style={styles.listHeader}>
           <Text style={styles.sectionTitle}>Recent activity</Text>
           <View style={styles.filterRow}>
@@ -226,6 +264,16 @@ const styles = StyleSheet.create({
   cancelEdit: { alignItems: "center", paddingVertical: 8 },
   cancelEditText: { color: colors.textMuted, fontSize: 11, fontWeight: "700" },
   disabled: { opacity: 0.5 },
+  summaryHeading: { color: colors.ink, fontSize: 15, fontWeight: "800", marginTop: 20, marginBottom: 9 },
+  summaryGrid: { flexDirection: "row", gap: 9 },
+  summaryCard: { flex: 1, backgroundColor: colors.white, borderRadius: 13, padding: 12, borderWidth: 1, borderColor: colors.border },
+  summaryCurrency: { color: colors.violet, fontSize: 9, fontWeight: "800", letterSpacing: 1 },
+  summaryAmount: { color: colors.ink, fontSize: 17, fontWeight: "800", marginTop: 7 },
+  summaryLabel: { color: colors.textMuted, fontSize: 9, marginTop: 2 },
+  summaryIncome: { color: colors.emerald, fontSize: 10, fontWeight: "700", marginTop: 8 },
+  breakdownCard: { backgroundColor: colors.white, borderRadius: 14, padding: 13, marginTop: 10, gap: 11 },
+  breakdownTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },
+  breakdownRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 23, marginBottom: 10 },
   sectionTitle: { color: colors.ink, fontSize: 17, fontWeight: "800" },
   filterRow: { flexDirection: "row", gap: 5 },
