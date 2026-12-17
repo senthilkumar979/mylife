@@ -411,3 +411,192 @@ export async function deleteRoutineSchedule(
 ): Promise<void> {
   await db.runAsync("DELETE FROM routine_schedules WHERE id = ?", scheduleId);
 }
+
+
+export type BookStatus = "to_read" | "reading" | "completed" | "paused";
+export type BookInput = {
+  title: string;
+  author?: string | null;
+  totalPages?: number | null;
+  genre?: string | null;
+  language?: string | null;
+  isbn?: string | null;
+};
+export type Book = {
+  id: string;
+  title: string;
+  author: string | null;
+  total_pages: number | null;
+  current_page: number;
+  genre: string | null;
+  language: string | null;
+  isbn: string | null;
+  status: BookStatus;
+  rating: number | null;
+  started_on: string | null;
+  completed_on: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type ReadingSessionInput = {
+  endPage: number;
+  durationMinutes?: number | null;
+  note?: string | null;
+  sessionDate?: string;
+};
+export type ReadingSession = {
+  id: string;
+  book_id: string;
+  session_date: string;
+  start_page: number | null;
+  end_page: number | null;
+  pages_read: number;
+  duration_minutes: number | null;
+  note: string | null;
+  created_at: string;
+};
+export type BookJournalType = "note" | "quote" | "character" | "lesson" | "observation" | "summary";
+export type BookJournalEntry = {
+  id: string;
+  book_id: string;
+  type: BookJournalType;
+  content: string;
+  page_reference: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+function currentLocalDate(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+export async function createBook(db: SQLiteDatabase, input: BookInput): Promise<Book> {
+  const title = input.title.trim();
+  if (!title) throw new Error("Book title cannot be empty.");
+  const totalPages = input.totalPages ?? null;
+  if (totalPages !== null && (!Number.isInteger(totalPages) || totalPages < 1)) {
+    throw new Error("Total pages must be a positive whole number.");
+  }
+  const now = new Date().toISOString();
+  const book: Book = {
+    id: await createId(db), title, author: input.author?.trim() || null,
+    total_pages: totalPages, current_page: 0, genre: input.genre?.trim() || null,
+    language: input.language?.trim() || null, isbn: input.isbn?.trim() || null,
+    status: "to_read", rating: null, started_on: null, completed_on: null,
+    created_at: now, updated_at: now
+  };
+  await db.runAsync(
+    `INSERT INTO books
+      (id, title, author, total_pages, current_page, genre, language, isbn, status, rating, started_on, completed_on, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 0, ?, ?, ?, 'to_read', NULL, NULL, NULL, ?, ?)`,
+    book.id, book.title, book.author, book.total_pages, book.genre, book.language, book.isbn, now, now
+  );
+  return book;
+}
+
+export async function listBooks(db: SQLiteDatabase, status?: BookStatus): Promise<Book[]> {
+  if (status) {
+    return db.getAllAsync<Book>(
+      "SELECT * FROM books WHERE status = ? ORDER BY updated_at DESC",
+      status
+    );
+  }
+  return db.getAllAsync<Book>("SELECT * FROM books ORDER BY updated_at DESC");
+}
+
+export async function updateBookStatus(
+  db: SQLiteDatabase, bookId: string, status: BookStatus, rating?: number | null
+): Promise<void> {
+  if (rating != null && (!Number.isInteger(rating) || rating < 1 || rating > 5)) {
+    throw new Error("Rating must be between 1 and 5.");
+  }
+  const now = new Date().toISOString();
+  const date = currentLocalDate();
+  await db.runAsync(
+    `UPDATE books SET status = ?, rating = COALESCE(?, rating),
+      started_on = CASE WHEN ? = 'reading' AND started_on IS NULL THEN ? ELSE started_on END,
+      completed_on = CASE WHEN ? = 'completed' THEN ? WHEN ? != 'completed' THEN NULL ELSE completed_on END,
+      updated_at = ? WHERE id = ?`,
+    status, rating ?? null, status, date, status, date, status, now, bookId
+  );
+}
+
+export async function recordReadingSession(
+  db: SQLiteDatabase, bookId: string, input: ReadingSessionInput
+): Promise<ReadingSession> {
+  const book = await db.getFirstAsync<Book>("SELECT * FROM books WHERE id = ?", bookId);
+  if (!book) throw new Error("Book not found.");
+  if (!Number.isInteger(input.endPage) || input.endPage < 0) {
+    throw new Error("Current page must be a non-negative whole number.");
+  }
+  if (book.total_pages != null && input.endPage > book.total_pages) {
+    throw new Error("Current page cannot exceed the book's total pages.");
+  }
+  if (input.durationMinutes != null &&
+      (!Number.isInteger(input.durationMinutes) || input.durationMinutes < 0)) {
+    throw new Error("Duration must be a non-negative whole number.");
+  }
+  const sessionDate = input.sessionDate ?? currentLocalDate();
+  validateLocalDate(sessionDate, "Reading session date");
+  const pagesRead = Math.max(0, input.endPage - book.current_page);
+  const now = new Date().toISOString();
+  const session: ReadingSession = {
+    id: await createId(db), book_id: bookId, session_date: sessionDate,
+    start_page: book.current_page, end_page: input.endPage, pages_read: pagesRead,
+    duration_minutes: input.durationMinutes ?? null, note: input.note?.trim() || null,
+    created_at: now
+  };
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `INSERT INTO reading_sessions
+       (id, book_id, session_date, start_page, end_page, pages_read, duration_minutes, note, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      session.id, session.book_id, session.session_date, session.start_page,
+      session.end_page, session.pages_read, session.duration_minutes, session.note, now
+    );
+    const completed = book.total_pages != null && input.endPage === book.total_pages;
+    await db.runAsync(
+      `UPDATE books SET current_page = ?, status = ?, 
+       started_on = COALESCE(started_on, ?), completed_on = ?, updated_at = ? WHERE id = ?`,
+      input.endPage, completed ? "completed" : "reading",
+      sessionDate, completed ? sessionDate : null, now, bookId
+    );
+  });
+  return session;
+}
+
+export async function listReadingSessions(db: SQLiteDatabase, bookId: string): Promise<ReadingSession[]> {
+  return db.getAllAsync<ReadingSession>(
+    "SELECT * FROM reading_sessions WHERE book_id = ? ORDER BY session_date DESC, created_at DESC",
+    bookId
+  );
+}
+
+export async function addBookJournalEntry(
+  db: SQLiteDatabase, bookId: string, type: BookJournalType, content: string, pageReference?: string | null
+): Promise<BookJournalEntry> {
+  const trimmed = content.trim();
+  if (!trimmed) throw new Error("Journal content cannot be empty.");
+  const exists = await db.getFirstAsync<{ id: string }>("SELECT id FROM books WHERE id = ?", bookId);
+  if (!exists) throw new Error("Book not found.");
+  const now = new Date().toISOString();
+  const entry: BookJournalEntry = {
+    id: await createId(db), book_id: bookId, type, content: trimmed,
+    page_reference: pageReference?.trim() || null, created_at: now, updated_at: now
+  };
+  await db.runAsync(
+    `INSERT INTO book_journal_entries (id, book_id, type, content, page_reference, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    entry.id, entry.book_id, entry.type, entry.content, entry.page_reference, now, now
+  );
+  return entry;
+}
+
+export async function listBookJournalEntries(db: SQLiteDatabase, bookId: string): Promise<BookJournalEntry[]> {
+  return db.getAllAsync<BookJournalEntry>(
+    "SELECT * FROM book_journal_entries WHERE book_id = ? ORDER BY created_at DESC",
+    bookId
+  );
+}
+
