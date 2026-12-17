@@ -127,6 +127,15 @@ Notification delivery and background execution must remain best-effort; do not p
 - [ ] Validate year boundaries, timezone handling, empty years, completed-task timestamps, book completion dates and EUR/INR totals on a physical iPhone.
 - [ ] Confirm every statistic is labelled as recorded MyLife activity, not a complete account of the user's year.
 
+## Milestone 10 — Personal Milestones
+
+- [x] Add SQLite v10 schema for personal milestones with category, target date, progress and lifecycle status.
+- [x] Add local create, edit, list, pause, resume, cancel and delete operations.
+- [x] Add target-date countdown/overdue labels and progress display.
+- [x] Add dedicated screen and Today dashboard entry.
+- [ ] Validate v9→v10 migration, date validation, progress/status transitions, persistence and target-date boundaries on a physical iPhone.
+- [ ] Review accessibility, date entry UX and navigation crowding on a physical iPhone.
+
 ## Design and AI contribution foundation
 
 - [x] Add shared design tokens and reusable surface/navigation components.
