@@ -28,10 +28,8 @@ async function runSnapshotPoc(): Promise<Report> {
   let destination: SQLiteDatabase | null = null;
   const checks: Check[] = [];
   try {
-    await SQLite.deleteDatabaseAsync(SOURCE_NAME);
-    await SQLite.deleteDatabaseAsync(SNAPSHOT_NAME);
     source = await SQLite.openDatabaseAsync(SOURCE_NAME);
-    await source.execAsync("PRAGMA journal_mode = WAL; CREATE TABLE poc_rows (id TEXT PRIMARY KEY NOT NULL, batch_id TEXT NOT NULL, row_kind TEXT NOT NULL);");
+    await source.execAsync("PRAGMA journal_mode = WAL; DROP TABLE IF EXISTS poc_rows; CREATE TABLE poc_rows (id TEXT PRIMARY KEY NOT NULL, batch_id TEXT NOT NULL, row_kind TEXT NOT NULL);");
     const journal = await source.getFirstAsync<{ journal_mode: string }>("PRAGMA journal_mode");
     checks.push({ label: "Source uses WAL", passed: journal?.journal_mode.toLowerCase() === "wal", detail: journal?.journal_mode ?? "Unknown" });
 
@@ -45,6 +43,7 @@ async function runSnapshotPoc(): Promise<Report> {
     checks.push({ label: "Committed baseline written", passed: true, detail: `${SEED_BATCHES} complete transactions / ${SEED_BATCHES * 2} rows` });
 
     destination = await SQLite.openDatabaseAsync(SNAPSHOT_NAME);
+    await destination.execAsync("DROP TABLE IF EXISTS poc_rows;");
     const writer = (async () => {
       for (let index = 0; index < CONCURRENT_BATCHES; index += 1) {
         const batchId = `live-${index}`;
