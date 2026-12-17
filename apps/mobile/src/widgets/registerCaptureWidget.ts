@@ -1,19 +1,19 @@
 import { createWidget } from "expo-widgets";
-import layoutRegistry from "expo-widgets/bundle/build/ExpoWidgetsLayoutRegistry.json";
+import { getWidgetLayout } from "./layoutRegistry";
 
 type CaptureWidgetProps = {
   inboxCount: number;
   latestCapture: string;
 };
 
-const capture = layoutRegistry.widgets.CaptureWidget;
+const entry = getWidgetLayout("CaptureWidget");
 const initialProps: CaptureWidgetProps = {
-  inboxCount: capture.initialProps?.inboxCount ?? 0,
-  latestCapture: capture.initialProps?.latestCapture ?? "Nothing in your inbox yet"
+  inboxCount: Number(entry.initialProps?.inboxCount ?? 0),
+  latestCapture: String(entry.initialProps?.latestCapture ?? "Nothing in your inbox yet")
 };
 
 export const captureWidget = createWidget<CaptureWidgetProps>(
   "CaptureWidget",
-  capture.layout as never,
+  entry.layout as never,
   initialProps
 );
