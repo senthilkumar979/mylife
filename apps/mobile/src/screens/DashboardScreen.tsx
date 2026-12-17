@@ -5,6 +5,7 @@ import { listQuickCaptures, listRoutines, getRoutineDailyProgress, getRoutineStr
 import { BottomTabBar, type AppTab } from "../components/BottomTabBar";
 import { SurfaceCard } from "../components/SurfaceCard";
 import { SectionHeading } from "../components/SectionHeading";
+import { TodayFocusSection } from "../components/TodayFocusSection";
 import { colors, radii, spacing } from "../design/tokens";
 
 type Props = { onNavigate: (tab: AppTab) => void };
@@ -97,6 +98,8 @@ export function DashboardScreen({ onNavigate }: Props) {
 
         {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
         {loading ? <ActivityIndicator style={styles.loader} color={colors.violet} /> : null}
+
+        {!loading && !error ? <TodayFocusSection db={db} onOpenTasks={() => onNavigate("tasks")} /> : null}
 
         <SectionHeading title="Your space" detail="Pick up where you left off" />
 

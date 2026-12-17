@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-const DATABASE_VERSION = 10;
+export const DATABASE_VERSION = 12;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   const result = await db.getFirstAsync<{ user_version: number }>(
@@ -309,6 +309,59 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
           ON personal_milestones(updated_at DESC);
         INSERT OR REPLACE INTO app_meta (key, value)
         VALUES ('database_version', '10');
+      `);
+    }
+
+    if (currentVersion < 11) {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS daily_reflections (
+          local_date TEXT PRIMARY KEY NOT NULL
+            CHECK (length(local_date) = 10 AND local_date GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+          went_well TEXT NOT NULL DEFAULT '',
+          improve TEXT NOT NULL DEFAULT '',
+          learned TEXT NOT NULL DEFAULT '',
+          notes TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS today_priorities (
+          task_id TEXT PRIMARY KEY NOT NULL
+            REFERENCES quick_tasks(id) ON DELETE CASCADE,
+          local_date TEXT NOT NULL
+            CHECK (length(local_date) = 10 AND local_date GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_today_priorities_date
+          ON today_priorities(local_date, sort_order);
+
+        INSERT OR REPLACE INTO app_meta (key, value)
+        VALUES ('database_version', '11');
+      `);
+    }
+
+    if (currentVersion < 12) {
+      await db.execAsync(`
+        ALTER TABLE quick_tasks ADD COLUMN description TEXT;
+        ALTER TABLE quick_captures ADD COLUMN converted_task_id TEXT
+          REFERENCES quick_tasks(id) ON DELETE SET NULL;
+        ALTER TABLE quick_captures ADD COLUMN converted_kind TEXT
+          CHECK (converted_kind IS NULL OR converted_kind IN ('task', 'note', 'readingIdea'));
+
+        CREATE TABLE IF NOT EXISTS routine_day_marks (
+          routine_id TEXT NOT NULL
+            REFERENCES routines(id) ON DELETE CASCADE,
+          local_date TEXT NOT NULL
+            CHECK (length(local_date) = 10 AND local_date GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+          mark TEXT NOT NULL CHECK (mark IN ('rest', 'skipped')),
+          note TEXT,
+          created_at TEXT NOT NULL,
+          PRIMARY KEY (routine_id, local_date)
+        );
+
+        INSERT OR REPLACE INTO app_meta (key, value)
+        VALUES ('database_version', '12');
       `);
     }
 
