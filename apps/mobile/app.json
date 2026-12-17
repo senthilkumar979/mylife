@@ -17,6 +17,14 @@
           "enableRemoteNotifications": false,
           "enableBackgroundRemoteNotifications": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "MyLife uses your selected photo as a book cover.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
       ]
     ]
   }
