@@ -309,6 +309,86 @@ export async function updateRoutine(
   );
 }
 
+
+export type RoutineStreakStats = {
+  currentStreak: number;
+  bestStreak: number;
+  lastCompletedDate: string | null;
+};
+
+function shiftLocalDate(localDate: string, offset: number): string {
+  const [year, month, day] = localDate.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day + offset));
+  return date.toISOString().slice(0, 10);
+}
+
+export async function getRoutineStreakStats(
+  db: SQLiteDatabase,
+  routineId: string,
+  today: string
+): Promise<RoutineStreakStats> {
+  validateLocalDate(today, "Streak date");
+  const routine = await db.getFirstAsync<{
+    daily_target: number;
+    start_date: string | null;
+    end_date: string | null;
+  }>(
+    "SELECT daily_target, start_date, end_date FROM routines WHERE id = ?",
+    routineId
+  );
+  if (!routine) throw new Error("Routine not found.");
+
+  const rows = await db.getAllAsync<{ local_date: string; completed: number }>(
+    `SELECT local_date, COUNT(*) AS completed
+     FROM routine_completions
+     WHERE routine_id = ? AND local_date <= ?
+     GROUP BY local_date
+     ORDER BY local_date ASC`,
+    routineId, today
+  );
+  const eligibleRows = rows.filter(row =>
+    (!routine.start_date || row.local_date >= routine.start_date) &&
+    (!routine.end_date || row.local_date <= routine.end_date)
+  );
+  const completedDates = new Set(
+    eligibleRows.filter(row => row.completed >= routine.daily_target).map(row => row.local_date)
+  );
+
+  let bestStreak = 0;
+  let runningStreak = 0;
+  let previousDate: string | null = null;
+  for (const row of eligibleRows) {
+    if (row.completed < routine.daily_target) {
+      runningStreak = 0;
+      previousDate = row.local_date;
+      continue;
+    }
+    const consecutive = previousDate != null &&
+      shiftLocalDate(previousDate, 1) === row.local_date;
+    runningStreak = consecutive ? runningStreak + 1 : 1;
+    bestStreak = Math.max(bestStreak, runningStreak);
+    previousDate = row.local_date;
+  }
+
+  const withinRoutineDates =
+    (!routine.start_date || today >= routine.start_date) &&
+    (!routine.end_date || today <= routine.end_date);
+  const anchorDate = completedDates.has(today) ? today : shiftLocalDate(today, -1);
+  let currentStreak = 0;
+  if (withinRoutineDates && (!routine.end_date || anchorDate <= routine.end_date)) {
+    let cursor = anchorDate;
+    while (completedDates.has(cursor)) {
+      currentStreak += 1;
+      cursor = shiftLocalDate(cursor, -1);
+    }
+  }
+
+  const lastCompletedDate = [...eligibleRows].reverse()
+    .find(row => row.completed >= routine.daily_target)?.local_date ?? null;
+
+  return { currentStreak, bestStreak, lastCompletedDate };
+}
+
 export async function updateRoutineSchedule(
   db: SQLiteDatabase,
   scheduleId: string,
