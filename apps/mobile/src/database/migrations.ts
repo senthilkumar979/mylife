@@ -12,6 +12,8 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
     return;
   }
 
+  await db.execAsync("PRAGMA foreign_keys = ON;");
+
   await db.withTransactionAsync(async () => {
     if (currentVersion < 1) {
       await db.execAsync(`
