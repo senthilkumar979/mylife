@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-const DATABASE_VERSION = 4;
+const DATABASE_VERSION = 5;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   const result = await db.getFirstAsync<{ user_version: number }>(
@@ -167,6 +167,10 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
         INSERT OR REPLACE INTO app_meta (key, value)
         VALUES ('database_version', '4');
       `);
+    }
+
+    if (currentVersion < 5) {
+      await db.execAsync(`ALTER TABLE books ADD COLUMN cover_path TEXT; INSERT OR REPLACE INTO app_meta (key, value) VALUES ('database_version', '5');`);
     }
 
     await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);
