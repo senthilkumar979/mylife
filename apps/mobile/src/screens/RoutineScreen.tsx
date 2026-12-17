@@ -63,6 +63,9 @@ export function RoutineScreen() {
     try {
       setError(null);
       await syncRoutineNotifications(db);
+      const remindersEnabled = await areRoutineNotificationsEnabled(db);
+      setNotificationsEnabled(remindersEnabled);
+      setNotificationStatus(remindersEnabled ? "Enabled" : "Not enabled");
       const rows = await listRoutines(db, showInactive);
       setRoutines(rows);
       const scheduleEntries = await Promise.all(rows.map(async routine => [
