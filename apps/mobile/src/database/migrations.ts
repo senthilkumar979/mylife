@@ -205,6 +205,19 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
         CREATE INDEX IF NOT EXISTS idx_expense_transactions_category_date
           ON expense_transactions(category_id, occurred_on DESC);
 
+        INSERT OR IGNORE INTO expense_categories
+          (id, name, type, is_builtin, is_archived, created_at, updated_at)
+        VALUES
+          ('builtin-expense-food', 'Food', 'expense', 1, 0, datetime('now'), datetime('now')),
+          ('builtin-expense-transport', 'Transport', 'expense', 1, 0, datetime('now'), datetime('now')),
+          ('builtin-expense-home', 'Home', 'expense', 1, 0, datetime('now'), datetime('now')),
+          ('builtin-expense-health', 'Health', 'expense', 1, 0, datetime('now'), datetime('now')),
+          ('builtin-expense-shopping', 'Shopping', 'expense', 1, 0, datetime('now'), datetime('now')),
+          ('builtin-expense-other', 'Other', 'expense', 1, 0, datetime('now'), datetime('now')),
+          ('builtin-income-salary', 'Salary', 'income', 1, 0, datetime('now'), datetime('now')),
+          ('builtin-income-gift', 'Gift', 'income', 1, 0, datetime('now'), datetime('now')),
+          ('builtin-income-other', 'Other', 'income', 1, 0, datetime('now'), datetime('now'));
+
         INSERT OR REPLACE INTO app_meta (key, value)
         VALUES ('database_version', '6');
       `);
