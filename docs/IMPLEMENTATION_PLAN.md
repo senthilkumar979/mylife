@@ -89,8 +89,8 @@ Notification delivery and background execution must remain best-effort; do not p
 - [x] Add local category and transaction repository operations, date validation and per-currency period summaries.
 - [x] Add the first Expense screen with income/expense entry, EUR/INR selection, category selection and recent activity.
 - [ ] Validate v5→v6 migration, exact decimal parsing, category/type constraints, transaction persistence, date boundaries and per-currency summaries on a physical iPhone.
-- [ ] Add transaction editing and confirmed deletion.
-- [ ] Add monthly summaries and category breakdowns, keeping EUR and INR totals separate.
+- [x] Add transaction editing and confirmed deletion.
+- [x] Add current-month income/expense totals and category breakdowns, keeping EUR and INR totals separate.
 - [ ] Add lightweight monthly budgets after ledger behaviour is validated.
 
 ## Design and AI contribution foundation
