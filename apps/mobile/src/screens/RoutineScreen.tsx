@@ -96,7 +96,6 @@ export function RoutineScreen() {
       }
       if (editingId) {
         await updateRoutine(db, editingId, { name, category, dailyTarget });
-        const existing = schedules[editingId] ?? [];
         if (time.trim()) {
           await addRoutineSchedule(db, editingId, { localTime: time, weekdays });
         }
