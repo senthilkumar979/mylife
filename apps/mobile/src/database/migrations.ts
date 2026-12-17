@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-const DATABASE_VERSION = 9;
+const DATABASE_VERSION = 10;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   const result = await db.getFirstAsync<{ user_version: number }>(
@@ -284,6 +284,31 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
           ON wisdom_items(book_id);
         INSERT OR REPLACE INTO app_meta (key, value)
         VALUES ('database_version', '9');
+      `);
+    }
+
+    if (currentVersion < 10) {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS personal_milestones (
+          id TEXT PRIMARY KEY NOT NULL,
+          title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+          description TEXT,
+          category TEXT NOT NULL DEFAULT 'personal'
+            CHECK (category IN ('personal', 'family', 'learning', 'career', 'health', 'finance', 'other')),
+          target_date TEXT,
+          progress INTEGER NOT NULL DEFAULT 0 CHECK (progress >= 0 AND progress <= 100),
+          status TEXT NOT NULL DEFAULT 'active'
+            CHECK (status IN ('active', 'completed', 'paused', 'cancelled')),
+          completed_at TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_milestones_status_target
+          ON personal_milestones(status, target_date);
+        CREATE INDEX IF NOT EXISTS idx_milestones_updated
+          ON personal_milestones(updated_at DESC);
+        INSERT OR REPLACE INTO app_meta (key, value)
+        VALUES ('database_version', '10');
       `);
     }
 
