@@ -241,3 +241,52 @@ References:
 - RNQC 1.x implementation coverage: https://github.com/margelo/react-native-quick-crypto/blob/main/.docs/implementation-coverage.md
 
 **Implementation consequence:** Use the asynchronous Argon2id API; test Expo prebuild and the sodium build flag as separate gates. The package's documented API coverage is not a substitute for a physical-device test.
+
+
+## 11. Correction: sodium build flag and browser interoperability
+
+A closer reading of the upstream RNQC 1.x documentation reveals two constraints that must be treated separately.
+
+### Native sodium build flag
+
+The RNQC 1.x implementation-coverage document lists `xchacha20-poly1305` as an extended cipher and explicitly states that extended ciphers require `SODIUM_ENABLED=1` on both iOS and Android.
+
+The complete-setup guide's environment-variable subsection is titled **XSalsa20 Support** and describes that cipher family specifically. Do not interpret that narrower setup subsection as evidence that XChaCha20-Poly1305 works without sodium being enabled.
+
+POC must prove the flag reaches the generated native builds:
+- iOS: inspect the generated CocoaPods build configuration and confirm the flag is applied before `pod install`.
+- Android: inspect the generated Gradle configuration and confirm the corresponding sodium-enabled property reaches the native build.
+- In both cases, execute an XChaCha20-Poly1305 round trip in the installed app. A successful prebuild alone is not proof.
+
+References:
+- RNQC 1.x implementation coverage: https://github.com/margelo/react-native-quick-crypto/blob/main/.docs/implementation-coverage.md
+- RNQC complete setup: https://margelo.github.io/react-native-quick-crypto/docs/introduction/complete-setup
+
+### Browser-side decryption
+
+RNQC's published 1.x coverage lists Argon2id under WebCrypto `subtle.deriveBits` / `subtle.deriveKey`. It lists standard `ChaCha20-Poly1305` for WebCrypto encrypt/decrypt, but XChaCha20-Poly1305 is listed separately as an RNQC extended cipher, not as a WebCrypto algorithm.
+
+Therefore:
+- Do not claim browser-native WebCrypto can decrypt MyLife's XChaCha20-Poly1305 archive.
+- Do not require RNQC itself to run in the browser.
+- The future browser importer needs a separately selected, maintained browser-compatible implementation of the exact XChaCha20-Poly1305 construction (for example, a vetted libsodium WebAssembly binding, subject to API, maintenance, security, and bundle-size review).
+- Use the exact same Argon2id parameter set, salt, 32-byte key output, XChaCha nonce, AAD bytes, and ciphertext/tag format on both platforms.
+- Create cross-platform known-answer fixtures before any backup format is considered stable. Test native encrypt -> browser decrypt and browser encrypt -> native decrypt, plus modified header/AAD/ciphertext rejection.
+
+Argon2id being listed in RNQC's WebCrypto support table does not, by itself, prove browser interoperability for the complete envelope. The full round trip is the acceptance criterion.
+
+**Status:** Documentation correction. No browser crypto library is selected or validated.
+
+## 12. Archive envelope test fixture requirements
+
+Before selecting an archive container, create a small deterministic test fixture (fixed test-only passphrase, salt, nonce, KDF parameters, header, plaintext, and expected ciphertext/tag) from an independent reference implementation. Never reuse fixture secrets or fixed nonces in production.
+
+The fixture suite must include:
+1. Native implementation decrypts a reference-generated archive.
+2. Browser implementation decrypts the same archive.
+3. Browser implementation encrypts a fixture that native code decrypts.
+4. Any one-bit change to authenticated header/AAD or ciphertext fails authentication.
+5. Wrong passphrase fails without exposing whether header parsing or authentication was the cause.
+6. Unsupported envelope version and out-of-policy KDF parameters are rejected before expensive KDF work.
+
+The archive format is not frozen until these fixtures pass on a physical iPhone and at least one supported desktop browser.
