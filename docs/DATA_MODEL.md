@@ -11,7 +11,7 @@
 ## Entities
 - Routine: name, description, category, active state, daily target, schedule, quiet hours, timestamps.
 - RoutineCompletion: routineId, localDate, scheduledAt, completedAt, status, note.
-- Book: title, author, cover attachment, totalPages, genre, language, ISBN, status, dates, rating.
+- Book: title, author, optional relative `cover_path` attachment reference, totalPages, genre, language, ISBN, status, dates, rating.
 - ReadingSession: bookId, startedAt, endedAt, startPage, endPage, pagesRead, duration.
 - BookJournalEntry: bookId, type (note/quote/character/lesson/observation/summary), content, pageReference, optional person details.
 - QuickCapture: type, content, capturedAt, optional book/task links, status.
@@ -25,7 +25,7 @@
 
 ## Reading Tracker v1 scope
 
-The first implementation stores book title, author, optional total pages, current page, genre, language, ISBN, status, rating and start/completion dates. Reading sessions store local session date, page range, pages read, optional duration and note. Book journal entries support notes, quotes, lessons, observations, characters and summaries with optional page references.
+The first implementation stores book title, author, optional relative cover attachment path, total pages, current page, genre, language, ISBN, status, rating and start/completion dates. Reading sessions store local session date, page range, pages read, optional duration and note. Book journal entries support notes, quotes, lessons, observations, characters and summaries with optional page references.
 
 ## Derived values
 Routine streaks, reading totals, expense aggregates, task counts, Year in Review and widget snapshots should be derived from source records and be safely rebuildable.
@@ -65,6 +65,8 @@ A formal JSON Schema/runtime validator must define required fields, nullability,
 
 ## Import validation
 Validate format/version, entity schemas, unique IDs, references, enums, dates, attachment paths and checksums. Import into staging and commit only after validation. The first web importer is read-only and uses an explicit browser file picker.
+
+Book cover files live under the app-owned persistent `book-covers/` directory. SQLite stores only a relative path; exports and backups must package the referenced image bytes and preserve that relative reference. Never export an app-container absolute URI.
 
 ## Open decisions
 Timezone/travel policy for routine streaks; schedule normalization; rereading and page-correction semantics; currency minor-unit and rounding policy; backup encryption/recovery keys; attachment limits; App Group snapshot format.

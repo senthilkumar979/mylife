@@ -49,6 +49,8 @@ mylife-backup/
   database.sqlite
   attachments/
     <attachment-id>.<extension>
+    book-covers/
+      <book-id>/<cover-file>
   checksums.sha256
 ```
 
@@ -77,8 +79,8 @@ Preferred approach:
 1. Ask the database layer to create a consistent snapshot using SQLite's online backup mechanism (or a verified equivalent supported by the selected Expo/native SQLite version).
 2. Keep the active database open and usable; snapshot creation must not corrupt or replace it.
 3. Run `PRAGMA integrity_check` against the snapshot.
-4. Include all attachment files referenced by the snapshot.
-5. Verify that every referenced attachment exists and is included.
+4. Include all attachment files referenced by the snapshot, including book cover images stored under the app-owned `book-covers/` directory.
+5. Verify that every referenced attachment exists and is included. Book records store relative attachment paths only; never persist sandbox absolute URIs.
 6. Generate checksums after all files have been staged.
 
 Before implementation, verify the exact SQLite backup API available in the selected Expo SDK. If a native bridge is required, isolate it behind a small backup adapter. Do not silently substitute an unsafe file copy.
@@ -168,7 +170,7 @@ The backup archive is an app recovery format. The portable export is a separatel
 - Export domain records as JSON with a stable `formatVersion`.
 - Include stable IDs, relationships, timestamps, and attachment references.
 - Preserve original currency and the provenance of any converted amounts.
-- Include attachment payloads or a clearly specified attachment bundle.
+- Include attachment payloads or a clearly specified attachment bundle. Book cover paths are relative references and the corresponding image bytes must be included.
 - Do not expose SQLite table layout as the public interchange contract.
 - Future web import must use an explicit file picker, validate format and relationships, and initially remain read-only.
 - Keep export/import schema evolution independent from SQLite migration numbers.

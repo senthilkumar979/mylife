@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
+import * as ImagePicker from "expo-image-picker";
+import { deleteBookCover, getBookCoverUri, saveBookCover } from "../attachments/bookCovers";
 import { SurfaceCard } from "../components/SurfaceCard";
 import { colors, radii, spacing } from "../design/tokens";
 import {
-  addBookJournalEntry, createBook, deleteBook, deleteBookJournalEntry, getReadingGoalProgress, getReadingInsights, listBooks, listBookJournalEntries, listReadingSessions, recordReadingSession, setReadingWeeklyTarget, updateBook, updateBookJournalEntry,
+  addBookJournalEntry, createBook, deleteBook, deleteBookJournalEntry, getReadingGoalProgress, getReadingInsights, listBooks, listBookJournalEntries, listReadingSessions, recordReadingSession, setBookCoverPath, setReadingWeeklyTarget, updateBook, updateBookJournalEntry,
   type Book, type BookJournalEntry, type BookJournalType, type BookStatus, type ReadingGoalProgress, type ReadingInsights, type ReadingSession
 } from "../database/repository";
 
@@ -103,6 +105,52 @@ export function ReadingScreen() {
     setEditingBook(true);
   };
 
+  const pickBookCover = async () => {
+    if (!selectedBook || saving) return;
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: false,
+        quality: 0.85
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      if (asset.type && asset.type !== "image") throw new Error("Choose an image file.");
+      setSaving(true);
+      const nextPath = await saveBookCover(selectedBook.id, asset.uri, asset.mimeType, asset.fileSize);
+      try {
+        await setBookCoverPath(db, selectedBook.id, nextPath);
+      } catch (error) {
+        await deleteBookCover(nextPath).catch(() => undefined);
+        throw error;
+      }
+      await deleteBookCover(selectedBook.cover_path).catch(() => undefined);
+      await refresh(selectedBook.id);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save book cover.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmRemoveBookCover = () => {
+    if (!selectedBook?.cover_path) return;
+    Alert.alert("Remove book cover?", "The saved cover image will be deleted from this device.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: () => {
+        void (async () => {
+          try {
+            await setBookCoverPath(db, selectedBook.id, null);
+            await deleteBookCover(selectedBook.cover_path).catch(() => undefined);
+            await refresh(selectedBook.id);
+          } catch (cause) {
+            setError(cause instanceof Error ? cause.message : "Unable to remove book cover.");
+          }
+        })();
+      }}
+    ]);
+  };
+
   const saveBookDetails = async () => {
     if (!selectedBook || saving) return;
     try {
@@ -128,6 +176,7 @@ export function ReadingScreen() {
         void (async () => {
           try {
             await deleteBook(db, selectedBook.id);
+            await deleteBookCover(selectedBook.cover_path).catch(() => undefined);
             setEditingBook(false);
             setSelectedBookId(null);
             await refresh();
@@ -316,6 +365,11 @@ export function ReadingScreen() {
           return (
             <Pressable key={book.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedBookId(book.id)} style={[styles.bookCard, selected && styles.bookCardSelected]}>
               <View style={styles.bookTop}>
+                {book.cover_path && getBookCoverUri(book.cover_path) ? (
+                  <Image source={{ uri: getBookCoverUri(book.cover_path)! }} style={styles.bookCoverThumb} resizeMode="cover" />
+                ) : (
+                  <View style={styles.bookCoverPlaceholder}><Text style={styles.bookCoverPlaceholderText}>BOOK</Text></View>
+                )}
                 <View style={styles.bookInfo}>
                   <Text style={styles.bookTitle}>{book.title}</Text>
                   <Text style={styles.bookAuthor}>{book.author || "Author not added"}</Text>
@@ -343,6 +397,21 @@ export function ReadingScreen() {
           </View>
           {editingBook ? (
             <SurfaceCard style={styles.formCard} accent={colors.violet}>
+              <View style={styles.coverEditorRow}>
+                {selectedBook.cover_path && getBookCoverUri(selectedBook.cover_path) ? (
+                  <Image source={{ uri: getBookCoverUri(selectedBook.cover_path)! }} style={styles.coverEditorImage} resizeMode="cover" />
+                ) : (
+                  <View style={styles.coverEditorPlaceholder}><Text style={styles.bookCoverPlaceholderText}>NO COVER</Text></View>
+                )}
+                <View style={styles.coverEditorActions}>
+                  <Text style={styles.fieldLabel}>BOOK COVER</Text>
+                  <Pressable onPress={() => void pickBookCover()} disabled={saving} style={styles.coverAction}>
+                    <Text style={styles.actionText}>{selectedBook.cover_path ? "Change cover" : "Choose cover"}</Text>
+                  </Pressable>
+                  {selectedBook.cover_path ? <Pressable onPress={confirmRemoveBookCover}><Text style={styles.deleteText}>Remove cover</Text></Pressable> : null}
+                  <Text style={styles.coverHint}>JPEG, PNG, WebP or HEIC · max 12 MB</Text>
+                </View>
+              </View>
               <TextInput value={editTitle} onChangeText={setEditTitle} placeholder="Title" style={styles.input} />
               <TextInput value={editAuthor} onChangeText={setEditAuthor} placeholder="Author" style={styles.input} />
               <TextInput value={editTotalPages} onChangeText={setEditTotalPages} keyboardType="number-pad" placeholder="Total pages" style={styles.input} />
@@ -480,6 +549,15 @@ const styles = StyleSheet.create({
   deleteButton: { alignItems: "center", paddingVertical: 10, marginTop: 5 },
   deleteText: { color: colors.danger, fontSize: 11, fontWeight: "800" },
   cancelText: { color: colors.textMuted, fontSize: 11, fontWeight: "700", textAlign: "center", paddingVertical: 6 },
+  bookCoverThumb: { width: 48, height: 70, borderRadius: 7, backgroundColor: colors.surfaceMuted },
+  bookCoverPlaceholder: { width: 48, height: 70, borderRadius: 7, backgroundColor: colors.violetSoft, alignItems: "center", justifyContent: "center" },
+  bookCoverPlaceholderText: { color: colors.violet, fontSize: 7, fontWeight: "800", letterSpacing: 0.5 },
+  coverEditorRow: { flexDirection: "row", gap: 14, alignItems: "center", marginBottom: 8 },
+  coverEditorImage: { width: 76, height: 112, borderRadius: 9, backgroundColor: colors.surfaceMuted },
+  coverEditorPlaceholder: { width: 76, height: 112, borderRadius: 9, backgroundColor: colors.violetSoft, alignItems: "center", justifyContent: "center" },
+  coverEditorActions: { flex: 1, gap: 8 },
+  coverAction: { alignSelf: "flex-start", backgroundColor: colors.violetSoft, paddingHorizontal: 12, paddingVertical: 9, borderRadius: radii.pill },
+  coverHint: { color: colors.textMuted, fontSize: 9, lineHeight: 14 },
   bookCard: { backgroundColor: colors.white, borderRadius: 15, padding: 14, borderWidth: 1, borderColor: colors.border },
   bookCardSelected: { borderColor: colors.violet, borderWidth: 1.5 },
   bookTop: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
