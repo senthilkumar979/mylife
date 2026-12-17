@@ -161,11 +161,36 @@ export function RoutineScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Routines</Text>
-      <Text style={styles.subtitle}>Build consistency, one day at a time.</Text>
+      <View style={styles.hero}>
+        <Text style={styles.heroEyebrow}>YOUR DAILY RHYTHM</Text>
+        <Text style={styles.heroTitle}>Make today count.</Text>
+        <Text style={styles.heroSubtitle}>Small actions. Meaningful progress.</Text>
+        <View style={styles.heroFooter}>
+          <View>
+            <Text style={styles.heroMetric}>{routines.filter(item => item.is_active === 1).length}</Text>
+            <Text style={styles.heroMetricLabel}>ACTIVE ROUTINES</Text>
+          </View>
+          <View style={styles.heroDivider} />
+          <View>
+            <Text style={styles.heroMetric}>{Object.values(progress).filter(value => value.completed >= value.target).length}</Text>
+            <Text style={styles.heroMetricLabel}>GOALS COMPLETED</Text>
+          </View>
+        </View>
+        <View style={styles.heroOrb} />
+      </View>
+      <View style={styles.sectionIntro}>
+        <Text style={styles.title}>Your routines</Text>
+        <Text style={styles.subtitle}>Consistency is built one day at a time.</Text>
+      </View>
 
       <View style={styles.form}>
-        <Text style={styles.formTitle}>{editingId ? "Edit routine" : "New routine"}</Text>
+        <View style={styles.formHeading}>
+          <View>
+            <Text style={styles.formEyebrow}>{editingId ? "MAKE A CHANGE" : "START A GOOD HABIT"}</Text>
+            <Text style={styles.formTitle}>{editingId ? "Edit routine" : "Create a routine"}</Text>
+          </View>
+          <View style={styles.formIcon}><Text style={styles.formIconText}>✦</Text></View>
+        </View>
         <TextInput value={name} onChangeText={setName} placeholder="Routine name (e.g. Read 20 pages)" style={styles.input} maxLength={100} />
         <TextInput value={category} onChangeText={setCategory} placeholder="Category (optional)" style={styles.input} maxLength={60} />
         <View style={styles.inlineFields}>
@@ -198,7 +223,7 @@ export function RoutineScreen() {
       </View>
 
       <View style={styles.listHeading}>
-        <Text style={styles.sectionTitle}>Your routines</Text>
+        <Text style={styles.sectionTitle}>Your rhythm</Text>
         <Pressable onPress={() => setShowInactive(value => !value)}>
           <Text style={styles.link}>{showInactive ? "Hide inactive" : "Show inactive"}</Text>
         </Pressable>
@@ -253,49 +278,63 @@ export function RoutineScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F7F7F5", paddingHorizontal: 20, paddingTop: 18 },
-  title: { color: "#20201F", fontSize: 28, fontWeight: "700" },
-  subtitle: { color: "#706D67", fontSize: 13, marginTop: 4, marginBottom: 16 },
-  form: { backgroundColor: "#FFFFFF", padding: 14, borderRadius: 16, gap: 10 },
-  formTitle: { color: "#292825", fontSize: 16, fontWeight: "700" },
-  input: { borderWidth: 1, borderColor: "#E8E5E0", borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10, color: "#292825", fontSize: 14 },
+  container: { flex: 1, backgroundColor: "#F5F5FA", paddingHorizontal: 20, paddingTop: 16 },
+  hero: { backgroundColor: "#20233D", borderRadius: 26, padding: 22, overflow: "hidden", marginBottom: 22 },
+  heroEyebrow: { color: "#C8C5F5", fontSize: 10, fontWeight: "800", letterSpacing: 1.8 },
+  heroTitle: { color: "#FFFFFF", fontSize: 27, fontWeight: "800", marginTop: 10, letterSpacing: -0.5 },
+  heroSubtitle: { color: "#C4C5D8", fontSize: 13, marginTop: 5 },
+  heroFooter: { flexDirection: "row", alignItems: "center", gap: 24, marginTop: 22 },
+  heroMetric: { color: "#FFFFFF", fontSize: 24, fontWeight: "800" },
+  heroMetricLabel: { color: "#B7B8CF", fontSize: 9, fontWeight: "700", letterSpacing: 1, marginTop: 3 },
+  heroDivider: { width: 1, height: 34, backgroundColor: "#555873" },
+  heroOrb: { position: "absolute", width: 150, height: 150, borderRadius: 75, backgroundColor: "#8067E8", opacity: 0.25, right: -48, top: -55 },
+  sectionIntro: { marginBottom: 16 },
+  title: { color: "#20233D", fontSize: 25, fontWeight: "800", letterSpacing: -0.4 },
+  subtitle: { color: "#777A91", fontSize: 13, marginTop: 4 },
+  form: { backgroundColor: "#FFFFFF", padding: 17, borderRadius: 22, gap: 12, borderWidth: 1, borderColor: "#ECECF3" },
+  formHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 2 },
+  formEyebrow: { color: "#8067E8", fontSize: 9, fontWeight: "800", letterSpacing: 1.4, marginBottom: 4 },
+  formTitle: { color: "#20233D", fontSize: 17, fontWeight: "800" },
+  formIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: "#F0ECFF", alignItems: "center", justifyContent: "center" },
+  formIconText: { color: "#8067E8", fontSize: 21, fontWeight: "700" },
+  input: { borderWidth: 1, borderColor: "#E7E7F0", borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10, color: "#20233D", fontSize: 14 },
   inlineFields: { flexDirection: "row", gap: 10 },
   field: { flex: 1, gap: 5 },
-  fieldLabel: { color: "#77736D", fontSize: 11, fontWeight: "600" },
-  smallInput: { borderWidth: 1, borderColor: "#E8E5E0", borderRadius: 9, paddingHorizontal: 10, paddingVertical: 8, color: "#292825", fontSize: 14 },
+  fieldLabel: { color: "#777A91", fontSize: 11, fontWeight: "600" },
+  smallInput: { borderWidth: 1, borderColor: "#E7E7F0", borderRadius: 9, paddingHorizontal: 10, paddingVertical: 8, color: "#20233D", fontSize: 14 },
   daysRow: { flexDirection: "row", justifyContent: "space-between" },
-  day: { width: 32, height: 32, borderRadius: 16, backgroundColor: "#F0EEEA", alignItems: "center", justifyContent: "center" },
-  daySelected: { backgroundColor: "#A04E73" },
-  dayText: { color: "#6F6B65", fontSize: 11, fontWeight: "700" },
+  day: { width: 32, height: 32, borderRadius: 16, backgroundColor: "#F0EFF8", alignItems: "center", justifyContent: "center" },
+  daySelected: { backgroundColor: "#8067E8" },
+  dayText: { color: "#777A91", fontSize: 11, fontWeight: "700" },
   dayTextSelected: { color: "#FFFFFF" },
   formActions: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 16 },
-  primaryButton: { backgroundColor: "#A04E73", paddingHorizontal: 16, paddingVertical: 11, borderRadius: 10 },
+  primaryButton: { backgroundColor: "#8067E8", paddingHorizontal: 16, paddingVertical: 11, borderRadius: 10 },
   primaryButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
-  cancelText: { color: "#77736D", fontSize: 12, fontWeight: "600" },
+  cancelText: { color: "#777A91", fontSize: 12, fontWeight: "600" },
   disabled: { opacity: 0.4 },
   listHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 20, marginBottom: 10 },
-  sectionTitle: { color: "#292825", fontSize: 18, fontWeight: "700" },
-  link: { color: "#A04E73", fontSize: 12, fontWeight: "700" },
+  sectionTitle: { color: "#20233D", fontSize: 18, fontWeight: "700" },
+  link: { color: "#8067E8", fontSize: 12, fontWeight: "700" },
   list: { gap: 10, paddingBottom: 28 },
   routineCard: { backgroundColor: "#FFFFFF", borderRadius: 14, padding: 14, gap: 8 },
   inactiveCard: { opacity: 0.65 },
   cardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   cardTitleWrap: { flex: 1, gap: 3 },
-  routineName: { color: "#292825", fontSize: 15, fontWeight: "700" },
-  category: { color: "#8B867E", fontSize: 11 },
-  progressText: { color: "#A04E73", fontSize: 13, fontWeight: "800" },
-  progressTrack: { height: 6, backgroundColor: "#EEECE8", borderRadius: 4, overflow: "hidden" },
-  progressFill: { height: 6, backgroundColor: "#A04E73", borderRadius: 4 },
-  progressCaption: { color: "#89847D", fontSize: 10 },
+  routineName: { color: "#20233D", fontSize: 15, fontWeight: "700" },
+  category: { color: "#9698AA", fontSize: 11 },
+  progressText: { color: "#8067E8", fontSize: 13, fontWeight: "800" },
+  progressTrack: { height: 6, backgroundColor: "#EEEFF6", borderRadius: 4, overflow: "hidden" },
+  progressFill: { height: 6, backgroundColor: "#8067E8", borderRadius: 4 },
+  progressCaption: { color: "#777A91", fontSize: 10 },
   scheduleList: { gap: 5 },
   scheduleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   scheduleText: { color: "#6E6A64", fontSize: 11 },
-  removeText: { color: "#A04E73", fontSize: 10, fontWeight: "600" },
-  noSchedule: { color: "#96928C", fontSize: 11, fontStyle: "italic" },
+  removeText: { color: "#8067E8", fontSize: 10, fontWeight: "600" },
+  noSchedule: { color: "#9698AA", fontSize: 11, fontStyle: "italic" },
   cardActions: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 4 },
-  completeButton: { backgroundColor: "#F4E5EC", paddingHorizontal: 10, paddingVertical: 8, borderRadius: 9 },
-  completeText: { color: "#923D65", fontSize: 11, fontWeight: "700" },
-  empty: { color: "#858078", textAlign: "center", paddingVertical: 22, fontSize: 12 },
-  error: { color: "#B42318", fontSize: 12, marginBottom: 6 },
+  completeButton: { backgroundColor: "#F0ECFF", paddingHorizontal: 10, paddingVertical: 8, borderRadius: 9 },
+  completeText: { color: "#7057D6", fontSize: 11, fontWeight: "700" },
+  empty: { color: "#777A91", textAlign: "center", paddingVertical: 22, fontSize: 12 },
+  error: { color: "#C74755", fontSize: 12, marginBottom: 6 },
   loader: { marginTop: 20 }
 });
