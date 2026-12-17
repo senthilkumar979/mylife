@@ -40,6 +40,9 @@ For native iOS development, use a development build and Xcode. Expo Go is not th
 - [Data model](docs/DATA_MODEL.md)
 - [Backup and restore design](docs/BACKUP_RESTORE_DESIGN.md)
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
+- [Design system](docs/DESIGN_SYSTEM.md)
+- [AI design and implementation principles](docs/AI_DESIGN_PRINCIPLES.md)
+- [AI contributor entry point](AGENTS.md)
 
 ## Status
 
