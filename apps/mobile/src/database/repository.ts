@@ -596,6 +596,23 @@ export async function addBookJournalEntry(
   return entry;
 }
 
+export async function updateBookJournalEntry(
+  db: SQLiteDatabase, entryId: string, type: BookJournalType, content: string, pageReference?: string | null
+): Promise<void> {
+  const trimmed = content.trim();
+  if (!trimmed) throw new Error("Journal content cannot be empty.");
+  const result = await db.runAsync(
+    "UPDATE book_journal_entries SET type = ?, content = ?, page_reference = ?, updated_at = ? WHERE id = ?",
+    type, trimmed, pageReference?.trim() || null, new Date().toISOString(), entryId
+  );
+  if (result.changes === 0) throw new Error("Journal entry not found.");
+}
+
+export async function deleteBookJournalEntry(db: SQLiteDatabase, entryId: string): Promise<void> {
+  const result = await db.runAsync("DELETE FROM book_journal_entries WHERE id = ?", entryId);
+  if (result.changes === 0) throw new Error("Journal entry not found.");
+}
+
 export async function listBookJournalEntries(db: SQLiteDatabase, bookId: string): Promise<BookJournalEntry[]> {
   return db.getAllAsync<BookJournalEntry>(
     "SELECT * FROM book_journal_entries WHERE book_id = ? ORDER BY created_at DESC",
