@@ -1,4 +1,4 @@
-import { StatusBar } from "expo-status-bar";
+import { StatusBar } from "react-native";
 import { SQLiteProvider } from "expo-sqlite";
 import { SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { migrateDbIfNeeded } from "./src/database/migrations";
@@ -8,7 +8,7 @@ export default function App() {
   return (
     <SQLiteProvider databaseName="mylife.db" onInit={migrateDbIfNeeded}>
       <SafeAreaView style={styles.safeArea}>
-        <StatusBar style="auto" />
+        <StatusBar barStyle="dark-content" />
         <HomeScreen />
       </SafeAreaView>
     </SQLiteProvider>
