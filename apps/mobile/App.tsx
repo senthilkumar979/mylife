@@ -17,6 +17,8 @@ import { MilestonesScreen } from "./src/screens/MilestonesScreen";
 import { MoreScreen } from "./src/screens/MoreScreen";
 import { colors } from "./src/design/tokens";
 import "./src/widgets/registerTodayWidget";
+import "./src/widgets/registerRoutineWidget";
+import "./src/widgets/registerCaptureWidget";
 import { syncTodayWidget } from "./src/widgets/syncTodayWidget";
 
 Notifications.setNotificationHandler({
@@ -35,7 +37,7 @@ function MainApp() {
   useEffect(() => {
     const sync = () => {
       void syncTodayWidget(db).catch(error => {
-        console.warn("[MyLife] Unable to refresh Today widget:", error);
+        console.warn("[MyLife] Unable to refresh widgets:", error);
       });
     };
 
