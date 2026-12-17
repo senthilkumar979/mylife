@@ -170,3 +170,50 @@ The archive pipeline remains: logical files -> compression -> encrypted envelope
 - Apple directory access and security-scoped bookmarks: https://developer.apple.com/documentation/uikit/providing-access-to-directories
 - Apple Keychain accessibility: https://developer.apple.com/documentation/security/restricting-keychain-item-accessibility
 - react-native-libsodium: https://github.com/serenity-kit/react-native-libsodium
+
+
+## 9. Updated cryptography candidate review — 2026-12-17
+
+### Candidate: `react-native-quick-crypto` 1.x
+
+A newer candidate deserves a focused comparison against `react-native-libsodium`.
+
+The current 1.x line uses Nitro Modules and targets React Native's New Architecture. Its published compatibility notes require React Native 0.75 or newer; the current package documentation specifically states that React Native 0.88 requires `react-native-nitro-modules` 0.36 or newer. The Expo installation path documents `expo install react-native-quick-crypto` followed by prebuild.
+
+Its 1.x implementation-coverage document currently lists:
+- Argon2id for WebCrypto `subtle.deriveBits` and `subtle.deriveKey`.
+- XChaCha20-Poly1305 as an extended cipher with 32-byte key, 24-byte nonce, 16-byte tag, and AAD support.
+- XChaCha support requires `SODIUM_ENABLED=1` on both iOS and Android.
+
+This is a promising fit for the already-approved Argon2id + XChaCha20-Poly1305 envelope and potentially a simpler route to one native crypto dependency. However, coverage documentation is not proof of our exact package/runtime combination. The published 0.x package documentation is a different architecture line; evaluate and pin a verified 1.x release rather than accidentally installing an older 0.x version.
+
+References:
+- Package and React Native / Expo installation guidance: https://www.npmjs.com/package/react-native-quick-crypto
+- 1.x compatibility and releases: https://margelo.github.io/react-native-quick-crypto/docs/introduction/releases
+- 1.x implementation coverage: https://github.com/margelo/react-native-quick-crypto/blob/main/.docs/implementation-coverage.md
+
+### POC requirements before dependency approval
+
+1. Pin an exact 1.x release and inspect its package metadata, peer dependencies, Nitro requirements, and Expo config plugin behavior.
+2. Confirm Expo SDK 58 prebuild produces a successful iOS development build with the repository's React Native 0.88 and New Architecture configuration.
+3. Confirm `SODIUM_ENABLED=1` is actually set in the generated iOS native build; do not infer this from API coverage.
+4. Derive a 32-byte key with Argon2id using an explicit, versioned parameter set and random salt. Verify known-answer test vectors against an independent libsodium implementation.
+5. Encrypt/decrypt using XChaCha20-Poly1305 with a 24-byte random nonce and authenticated header bytes as AAD. Verify tamper rejection and cross-implementation interoperability.
+6. Confirm the same serialized envelope can be decrypted in a browser using a maintained compatible implementation. Do not assume RN Quick Crypto itself is the browser implementation.
+7. Benchmark Argon2id on the oldest supported physical iPhone and measure peak memory, responsiveness, and failure behaviour under memory pressure.
+8. Review dependency maintenance, release cadence, transitive native dependencies, and security advisories before approval.
+
+### Current decision
+
+- Keep `react-native-libsodium` as a candidate, not an approved dependency.
+- Add `react-native-quick-crypto` 1.x as a second candidate and test it first because its published 1.x coverage explicitly lists both required primitives.
+- Do not change the archive format or cryptographic decision. The approved format remains Argon2id + XChaCha20-Poly1305.
+- No crypto dependency is approved until the native and browser test vectors pass.
+
+**Status:** Research candidate only; no installation, native build, benchmark, or cryptographic runtime test has been performed.
+
+## 10. Keychain policy clarification
+
+The Expo SecureStore option `AFTER_FIRST_UNLOCK` does not establish a device-only / non-migrating policy. Expo SDK 58 marks `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY` deprecated. Therefore, the POC checklist must not assume device-only semantics as a guaranteed requirement.
+
+The product decision remains explicit: either accept and document the migration semantics of the supported SecureStore accessibility option, or build and review a native Keychain adapter if non-migration is a hard product requirement. In both cases, test actual background retrieval and provide the explicit Forget remembered passphrase action. Do not describe uninstall as secret deletion.
