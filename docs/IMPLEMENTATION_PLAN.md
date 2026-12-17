@@ -7,7 +7,7 @@
 - [x] Add SQLite migration v1 and a test repository.
 - [x] Add migration v2 indexes for capture status/date and type/date queries.
 - [x] Generate opaque capture IDs with SQLite `randomblob(16)`; remove the non-cryptographic JavaScript fallback.
-- [ ] Install dependencies and run typecheck.
+- [x] Add GitHub Actions validation for dependency installation, TypeScript typecheck and Expo SDK dependency diagnostics on mobile pull requests and main pushes.\n- [ ] Install dependencies and run typecheck on the developer Mac; fix any issues reported by CI.
 - [ ] Verify save/load after app restart on a physical iPhone.
 - [ ] Configure native iOS App Group and WidgetKit extension.
 - [ ] Verify widget reads a shared, read-only snapshot.
