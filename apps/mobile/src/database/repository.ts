@@ -576,6 +576,89 @@ export async function recordReadingSession(
   return session;
 }
 
+async function rebuildBookProgressFromSessions(db: SQLiteDatabase, bookId: string): Promise<void> {
+  const book = await db.getFirstAsync<Book>("SELECT * FROM books WHERE id = ?", bookId);
+  if (!book) throw new Error("Book not found.");
+  const rows = await db.getAllAsync<ReadingSession>(
+    "SELECT * FROM reading_sessions WHERE book_id = ? ORDER BY session_date ASC, created_at ASC, id ASC",
+    bookId
+  );
+  let previousPage = 0;
+  for (const row of rows) {
+    if (row.end_page == null || row.end_page < previousPage) {
+      throw new Error("This change would make the reading history inconsistent. Adjust the later sessions first.");
+    }
+    const pagesRead = row.end_page - previousPage;
+    await db.runAsync(
+      "UPDATE reading_sessions SET start_page = ?, pages_read = ? WHERE id = ?",
+      previousPage, pagesRead, row.id
+    );
+    previousPage = row.end_page;
+  }
+  const last = rows.length ? rows[rows.length - 1] : null;
+  const currentPage = last?.end_page ?? 0;
+  const completed = book.total_pages != null && currentPage >= book.total_pages;
+  const status = rows.length ? (completed ? "completed" : "reading") : "to_read";
+  const firstDate = rows[0]?.session_date ?? null;
+  const lastDate = completed ? last?.session_date ?? null : null;
+  await db.runAsync(
+    "UPDATE books SET current_page = ?, status = ?, started_on = ?, completed_on = ?, updated_at = ? WHERE id = ?",
+    currentPage, status, firstDate, lastDate, new Date().toISOString(), bookId
+  );
+}
+
+export type UpdateReadingSessionInput = {
+  endPage: number;
+  sessionDate: string;
+  durationMinutes?: number | null;
+  note?: string | null;
+};
+
+export async function updateReadingSession(
+  db: SQLiteDatabase, sessionId: string, input: UpdateReadingSessionInput
+): Promise<void> {
+  if (!Number.isInteger(input.endPage) || input.endPage < 0) {
+    throw new Error("Current page must be a non-negative whole number.");
+  }
+  if (input.durationMinutes != null &&
+      (!Number.isInteger(input.durationMinutes) || input.durationMinutes < 0)) {
+    throw new Error("Duration must be a non-negative whole number.");
+  }
+  validateLocalDate(input.sessionDate, "Reading session date");
+  await db.withTransactionAsync(async () => {
+    const session = await db.getFirstAsync<ReadingSession>(
+      "SELECT * FROM reading_sessions WHERE id = ?", sessionId
+    );
+    if (!session) throw new Error("Reading session not found.");
+    const book = await db.getFirstAsync<Book>(
+      "SELECT * FROM books WHERE id = ?", session.book_id
+    );
+    if (!book) throw new Error("Book not found.");
+    if (book.total_pages != null && input.endPage > book.total_pages) {
+      throw new Error("Current page cannot exceed the book's total pages.");
+    }
+    await db.runAsync(
+      "UPDATE reading_sessions SET end_page = ?, session_date = ?, duration_minutes = ?, note = ? WHERE id = ?",
+      input.endPage, input.sessionDate, input.durationMinutes ?? null,
+      input.note?.trim() || null, sessionId
+    );
+    await rebuildBookProgressFromSessions(db, session.book_id);
+  });
+}
+
+export async function deleteReadingSession(
+  db: SQLiteDatabase, sessionId: string
+): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    const session = await db.getFirstAsync<ReadingSession>(
+      "SELECT * FROM reading_sessions WHERE id = ?", sessionId
+    );
+    if (!session) throw new Error("Reading session not found.");
+    await db.runAsync("DELETE FROM reading_sessions WHERE id = ?", sessionId);
+    await rebuildBookProgressFromSessions(db, session.book_id);
+  });
+}
+
 export async function listReadingSessions(db: SQLiteDatabase, bookId: string): Promise<ReadingSession[]> {
   return db.getAllAsync<ReadingSession>(
     "SELECT * FROM reading_sessions WHERE book_id = ? ORDER BY session_date DESC, created_at DESC",
