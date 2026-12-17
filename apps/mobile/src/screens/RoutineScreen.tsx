@@ -9,6 +9,7 @@ import {
   View
 } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
+import { areRoutineNotificationsEnabled, disableRoutineNotifications, enableRoutineNotifications, syncRoutineNotifications } from "../notifications/routineNotifications";
 import { colors, radii, spacing } from "../design/tokens";
 import {
   addRoutineSchedule,
@@ -55,10 +56,16 @@ export function RoutineScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notificationStatus, setNotificationStatus] = useState<string>("Not enabled");
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
       setError(null);
+      await syncRoutineNotifications(db);
+      const remindersEnabled = await areRoutineNotificationsEnabled(db);
+      setNotificationsEnabled(remindersEnabled);
+      setNotificationStatus(remindersEnabled ? "Enabled" : "Not enabled");
       const rows = await listRoutines(db, showInactive);
       setRoutines(rows);
       const scheduleEntries = await Promise.all(rows.map(async routine => [
@@ -79,6 +86,28 @@ export function RoutineScreen() {
   }, [db, showInactive]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  const enableNotifications = async () => {
+    try {
+      setNotificationStatus("Requesting permission…");
+      const enabled = await enableRoutineNotifications(db);
+      setNotificationsEnabled(enabled);
+      setNotificationStatus(enabled ? "Enabled" : "Permission denied in iOS Settings");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to enable reminders.");
+      setNotificationStatus("Not enabled");
+    }
+  };
+
+  const disableNotifications = async () => {
+    try {
+      await disableRoutineNotifications(db);
+      setNotificationsEnabled(false);
+      setNotificationStatus("Disabled");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to disable reminders.");
+    }
+  };
 
   const resetForm = () => {
     setName("");
@@ -308,6 +337,12 @@ const styles = StyleSheet.create({
   heroDivider: { width: 1, height: 34, backgroundColor: "#555873" },
   heroOrb: { position: "absolute", width: 150, height: 150, borderRadius: 75, backgroundColor: colors.violet, opacity: 0.25, right: -48, top: -55 },
   sectionIntro: { marginBottom: 16 },
+  notificationRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 14, padding: 12, borderRadius: radii.control, backgroundColor: colors.violetSoft },
+  notificationCopy: { flex: 1, gap: 3 },
+  notificationTitle: { color: colors.ink, fontSize: 13, fontWeight: "700" },
+  notificationStatus: { color: colors.textMuted, fontSize: 11 },
+  notificationButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: radii.control, backgroundColor: colors.violet },
+  notificationButtonText: { color: colors.white, fontSize: 12, fontWeight: "700" },
   title: { color: colors.ink, fontSize: 25, fontWeight: "800", letterSpacing: -0.4 },
   subtitle: { color: colors.textMuted, fontSize: 13, marginTop: 4 },
   form: { backgroundColor: colors.white, padding: 17, borderRadius: radii.card, gap: 12, borderWidth: 1, borderColor: colors.border },

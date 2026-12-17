@@ -1,12 +1,22 @@
 import { useState } from "react";
 import { SafeAreaView, StatusBar, StyleSheet } from "react-native";
 import { SQLiteProvider } from "expo-sqlite";
+import * as Notifications from "expo-notifications";
 import { migrateDbIfNeeded } from "./src/database/migrations";
 import { BottomTabBar, type AppTab } from "./src/components/BottomTabBar";
 import { DashboardScreen } from "./src/screens/DashboardScreen";
 import { HomeScreen } from "./src/screens/HomeScreen";
 import { RoutineScreen } from "./src/screens/RoutineScreen";
 import { colors } from "./src/design/tokens";
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+    shouldShowBanner: true,
+    shouldShowList: true
+  })
+});
 
 function MainApp() {
   const [tab, setTab] = useState<AppTab>("home");
