@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-const DATABASE_VERSION = 7;
+const DATABASE_VERSION = 8;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   const result = await db.getFirstAsync<{ user_version: number }>(
@@ -239,6 +239,24 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
           ON expense_budgets(month, currency);
         INSERT OR REPLACE INTO app_meta (key, value)
         VALUES ('database_version', '7');
+      `);
+    }
+
+    if (currentVersion < 8) {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS quick_tasks (
+          id TEXT PRIMARY KEY NOT NULL,
+          title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+          due_date TEXT,
+          priority TEXT NOT NULL DEFAULT 'normal' CHECK (priority IN ('low', 'normal', 'high')),
+          is_completed INTEGER NOT NULL DEFAULT 0 CHECK (is_completed IN (0, 1)),
+          completed_at TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_quick_tasks_status_due
+          ON quick_tasks(is_completed, due_date, created_at DESC);
+        INSERT OR REPLACE INTO app_meta (key, value) VALUES ('database_version', '8');
       `);
     }
 
