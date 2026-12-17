@@ -36,9 +36,16 @@ The code changes above are committed, but they are not yet runtime-validated. Do
 
 See [Backup and Restore Design](BACKUP_RESTORE_DESIGN.md), [Backup Feasibility Spike](BACKUP_FEASIBILITY_SPIKE.md), [Consolidated Backup POC Plan](BACKUP_POC_PLAN.md), and [Backup Encryption Format Decision](BACKUP_ENCRYPTION_DECISION.md). Research is documented; no backup or restore code is implemented yet.
 
-## Milestone 3 — Routine & Reminders
+## Milestone 3 — Quick Capture
 
-Implement after the foundation gates pass.
+- [x] Add capture types: idea, thought, quote, task and book note.
+- [x] Add inbox and processed views.
+- [x] Add mark processed, return to inbox and archive actions.
+- [ ] Validate create/update/list flows on an iPhone and confirm persistence after restart.
+
+## Milestone 4 — Routine & Reminders
+
+Implement after the persistence and notification foundation gates pass.
 
 ## Engineering rules
 
