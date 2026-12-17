@@ -35,13 +35,13 @@ async function runSnapshotPoc(): Promise<Report> {
     const journal = await source.getFirstAsync<{ journal_mode: string }>("PRAGMA journal_mode");
     checks.push({ label: "Source uses WAL", passed: journal?.journal_mode.toLowerCase() === "wal", detail: journal?.journal_mode ?? "Unknown" });
 
-    await source.withTransactionAsync(async () => {
-      for (let index = 0; index < SEED_BATCHES; index += 1) {
-        const batchId = `seed-${index}`;
+    for (let index = 0; index < SEED_BATCHES; index += 1) {
+      const batchId = `seed-${index}`;
+      await source.withTransactionAsync(async () => {
         await source!.runAsync("INSERT INTO poc_rows (id, batch_id, row_kind) VALUES (?, ?, ?)", `${batchId}-a`, batchId, "a");
         await source!.runAsync("INSERT INTO poc_rows (id, batch_id, row_kind) VALUES (?, ?, ?)", `${batchId}-b`, batchId, "b");
-      }
-    });
+      });
+    }
     checks.push({ label: "Committed baseline written", passed: true, detail: `${SEED_BATCHES} complete transactions / ${SEED_BATCHES * 2} rows` });
 
     destination = await SQLite.openDatabaseAsync(SNAPSHOT_NAME);
