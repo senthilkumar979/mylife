@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   const result = await db.getFirstAsync<{ user_version: number }>(
@@ -106,6 +106,64 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
 
         INSERT OR REPLACE INTO app_meta (key, value)
         VALUES ('database_version', '3');
+      `);
+    }
+
+    if (currentVersion < 4) {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS books (
+          id TEXT PRIMARY KEY NOT NULL,
+          title TEXT NOT NULL,
+          author TEXT,
+          total_pages INTEGER CHECK (total_pages IS NULL OR total_pages > 0),
+          current_page INTEGER NOT NULL DEFAULT 0 CHECK (current_page >= 0),
+          genre TEXT,
+          language TEXT,
+          isbn TEXT,
+          status TEXT NOT NULL DEFAULT 'to_read'
+            CHECK (status IN ('to_read', 'reading', 'completed', 'paused')),
+          rating INTEGER CHECK (rating IS NULL OR (rating >= 1 AND rating <= 5)),
+          started_on TEXT,
+          completed_on TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          CHECK (total_pages IS NULL OR current_page <= total_pages)
+        );
+
+        CREATE TABLE IF NOT EXISTS reading_sessions (
+          id TEXT PRIMARY KEY NOT NULL,
+          book_id TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+          session_date TEXT NOT NULL,
+          start_page INTEGER,
+          end_page INTEGER,
+          pages_read INTEGER NOT NULL CHECK (pages_read >= 0),
+          duration_minutes INTEGER CHECK (duration_minutes IS NULL OR duration_minutes >= 0),
+          note TEXT,
+          created_at TEXT NOT NULL,
+          CHECK (start_page IS NULL OR start_page >= 0),
+          CHECK (end_page IS NULL OR end_page >= 0),
+          CHECK (end_page IS NULL OR start_page IS NULL OR end_page >= start_page)
+        );
+
+        CREATE TABLE IF NOT EXISTS book_journal_entries (
+          id TEXT PRIMARY KEY NOT NULL,
+          book_id TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+          type TEXT NOT NULL CHECK (type IN ('note', 'quote', 'character', 'lesson', 'observation', 'summary')),
+          content TEXT NOT NULL,
+          page_reference TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_books_status_updated
+          ON books(status, updated_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_reading_sessions_book_date
+          ON reading_sessions(book_id, session_date DESC);
+        CREATE INDEX IF NOT EXISTS idx_book_journal_book_type
+          ON book_journal_entries(book_id, type, created_at DESC);
+
+        INSERT OR REPLACE INTO app_meta (key, value)
+        VALUES ('database_version', '4');
       `);
     }
 
