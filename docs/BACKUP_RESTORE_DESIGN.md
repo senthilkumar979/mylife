@@ -222,10 +222,10 @@ The backup archive is an app recovery format. The portable export is a separatel
 - Clearly warn: **If the passphrase is lost, MyLife cannot recover or decrypt the backup.**
 - Recommend storing the passphrase in a password manager and keeping an independent recovery copy.
 - Optionally offer **Remember passphrase on this device** as an explicit opt-in for unattended backup.
-- If opted in, store the secret only in iOS Keychain using a device-only, non-synchronising accessibility class suitable for background access after first unlock. Never use AsyncStorage, SQLite, files, or App Group defaults.
+- If opted in, store the secret only in iOS Keychain using an accessibility class validated for the required background access. Device-only/non-migrating semantics must be explicitly verified: Expo SDK 58 marks `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY` deprecated, while `AFTER_FIRST_UNLOCK` does not promise device-only behaviour. If device-only storage is mandatory, use a reviewed native Keychain adapter rather than silently claiming SecureStore provides it. Never use AsyncStorage, SQLite, files, or App Group defaults.
 - Validate Keychain availability during background execution on a physical device. If the passphrase is not remembered, require it for each backup and do not claim unattended encrypted backup can run.
 - A replacement device requires the user to enter the passphrase again. The old device's Keychain item is not a recovery mechanism.
-- Allow the user to forget the locally remembered passphrase without deleting existing archives.
+- Provide an explicit **Forget remembered passphrase** action that deletes the Keychain item. iOS Keychain entries may survive app uninstall/reinstall with the same bundle ID, so uninstall is not a reliable secret-erasure mechanism.
 
 ### Restore and failure handling
 - Validate the envelope version and strict KDF parameter bounds before deriving a key.
