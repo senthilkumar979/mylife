@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-const DATABASE_VERSION = 6;
+const DATABASE_VERSION = 7;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   const result = await db.getFirstAsync<{ user_version: number }>(
@@ -220,6 +220,25 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
 
         INSERT OR REPLACE INTO app_meta (key, value)
         VALUES ('database_version', '6');
+      `);
+    }
+
+    if (currentVersion < 7) {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS expense_budgets (
+          id TEXT PRIMARY KEY NOT NULL,
+          category_id TEXT NOT NULL REFERENCES expense_categories(id) ON DELETE CASCADE,
+          currency TEXT NOT NULL CHECK (currency IN ('EUR', 'INR')),
+          month TEXT NOT NULL CHECK (length(month) = 7 AND month GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'),
+          amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          UNIQUE (category_id, currency, month)
+        );
+        CREATE INDEX IF NOT EXISTS idx_expense_budgets_month_currency
+          ON expense_budgets(month, currency);
+        INSERT OR REPLACE INTO app_meta (key, value)
+        VALUES ('database_version', '7');
       `);
     }
 
