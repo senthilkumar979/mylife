@@ -49,7 +49,9 @@ See [Backup and Restore Design](BACKUP_RESTORE_DESIGN.md), [Backup Feasibility S
 - [x] Add repository operations for routine creation, activation, schedules, completions and daily-target progress.
 - [ ] Validate migration from v2 and all repository operations on iPhone.
 - [x] Correct date/time validation patterns and tighten SQLite's reminder-hour constraint for new databases.
-- [ ] Add routine management and daily progress UI.
+- [x] Add routine management UI: create, edit, activate/pause, schedule add/remove and daily completion logging.
+- [x] Add daily progress display based on logged completions.
+- [ ] Validate UI and repository flows on a physical iPhone.
 - [ ] Integrate local notifications after Expo SDK 58 compatibility and permission behaviour are validated.
 - [ ] Add quiet hours, schedule edits/removal, notification rescheduling and streak calculations.
 
