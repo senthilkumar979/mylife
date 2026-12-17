@@ -106,21 +106,25 @@ This is promising for the selected AEAD and cross-platform portability, but pack
 
 ### Finding
 
-Expo SecureStore uses iOS Keychain and exposes accessibility options. The SDK 58 docs include `AFTER_FIRST_UNLOCK` and `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`. Apple's Keychain guidance describes After First Unlock as suitable when an item must be accessed while the app runs in the background after the user has unlocked the device once since restart.
+Expo SecureStore stores iOS values in Keychain. SDK 58 documents:
+- `AFTER_FIRST_UNLOCK`: available after the first unlock following device restart; may be accessible while the phone is subsequently locked.
+- `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`: same unlock behaviour, but the item is not migrated to another device during backup restore. Expo marks this constant deprecated and recommends `AFTER_FIRST_UNLOCK`.
+- Keychain items may persist after app uninstall and reinstall with the same bundle ID. Uninstall must not be treated as a reliable secret-erasure mechanism.
 
-References:
-- https://docs.expo.dev/versions/v58.0.0/sdk/securestore/
-- https://developer.apple.com/documentation/security/restricting-keychain-item-accessibility
+Official reference: https://docs.expo.dev/versions/v58.0.0/sdk/securestore/
 
 ### Decision
 
-- POC `expo-secure-store` with the least-permissive accessibility class that meets the opt-in background use case.
-- If strict device-only semantics are required, verify the exact supported accessibility constant and deprecation status in SDK 58; do not silently use a synchronising Keychain class.
-- Validate retrieval while the phone is locked after first unlock, after reboot before first unlock, and during an iOS background task.
-- Keep this optional. If Keychain retrieval is unavailable, the app must skip unattended encrypted backup and request the passphrase during a foreground manual backup.
+- Do not silently claim that the standard SecureStore `AFTER_FIRST_UNLOCK` option is device-only or non-migrating.
+- Before implementation, choose explicitly between:
+  1. Expo SecureStore `AFTER_FIRST_UNLOCK`, accepting and documenting the platform's Keychain migration semantics; or
+  2. A small native Keychain adapter using a verified device-only accessibility policy, if non-migration is a hard requirement. Review the current Apple/Expo deprecation guidance before selecting this route.
+- The passphrase remains an optional convenience only. If secure background retrieval cannot be validated, skip unattended encrypted backup and require foreground passphrase entry.
+- Test after first unlock, while locked, after reboot before first unlock, after app reinstall with the same bundle ID, and during an actual iOS background execution window.
+- Provide an explicit in-app **Forget remembered passphrase** action that deletes the Keychain item and verifies deletion. Explain that uninstalling the app is not a substitute for this action.
 - Never store the passphrase in SQLite, AsyncStorage, files, App Group defaults, logs, or analytics.
 
-**Status:** API exists; device-only/background behaviour requires POC.
+**Status:** SecureStore Keychain API exists; migration semantics, deletion behaviour, and background retrieval require physical-device validation. Device-only semantics are not yet selected.
 
 ## 5. Compression and archive packaging
 
