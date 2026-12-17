@@ -13,11 +13,12 @@ type RoutineWidgetConfiguration = {
 };
 
 const entry = getWidgetLayout("RoutineWidget");
+const initial = entry.initialProps ?? {};
 const initialProps: RoutineWidgetProps = {
-  completed: routine.initialProps?.completed ?? 0,
-  total: routine.initialProps?.total ?? 0,
-  highlights: routine.initialProps?.highlights ?? "No active routines yet",
-  routineItems: routine.initialProps?.routineItems ?? "[]"
+  completed: typeof initial.completed === "number" ? initial.completed : 0,
+  total: typeof initial.total === "number" ? initial.total : 0,
+  highlights: typeof initial.highlights === "string" ? initial.highlights : "No active routines yet",
+  routineItems: typeof initial.routineItems === "string" ? initial.routineItems : "[]"
 };
 
 export const routineWidget = createWidget<RoutineWidgetProps, RoutineWidgetConfiguration>(
