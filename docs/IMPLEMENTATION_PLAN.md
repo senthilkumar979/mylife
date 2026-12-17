@@ -20,7 +20,7 @@ The code changes above are committed, but they are not yet runtime-validated. Do
 ## Milestone 2 — Backup and restore
 
 - [x] Define backup and restore requirements, verification sequence, retention, restore safety, and acceptance criteria.
-- [ ] Decide archive encryption and key recovery strategy.
+- [x] Decide user-managed passphrase encryption and document key-storage/recovery constraints.
 - [ ] Validate iOS destination access and background-write constraints.
 - [ ] Validate WAL-safe SQLite snapshot API for the selected Expo SDK.
 - [ ] Select and test archive and checksum libraries.
