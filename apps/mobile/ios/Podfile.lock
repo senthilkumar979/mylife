@@ -85,6 +85,13 @@ PODS:
     - ExpoModulesCore
   - ExpoSQLite (58.0.19):
     - ExpoModulesCore
+  - ExpoUI (58.2.0):
+    - ExpoModulesCore
+    - ExpoModulesWorklets
+    - React-RCTFabric
+  - ExpoWidgets (58.0.34):
+    - ExpoModulesCore
+    - ExpoUI
   - fast_float (8.0.0):
     - ReactNativeDependencies
   - FBLazyVector (0.88.2):
@@ -1833,7 +1840,7 @@ DEPENDENCIES:
   - boost (from `build/rndeps-facades/boost`)
   - DoubleConversion (from `build/rndeps-facades/DoubleConversion`)
   - "EXConstants (from `../node_modules/.pnpm/expo-constants@58.0.16_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3._yh7dx37lmfx4djklzxctkf6x7u/node_modules/expo-constants/ios`)"
-  - "Expo (from `../node_modules/.pnpm/expo@58.1.4_@babel+core@7.29.20_@expo+dom-webview@58.0.2_react-native@0.88.2_@babel+core@7.29_sq4msj7s3xtbm4o7k3kjwnxwnu/node_modules/expo`)"
+  - "Expo (from `../node_modules/.pnpm/expo@58.1.4_@babel+core@7.29.20_@expo+dom-webview@58.0.2_expo-widgets@58.0.34_react-native@0._wnhnzxwbg2yodhhgtght3jawuq/node_modules/expo`)"
   - "ExpoApplication (from `../node_modules/.pnpm/expo-application@58.1.2_expo@58.1.4/node_modules/expo-application/ios`)"
   - "ExpoAsset (from `../node_modules/.pnpm/expo-asset@58.0.21_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_re_qe4mux3c4veqk3yuyit3y2t574/node_modules/expo-asset/ios`)"
   - "ExpoDomWebView (from `../node_modules/.pnpm/@expo+dom-webview@58.0.2_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19._r5xmlu3n64kn5qzk3zdysmqzn4/node_modules/@expo/dom-webview/ios`)"
@@ -1848,6 +1855,8 @@ DEPENDENCIES:
   - "ExpoNotifications (from `../node_modules/.pnpm/expo-notifications@58.1.12_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@1_riwjao4wy4bujrh3lxiezjcpoa/node_modules/expo-notifications/ios`)"
   - "ExpoSharing (from `../node_modules/.pnpm/expo-sharing@58.0.24_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4__epl4wusfpgx3iyq5jnzytlj32e/node_modules/expo-sharing/ios`)"
   - "ExpoSQLite (from `../node_modules/.pnpm/expo-sqlite@58.0.19_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_react@19.3.0__react@19.3.0/node_modules/expo-sqlite/ios`)"
+  - "ExpoUI (from `../node_modules/.pnpm/@expo+ui@58.2.0_@babel+core@7.29.20_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@type_se34wr45d32fsy6s2eg55oa22u/node_modules/@expo/ui/ios`)"
+  - "ExpoWidgets (from `../node_modules/.pnpm/expo-widgets@58.0.34_@babel+core@7.29.20_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20__c735yql3pvphn5v3un4zvxi7ki/node_modules/expo-widgets/ios`)"
   - fast_float (from `build/rndeps-facades/fast_float`)
   - FBLazyVector (from `build/rncore-facades/FBLazyVector`)
   - fmt (from `build/rndeps-facades/fmt`)
@@ -1942,7 +1951,7 @@ EXTERNAL SOURCES:
   EXConstants:
     :path: "../node_modules/.pnpm/expo-constants@58.0.16_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3._yh7dx37lmfx4djklzxctkf6x7u/node_modules/expo-constants/ios"
   Expo:
-    :path: "../node_modules/.pnpm/expo@58.1.4_@babel+core@7.29.20_@expo+dom-webview@58.0.2_react-native@0.88.2_@babel+core@7.29_sq4msj7s3xtbm4o7k3kjwnxwnu/node_modules/expo"
+    :path: "../node_modules/.pnpm/expo@58.1.4_@babel+core@7.29.20_@expo+dom-webview@58.0.2_expo-widgets@58.0.34_react-native@0._wnhnzxwbg2yodhhgtght3jawuq/node_modules/expo"
   ExpoApplication:
     :path: "../node_modules/.pnpm/expo-application@58.1.2_expo@58.1.4/node_modules/expo-application/ios"
   ExpoAsset:
@@ -1971,6 +1980,10 @@ EXTERNAL SOURCES:
     :path: "../node_modules/.pnpm/expo-sharing@58.0.24_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4__epl4wusfpgx3iyq5jnzytlj32e/node_modules/expo-sharing/ios"
   ExpoSQLite:
     :path: "../node_modules/.pnpm/expo-sqlite@58.0.19_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_react@19.3.0__react@19.3.0/node_modules/expo-sqlite/ios"
+  ExpoUI:
+    :path: "../node_modules/.pnpm/@expo+ui@58.2.0_@babel+core@7.29.20_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@type_se34wr45d32fsy6s2eg55oa22u/node_modules/@expo/ui/ios"
+  ExpoWidgets:
+    :path: "../node_modules/.pnpm/expo-widgets@58.0.34_@babel+core@7.29.20_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20__c735yql3pvphn5v3un4zvxi7ki/node_modules/expo-widgets/ios"
   fast_float:
     :path: build/rndeps-facades/fast_float
   FBLazyVector:
@@ -2160,6 +2173,8 @@ SPEC CHECKSUMS:
   ExpoNotifications: 893ced405549d508c8682ce6175c5d9eaee18e66
   ExpoSharing: 6a075312411fc3beaeb9a829b29f2656fd764411
   ExpoSQLite: ab8bf5403a510847899328c1447da8338a14f838
+  ExpoUI: dfb807b483408d6a9305c1c172f594818b673a1a
+  ExpoWidgets: 912d8e123853041e32ac3bcc0c622fe93eea92f1
   fast_float: 7c925d1cebf8328d4018d061f49377e9f887e3b4
   FBLazyVector: cda44267cd9e00fbd5ee24a235285661196430b9
   fmt: ba0886e864ebb21d14c98b2e12e164b8002f5b93
@@ -2245,6 +2260,6 @@ SPEC CHECKSUMS:
   SocketRocket: 37aec555668fb852ec12e3c0de59a86ca58f0871
   Yoga: d1c536142c5ff8ec8cd856ab2a7c227a1d875c8e
 
-PODFILE CHECKSUM: 470c1c0f99ae06a393c30688ecb7adb5333804ff
+PODFILE CHECKSUM: 14c9b03067a35af96122512c9ca768fe01803308
 
 COCOAPODS: 1.16.2

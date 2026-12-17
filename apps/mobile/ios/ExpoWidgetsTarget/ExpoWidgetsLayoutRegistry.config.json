@@ -1,0 +1,8 @@
+{
+  "widgets": [
+    {
+      "name": "TodayWidget",
+      "initialLayout": "src/widgets/TodayWidget.tsx"
+    }
+  ]
+}

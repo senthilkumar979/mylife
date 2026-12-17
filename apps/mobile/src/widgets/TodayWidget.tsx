@@ -10,7 +10,7 @@ type TodayWidgetProps = {
   nextReminder: string;
 };
 
-function TodayWidgetView(props: TodayWidgetProps, environment: WidgetEnvironment) {
+const TodayWidgetView = (props: TodayWidgetProps, environment: WidgetEnvironment) => {
   "widget";
 
   const progress = props.routinesTotal > 0
@@ -83,7 +83,7 @@ function TodayWidgetView(props: TodayWidgetProps, environment: WidgetEnvironment
       </VStack>
     </VStack>
   );
-}
+};
 
 export default createWidget<TodayWidgetProps>("TodayWidget", TodayWidgetView, {
   routinesCompleted: 0,
