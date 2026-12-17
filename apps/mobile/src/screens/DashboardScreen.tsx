@@ -27,7 +27,8 @@ function dateLabel() {
 export function DashboardScreen({ onNavigate }: Props) {
   const db = useSQLiteContext();
   const [routines, setRoutines] = useState<Routine[]>([]);
-  const [completedCount, setCompletedCount] = useState(0);\n  const [bestStreak, setBestStreak] = useState(0);
+  const [completedCount, setCompletedCount] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
   const [inbox, setInbox] = useState<QuickCapture[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +45,9 @@ export function DashboardScreen({ onNavigate }: Props) {
         routineRows.map(routine => getRoutineDailyProgress(db, routine.id, today))
       );
       setRoutines(routineRows);
-      setCompletedCount(progressRows.filter(item => item.isComplete).length);\n      const streakRows = await Promise.all(routineRows.map(routine => getRoutineStreakStats(db, routine.id, today)));\n      setBestStreak(streakRows.reduce((best, item) => Math.max(best, item.bestStreak), 0));
+      setCompletedCount(progressRows.filter(item => item.isComplete).length);
+      const streakRows = await Promise.all(routineRows.map(routine => getRoutineStreakStats(db, routine.id, today)));
+      setBestStreak(streakRows.reduce((best, item) => Math.max(best, item.bestStreak), 0));
       setInbox(captureRows.slice(0, 3));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load your overview.");
@@ -104,7 +107,8 @@ export function DashboardScreen({ onNavigate }: Props) {
             <SurfaceCard accent={colors.emerald} style={styles.featureCard}>
               <View style={[styles.featureIcon, { backgroundColor: colors.emeraldSoft }]}><Text style={[styles.featureGlyph, { color: colors.emerald }]}>◷</Text></View>
               <Text style={styles.featureTitle}>Routines</Text>
-              <Text style={styles.featureMetric}>{loading ? "—" : `${total} active`}</Text>\n              <Text style={styles.featureStreak}>{loading ? " " : `Personal best · ${bestStreak} days`}</Text>
+              <Text style={styles.featureMetric}>{loading ? "—" : `${total} active`}</Text>
+              <Text style={styles.featureStreak}>{loading ? " " : `Personal best · ${bestStreak} days`}</Text>
               <Text style={styles.featureDescription}>Build a rhythm that lasts.</Text>
               <Text style={styles.featureLink}>View routines  →</Text>
             </SurfaceCard>
@@ -178,7 +182,8 @@ const styles = StyleSheet.create({
   featureIcon: { width: 35, height: 35, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 13 },
   featureGlyph: { fontSize: 20, fontWeight: "700" },
   featureTitle: { color: colors.ink, fontSize: 14, fontWeight: "800" },
-  featureMetric: { color: colors.inkSoft, fontSize: 12, fontWeight: "700", marginTop: 5 },\n  featureStreak: { color: colors.emerald, fontSize: 10, fontWeight: "700", marginTop: 3 },
+  featureMetric: { color: colors.inkSoft, fontSize: 12, fontWeight: "700", marginTop: 5 },
+  featureStreak: { color: colors.emerald, fontSize: 10, fontWeight: "700", marginTop: 3 },
   featureDescription: { color: colors.textMuted, fontSize: 10, lineHeight: 14, marginTop: 5, minHeight: 28 },
   featureLink: { color: colors.violet, fontSize: 10, fontWeight: "800", marginTop: 9 },
   seeAll: { color: colors.violet, fontSize: 11, fontWeight: "800" },
