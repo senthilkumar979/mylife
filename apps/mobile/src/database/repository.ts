@@ -1433,9 +1433,9 @@ export async function getYearInReview(
       start, end
     ),
     db.getFirstAsync<{ created: number; completed: number }>(
-      `SELECT COUNT(*) AS created,
-        SUM(CASE WHEN completed_at >= ? AND completed_at < ? THEN 1 ELSE 0 END) AS completed
-       FROM quick_tasks WHERE created_at >= ? AND created_at < ?`,
+      `SELECT
+        (SELECT COUNT(*) FROM quick_tasks WHERE created_at >= ? AND created_at < ?) AS created,
+        (SELECT COUNT(*) FROM quick_tasks WHERE completed_at >= ? AND completed_at < ?) AS completed`,
       startIso, endIso, startIso, endIso
     ),
     db.getFirstAsync<{ count: number }>(
