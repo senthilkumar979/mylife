@@ -67,7 +67,12 @@ Notification delivery and background execution must remain best-effort; do not p
 - [x] Add repository operations for book creation/listing, progress sessions, status and journal entries.
 - [x] Add initial Reading screen and Today dashboard navigation.
 - [ ] Validate migration from v3, reading progress calculations and journal persistence on a physical iPhone.
-- [x] Add book editing, deletion with dependent-history warning, search and status filters.\n- [x] Add genre, language, ISBN and 1–5 rating metadata.\n- [x] Add derived reading statistics: books completed, currently reading, pages and time this month/year, and six-month activity.\n- [ ] Validate v4 migration, metadata edits, deletion cascades, search/filter and reading insights on a physical iPhone.
+- [x] Add book editing, deletion with dependent-history warning, search and status filters.
+- [x] Add genre, language, ISBN and 1–5 rating metadata.
+- [x] Add derived reading statistics: books completed, currently reading, pages and time this month/year, and six-month activity.
+- [ ] Validate v4 migration, metadata edits, deletion cascades, search/filter, reading insights and weekly goal boundaries on a physical iPhone.
+- [x] Add a configurable weekly page target stored locally in app_meta; derive weekly progress from session logs.
+- [x] Expose all journal entry types: notes, quotes, characters, lessons, observations and summaries.
 
 ## Design and AI contribution foundation
 

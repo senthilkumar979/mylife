@@ -4,14 +4,16 @@ import { useSQLiteContext } from "expo-sqlite";
 import { SurfaceCard } from "../components/SurfaceCard";
 import { colors, radii, spacing } from "../design/tokens";
 import {
-  addBookJournalEntry, createBook, deleteBook, getReadingInsights, listBooks, listBookJournalEntries, listReadingSessions, recordReadingSession, updateBook,
-  type Book, type BookJournalEntry, type BookJournalType, type BookStatus, type ReadingInsights, type ReadingSession
+  addBookJournalEntry, createBook, deleteBook, getReadingGoalProgress, getReadingInsights, listBooks, listBookJournalEntries, listReadingSessions, recordReadingSession, setReadingWeeklyTarget, updateBook,
+  type Book, type BookJournalEntry, type BookJournalType, type BookStatus, type ReadingGoalProgress, type ReadingInsights, type ReadingSession
 } from "../database/repository";
 
 export function ReadingScreen() {
   const db = useSQLiteContext();
   const [books, setBooks] = useState<Book[]>([]);
   const [insights, setInsights] = useState<ReadingInsights | null>(null);
+  const [goal, setGoal] = useState<ReadingGoalProgress | null>(null);
+  const [goalInput, setGoalInput] = useState("100");
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
   const [journal, setJournal] = useState<BookJournalEntry[]>([]);
   const [sessions, setSessions] = useState<ReadingSession[]>([]);
@@ -42,9 +44,11 @@ export function ReadingScreen() {
   const refresh = useCallback(async (preferredBookId?: string) => {
     try {
       setError(null);
-      const [rows, readingInsights] = await Promise.all([listBooks(db), getReadingInsights(db)]);
+      const [rows, readingInsights, goalProgress] = await Promise.all([listBooks(db), getReadingInsights(db), getReadingGoalProgress(db)]);
       setBooks(rows);
       setInsights(readingInsights);
+      setGoal(goalProgress);
+      setGoalInput(String(goalProgress.weeklyTargetPages));
       const selected = rows.find(book => book.id === (preferredBookId ?? selectedBookId)) ?? rows[0] ?? null;
       if (selected) {
         setSelectedBookId(selected.id);
@@ -74,6 +78,16 @@ export function ReadingScreen() {
     return searchText.includes(search.trim().toLocaleLowerCase()) &&
       (statusFilter === "all" || book.status === statusFilter);
   });
+
+  const saveWeeklyGoal = async () => {
+    const target = Number(goalInput);
+    try {
+      await setReadingWeeklyTarget(db, target);
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save reading goal.");
+    }
+  };
 
   const beginEditBook = () => {
     if (!selectedBook) return;
@@ -196,6 +210,22 @@ export function ReadingScreen() {
               <Text style={styles.insightLabel}>Reading time this month</Text>
             </SurfaceCard>
           </View>
+          {goal ? (
+            <SurfaceCard style={styles.goalCard} accent={colors.emerald}>
+              <View style={styles.yearHeader}>
+                <Text style={styles.yearTitle}>Weekly reading goal</Text>
+                <Text style={styles.yearMeta}>{goal.pagesThisWeek.toLocaleString()} of {goal.weeklyTargetPages.toLocaleString()} pages</Text>
+              </View>
+              <View style={styles.goalTrack}>
+                <View style={[styles.goalFill, { width: Math.min(100, goal.pagesThisWeek / goal.weeklyTargetPages * 100) + "%" }]} />
+              </View>
+              <View style={styles.goalEditRow}>
+                <TextInput value={goalInput} onChangeText={setGoalInput} keyboardType="number-pad" accessibilityLabel="Weekly page target" style={[styles.input, styles.goalInput]} />
+                <Text style={styles.goalUnit}>pages / week</Text>
+                <Pressable onPress={() => void saveWeeklyGoal()} style={styles.goalSave}><Text style={styles.goalSaveText}>Save</Text></Pressable>
+              </View>
+            </SurfaceCard>
+          ) : null}
           <SurfaceCard style={styles.yearCard}>
             <View style={styles.yearHeader}>
               <Text style={styles.yearTitle}>This year</Text>
@@ -332,7 +362,7 @@ export function ReadingScreen() {
           <Text style={styles.sectionTitle}>Book journal</Text>
           <SurfaceCard style={styles.formCard}>
             <View style={styles.typeRow}>
-              {(["note", "quote", "lesson", "observation"] as const).map(type => (
+              {(["note", "quote", "character", "lesson", "observation", "summary"] as const).map(type => (
                 <Pressable key={type} onPress={() => setJournalType(type)} style={[styles.typeChip, journalType === type && styles.typeChipSelected]}>
                   <Text style={[styles.typeText, journalType === type && styles.typeTextSelected]}>{type}</Text>
                 </Pressable>
@@ -381,6 +411,14 @@ const styles = StyleSheet.create({
   insightCard: { width: "48%", flexGrow: 1, padding: 13, gap: 3 },
   insightValue: { color: colors.ink, fontSize: 23, fontWeight: "800" },
   insightLabel: { color: colors.textMuted, fontSize: 10, fontWeight: "600" },
+  goalCard: { padding: 15, marginTop: 10, gap: 10, marginBottom: 4 },
+  goalTrack: { height: 9, borderRadius: 9, backgroundColor: colors.surfaceMuted, overflow: "hidden" },
+  goalFill: { height: 9, borderRadius: 9, backgroundColor: colors.emerald },
+  goalEditRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  goalInput: { width: 76, paddingVertical: 8 },
+  goalUnit: { color: colors.textMuted, fontSize: 10, flex: 1 },
+  goalSave: { backgroundColor: colors.emeraldSoft, borderRadius: radii.pill, paddingHorizontal: 13, paddingVertical: 9 },
+  goalSaveText: { color: colors.emerald, fontSize: 11, fontWeight: "800" },
   yearCard: { padding: 15, marginTop: 10, gap: 12, marginBottom: 6 },
   yearHeader: { gap: 4 },
   yearTitle: { color: colors.ink, fontSize: 14, fontWeight: "800" },
