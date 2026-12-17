@@ -10,6 +10,7 @@ const kinds: { value: WisdomKind; label: string }[] = [
   { value: "lesson", label: "Personal lesson" }
 ];
 type Draft = { kind: WisdomKind; content: string; sourceTitle: string; sourceAuthor: string; language: string; translation: string; explanation: string; bookId: string | null };
+type DraftTextKey = "content" | "sourceTitle" | "sourceAuthor" | "language" | "translation" | "explanation";
 const emptyDraft: Draft = { kind: "quote", content: "", sourceTitle: "", sourceAuthor: "", language: "en", translation: "", explanation: "", bookId: null };
 
 export function WisdomScreen() {
@@ -73,7 +74,7 @@ export function WisdomScreen() {
     { text: "Delete", style: "destructive", onPress: () => { void deleteWisdomItem(db, item.id).then(refresh).catch(cause => setError(cause instanceof Error ? cause.message : "Unable to delete item.")); } }
   ]);
 
-  const field = (label: string, key: keyof Draft, placeholder: string, multiline = false) => (
+  const field = (label: string, key: DraftTextKey, placeholder: string, multiline = false) => (
     <View style={styles.field} key={key}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <TextInput value={String(draft[key] ?? "")} onChangeText={value => setDraft(current => ({ ...current, [key]: value }))} placeholder={placeholder} placeholderTextColor={colors.textMuted} style={[styles.input, multiline && styles.multiline]} multiline={multiline} textAlignVertical={multiline ? "top" : "center"} />
