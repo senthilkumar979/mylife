@@ -119,6 +119,14 @@ Notification delivery and background execution must remain best-effort; do not p
 - [ ] Validate v8→v9 migration, CRUD, search, favourites, book deletion behaviour and persistence after restart on a physical iPhone.
 - [ ] Review long Tamil text rendering, accessibility, keyboard behaviour and six/seven-tab navigation on a physical iPhone.
 
+## Milestone 9 — Year in Review
+
+- [x] Add derived yearly aggregates for routine completions, reading, tasks, wisdom, quick captures and expense transactions.
+- [x] Keep EUR and INR income/expense totals separate; do not calculate a cross-currency net worth or combined total.
+- [x] Add year selection and a read-only Year in Review screen reachable from Today.
+- [ ] Validate year boundaries, timezone handling, empty years, completed-task timestamps, book completion dates and EUR/INR totals on a physical iPhone.
+- [ ] Confirm every statistic is labelled as recorded MyLife activity, not a complete account of the user's year.
+
 ## Design and AI contribution foundation
 
 - [x] Add shared design tokens and reusable surface/navigation components.

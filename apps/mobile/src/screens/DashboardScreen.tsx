@@ -160,6 +160,15 @@ export function DashboardScreen({ onNavigate }: Props) {
           </Pressable>
         </View>
 
+        <Pressable accessibilityRole="button" onPress={() => onNavigate("yearReview")} style={styles.reviewEntry}>
+          <View style={styles.reviewCopy}>
+            <Text style={styles.reviewEyebrow}>LOOK BACK</Text>
+            <Text style={styles.reviewTitle}>Your year in review</Text>
+            <Text style={styles.reviewDescription}>See the progress you recorded across MyLife.</Text>
+          </View>
+          <Text style={styles.reviewArrow}>→</Text>
+        </Pressable>
+
         <View style={styles.sectionHeading}>
           <Text style={styles.sectionTitle}>On your mind</Text>
           <Pressable onPress={() => onNavigate("capture")}><Text style={styles.seeAll}>See all</Text></Pressable>
@@ -236,6 +245,12 @@ const styles = StyleSheet.create({
   emptyAction: { backgroundColor: colors.violetSoft, paddingHorizontal: 13, paddingVertical: 10, borderRadius: radii.control, marginTop: 12 },
   emptyActionText: { color: colors.violet, fontSize: 11, fontWeight: "800" },
   footerNote: { color: colors.textMuted, fontSize: 9, textAlign: "center", marginTop: 23 },
+  reviewEntry: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16, marginTop: 4 },
+  reviewCopy: { flex: 1, gap: 4 },
+  reviewEyebrow: { color: colors.violet, fontSize: 9, fontWeight: "900", letterSpacing: 1.2 },
+  reviewTitle: { color: colors.ink, fontSize: 15, fontWeight: "800" },
+  reviewDescription: { color: colors.textMuted, fontSize: 11 },
+  reviewArrow: { color: colors.violet, fontSize: 23, paddingHorizontal: 8 },
   error: { color: colors.danger, fontSize: 11, marginBottom: 10 },
   loader: { marginBottom: 15 }
 });

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radii } from "../design/tokens";
 
-export type AppTab = "home" | "routines" | "capture" | "reading" | "expenses" | "tasks" | "wisdom";
+export type AppTab = "home" | "routines" | "capture" | "reading" | "expenses" | "tasks" | "wisdom" | "yearReview";
 
 type Props = {
   selected: AppTab;
