@@ -48,14 +48,32 @@
             {
               "name": "RoutineWidget",
               "displayName": "MyLife Routines",
-              "description": "Today's routine progress and active routines.",
+              "description": "Today's routine progress. Choose which routine this widget highlights.",
               "ios": {
                 "supportedFamilies": [
                   "systemSmall",
                   "systemMedium",
                   "systemLarge"
                 ],
-                "initialLayout": "src/widgets/RoutineWidget.tsx"
+                "initialLayout": "src/widgets/RoutineWidget.tsx",
+                "configuration": {
+                  "title": "Routine",
+                  "description": "Choose one routine to highlight, or show all routines.",
+                  "parameters": {
+                    "routineId": {
+                      "title": "Show",
+                      "type": "enum",
+                      "default": "all",
+                      "dynamic": true,
+                      "values": [
+                        {
+                          "name": "All routines",
+                          "value": "all"
+                        }
+                      ]
+                    }
+                  }
+                }
               }
             },
             {
