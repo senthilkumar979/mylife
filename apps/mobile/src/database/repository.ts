@@ -732,3 +732,49 @@ export async function getReadingInsights(
     })
   };
 }
+
+
+export type ReadingGoalProgress = {
+  weeklyTargetPages: number;
+  pagesThisWeek: number;
+  weekStartsOn: string;
+  weekEndsOn: string;
+};
+
+export async function getReadingGoalProgress(
+  db: SQLiteDatabase,
+  today: string = currentLocalDate()
+): Promise<ReadingGoalProgress> {
+  validateLocalDate(today, "Reading goal date");
+  const [year, month, day] = today.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const weekday = date.getUTCDay();
+  date.setUTCDate(date.getUTCDate() - ((weekday + 6) % 7));
+  const weekStartsOn = date.toISOString().slice(0, 10);
+  const total = await db.getFirstAsync<{ pages: number }>(
+    "SELECT COALESCE(SUM(pages_read), 0) AS pages FROM reading_sessions WHERE session_date >= ? AND session_date <= ?",
+    weekStartsOn, today
+  );
+  const targetRow = await db.getFirstAsync<{ value: string }>(
+    "SELECT value FROM app_meta WHERE key = 'reading_weekly_target_pages'"
+  );
+  const parsed = Number(targetRow?.value ?? 100);
+  return {
+    weeklyTargetPages: Number.isInteger(parsed) && parsed >= 1 && parsed <= 10000 ? parsed : 100,
+    pagesThisWeek: total?.pages ?? 0,
+    weekStartsOn,
+    weekEndsOn: today
+  };
+}
+
+export async function setReadingWeeklyTarget(
+  db: SQLiteDatabase, targetPages: number
+): Promise<void> {
+  if (!Number.isInteger(targetPages) || targetPages < 1 || targetPages > 10000) {
+    throw new Error("Weekly reading target must be between 1 and 10,000 pages.");
+  }
+  await db.runAsync(
+    "INSERT INTO app_meta (key, value) VALUES ('reading_weekly_target_pages', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    String(targetPages)
+  );
+}
