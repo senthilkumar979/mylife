@@ -1224,3 +1224,55 @@ export async function getExpensePeriodSummary(
     startDate, endDate
   );
 }
+
+export type QuickTaskPriority = "low" | "normal" | "high";
+export type QuickTask = {
+  id: string; title: string; due_date: string | null; priority: QuickTaskPriority;
+  is_completed: number; completed_at: string | null; created_at: string; updated_at: string;
+};
+
+export async function createQuickTask(db: SQLiteDatabase, input: { title: string; dueDate?: string | null; priority?: QuickTaskPriority }): Promise<QuickTask> {
+  const title = input.title.trim();
+  if (!title) throw new Error("Task title cannot be empty.");
+  if (title.length > 160) throw new Error("Task title must be 160 characters or fewer.");
+  const dueDate = input.dueDate?.trim() || null;
+  if (dueDate) validateLocalDate(dueDate, "Task due date");
+  const priority = input.priority ?? "normal";
+  if (!["low", "normal", "high"].includes(priority)) throw new Error("Choose a valid task priority.");
+  const now = new Date().toISOString();
+  const task: QuickTask = { id: await createId(db), title, due_date: dueDate, priority, is_completed: 0, completed_at: null, created_at: now, updated_at: now };
+  await db.runAsync(
+    `INSERT INTO quick_tasks (id, title, due_date, priority, is_completed, completed_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 0, NULL, ?, ?)`,
+    task.id, task.title, task.due_date, task.priority, now, now
+  );
+  return task;
+}
+
+export async function listQuickTasks(db: SQLiteDatabase, view: "today" | "upcoming" | "all" = "today"): Promise<QuickTask[]> {
+  const today = currentLocalDate();
+  const filter = view === "today"
+    ? "WHERE is_completed = 0 AND (due_date IS NULL OR due_date <= ?)"
+    : view === "upcoming" ? "WHERE is_completed = 0 AND due_date > ?" : "";
+  return db.getAllAsync<QuickTask>(
+    `SELECT * FROM quick_tasks ${filter}
+     ORDER BY is_completed ASC, CASE WHEN due_date IS NULL THEN 1 ELSE 0 END,
+       due_date ASC, CASE priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
+       created_at DESC`,
+    ...(view === "all" ? [] : [today])
+  );
+}
+
+export async function setQuickTaskCompleted(db: SQLiteDatabase, id: string, completed: boolean): Promise<void> {
+  const now = new Date().toISOString();
+  const result = await db.runAsync(
+    "UPDATE quick_tasks SET is_completed = ?, completed_at = ?, updated_at = ? WHERE id = ?",
+    completed ? 1 : 0, completed ? now : null, now, id
+  );
+  if (result.changes === 0) throw new Error("Task not found.");
+}
+
+export async function deleteQuickTask(db: SQLiteDatabase, id: string): Promise<void> {
+  const result = await db.runAsync("DELETE FROM quick_tasks WHERE id = ?", id);
+  if (result.changes === 0) throw new Error("Task not found.");
+}
