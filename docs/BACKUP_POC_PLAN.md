@@ -319,3 +319,43 @@ Reference:
 **Decision:** No native Secretstream binding is currently approved. Do not weaken the approved Argon2id requirement to fit a package. Prefer a maintained native Expo module wrapping upstream libsodium if no existing binding exposes the exact Secretstream and Argon2id APIs with acceptable maintenance and build compatibility.
 
 **Status:** Source/documentation review only. No package was installed, no code was built, and no crypto fixture or physical-device test was run.
+
+
+## 15. Correction — native Secretstream API evidence in @ammarahmed/react-native-sodium
+
+A later inspection of the currently published npm README provides stronger evidence than the initial candidate review: `@ammarahmed/react-native-sodium@2.0.0-alpha.3` explicitly documents native file encryption/decryption using libsodium Secretstream in 512 KiB chunks. It must therefore be recorded as a **Secretstream API candidate**, not as a package with no Secretstream support.
+
+The blocker remains key derivation. The same README explicitly documents:
+- `deriveKey()`: Argon2i13, 8 MiB, 3 passes;
+- `hashPassword()`: Argon2id13 for a server-side login hash, with a different purpose and parameters.
+
+Neither documented API satisfies MyLife's requirement for a configurable Argon2id-derived 256-bit backup key. Do not use the login-hash API as a key derivation function. Do not infer the raw `crypto_pwhash` API is exposed unless the exact published TypeScript declarations and native implementation prove it.
+
+The package also remains alpha, requires a manual Android Gradle subproject include, and documents an iOS simulator arm64 exclusion due to the bundled binary. Its built-in file API writes to its own cache location and uses its own metadata; MyLife would need to validate whether lower-level stream primitives can be used with MyLife's own file framing and staging pipeline.
+
+### Revised candidate disposition
+
+| Candidate | Secretstream API | Argon2id backup KDF | Assessment |
+|---|---|---|---|
+| `@ammarahmed/react-native-sodium@2.0.0-alpha.3` | Explicit native file Secretstream API documented | No documented compliant API | Highest-priority native source-inspection candidate; not approved |
+| `sodium-friends/react-native-libsodium` | Constants and methods documented | `crypto_pwhash` constants appear in README, exact callable API/runtime unverified | Deprioritise due to stale repository activity |
+| `serenity-kit/react-native-libsodium` | Not shown in inspected API | Native `crypto_pwhash` not established | Do not assume required API |
+| `react-native-quick-crypto` 1.x | Not shown in inspected coverage | Argon2id documented | Not a Secretstream binding |
+| `libsodium-wrappers-sumo` | Browser Secretstream API documented | Browser Argon2id needs exact fixture validation | Browser POC candidate |
+
+### Next source-level gate for @ammarahmed/react-native-sodium
+
+Before any installation:
+1. Inspect the exact 2.0.0-alpha.3 tarball, `types.ts`, iOS and Android native implementations.
+2. Determine whether raw `crypto_pwhash` with Argon2id13, caller-supplied salt, caller-selected ops/memory limits and 32-byte output is exposed. If not, do not use `deriveKey()` or `hashPassword()` as a workaround.
+3. Determine whether its low-level Secretstream API can encrypt/decrypt arbitrary MyLife-managed file streams rather than only package-managed cache files.
+4. Check whether the package's native binary is built from a documented and auditable libsodium version, and whether source/binary provenance and build reproducibility are adequate.
+5. Check whether Expo SDK 58 / RN 0.88 / New Architecture integration can be made reliable without maintaining fragile project-specific Podfile/Gradle edits.
+6. Only if the source gate passes, build a throwaway dev-client POC and run cross-implementation fixtures against `libsodium-wrappers-sumo`.
+
+**Updated conclusion:** This package is now the most concrete native Secretstream lead, but its documented Argon2i13 key derivation is incompatible with the approved MyLife security design. No dependency is approved. A small maintained Expo module wrapping upstream libsodium remains the fallback if the candidate cannot expose compliant Argon2id safely.
+
+Reference:
+- https://www.npmjs.com/package/@ammarahmed/react-native-sodium
+
+**Status:** Published README/API evidence only. No package install, build, source-level audit, benchmark or device test has been performed.
