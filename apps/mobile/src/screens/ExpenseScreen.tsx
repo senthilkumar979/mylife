@@ -13,6 +13,24 @@ function localDateKey() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
+
+function shiftMonth(month: string, offset: number) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const date = new Date(year, monthNumber - 1 + offset, 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function monthBounds(month: string) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const lastDay = new Date(year, monthNumber, 0).getDate();
+  return { start: `${month}-01`, end: `${month}-${String(lastDay).padStart(2, "0")}` };
+}
+
+function monthLabel(month: string) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(new Date(year, monthNumber - 1, 1));
+}
+
 function parseMinorUnits(value: string): number | null {
   const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(value.trim());
   if (!match) return null;
@@ -27,6 +45,7 @@ function formatMoney(minor: number, currency: ExpenseCurrency) {
 export function ExpenseScreen() {
   const db = useSQLiteContext();
   const [type, setType] = useState<ExpenseType>("expense");
+  const [selectedMonth, setSelectedMonth] = useState(localDateKey().slice(0, 7));
   const [currency, setCurrency] = useState<ExpenseCurrency>("EUR");
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
@@ -36,6 +55,7 @@ export function ExpenseScreen() {
   const [transactions, setTransactions] = useState<ExpenseTransaction[]>([]);
   const [monthlySummary, setMonthlySummary] = useState<ExpensePeriodSummary[]>([]);
   const [categorySummary, setCategorySummary] = useState<ExpenseCategorySummary[]>([]);
+  const [previousSummary, setPreviousSummary] = useState<ExpensePeriodSummary[]>([]);
   const [filter, setFilter] = useState<"all" | ExpenseType>("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newCategoryName, setNewCategoryName] = useState("");
@@ -49,26 +69,28 @@ export function ExpenseScreen() {
   const refresh = useCallback(async () => {
     try {
       setError(null);
-      const today = localDateKey();
-      const monthStart = `${today.slice(0, 7)}-01`;
-      const [categoryRows, transactionRows, summaryRows, categoryRowsSummary, budgetRows] = await Promise.all([
+      const bounds = monthBounds(selectedMonth);
+      const previousBounds = monthBounds(shiftMonth(selectedMonth, -1));
+      const [categoryRows, transactionRows, summaryRows, categoryRowsSummary, budgetRows, previousRows] = await Promise.all([
         listExpenseCategories(db),
-        listExpenseTransactions(db, { type: filter === "all" ? undefined : filter }),
-        getExpensePeriodSummary(db, monthStart, today),
-        getExpenseCategorySummary(db, monthStart, today),
-        listExpenseBudgets(db, today.slice(0, 7))
+        listExpenseTransactions(db, { type: filter === "all" ? undefined : filter, startDate: bounds.start, endDate: bounds.end }),
+        getExpensePeriodSummary(db, bounds.start, bounds.end),
+        getExpenseCategorySummary(db, bounds.start, bounds.end),
+        listExpenseBudgets(db, selectedMonth),
+        getExpensePeriodSummary(db, previousBounds.start, previousBounds.end)
       ]);
       setCategories(categoryRows);
       setTransactions(transactionRows);
       setMonthlySummary(summaryRows);
       setCategorySummary(categoryRowsSummary);
+      setPreviousSummary(previousRows);
       setBudgets(budgetRows);
       setBudgetCategoryId(current => current && categoryRows.some(item => item.id === current && item.type === "expense" && !item.is_archived) ? current : categoryRows.find(item => item.type === "expense" && !item.is_archived)?.id ?? null);
       setCategoryId(current => categoryRows.some(item => item.id === current && item.type === type && !item.is_archived) ? current : categoryRows.find(item => item.type === type && !item.is_archived)?.id ?? null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load expenses.");
     } finally { setLoading(false); }
-  }, [db, type, filter]);
+  }, [db, type, filter, selectedMonth]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -132,7 +154,7 @@ export function ExpenseScreen() {
     if (!budgetCategoryId) { setError("Choose an expense category for this budget."); return; }
     if (amountMinor == null) { setError("Enter a budget greater than zero with up to 2 decimal places."); return; }
     try {
-      await upsertExpenseBudget(db, { categoryId: budgetCategoryId, currency, month: localDateKey().slice(0, 7), amountMinor });
+      await upsertExpenseBudget(db, { categoryId: budgetCategoryId, currency, month: selectedMonth, amountMinor });
       setBudgetAmount("");
       await refresh();
     } catch (cause) {
@@ -209,7 +231,14 @@ export function ExpenseScreen() {
           {editingId ? <Pressable onPress={resetForm} style={styles.cancelEdit}><Text style={styles.cancelEditText}>Cancel editing</Text></Pressable> : null}
         </SurfaceCard>
 
-        <Text style={styles.summaryHeading}>This month · {localDateKey().slice(0, 7)}</Text>
+        <View style={styles.monthNavigator}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => setSelectedMonth(month => shiftMonth(month, -1))} style={styles.monthArrow}><Text style={styles.monthArrowText}>‹</Text></Pressable>
+          <View style={styles.monthTitleWrap}>
+            <Text style={styles.summaryHeading}>{monthLabel(selectedMonth)}</Text>
+            {selectedMonth === localDateKey().slice(0, 7) ? <Text style={styles.currentMonthLabel}>CURRENT MONTH</Text> : null}
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Next month" disabled={selectedMonth >= localDateKey().slice(0, 7)} onPress={() => setSelectedMonth(month => shiftMonth(month, 1))} style={[styles.monthArrow, selectedMonth >= localDateKey().slice(0, 7) && styles.disabled]}><Text style={styles.monthArrowText}>›</Text></Pressable>
+        </View>
         <View style={styles.summaryGrid}>
           {(["EUR", "INR"] as const).map(code => {
             const spent = monthlySummary.find(row => row.currency === code && row.type === "expense");
@@ -224,9 +253,27 @@ export function ExpenseScreen() {
             );
           })}
         </View>
+        <View style={styles.comparisonCard}>
+          <Text style={styles.breakdownTitle}>Compared with previous month</Text>
+          {(["EUR", "INR"] as const).map(code => {
+            const current = monthlySummary.find(row => row.currency === code && row.type === "expense")?.totalMinor ?? 0;
+            const previous = previousSummary.find(row => row.currency === code && row.type === "expense")?.totalMinor ?? 0;
+            const difference = current - previous;
+            const percent = previous > 0 ? Math.round((difference / previous) * 100) : null;
+            return (
+              <View key={code} style={styles.comparisonRow}>
+                <Text style={styles.summaryCurrency}>{code}</Text>
+                <View style={styles.transactionCopy}>
+                  <Text style={styles.transactionTitle}>{difference > 0 ? "+" : difference < 0 ? "−" : ""}{formatMoney(Math.abs(difference), code)}</Text>
+                  <Text style={styles.transactionMeta}>{previous === 0 ? (current === 0 ? "No spending in either month" : "No spending in previous month") : `${Math.abs(percent ?? 0)}% ${difference > 0 ? "higher" : difference < 0 ? "lower" : "unchanged"} than previous month`}</Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
         <View style={styles.budgetCard}>
           <Text style={styles.breakdownTitle}>Monthly category budgets</Text>
-          <Text style={styles.budgetHint}>Set a spending limit for this month · {currency}</Text>
+          <Text style={styles.budgetHint}>Set a spending limit for {monthLabel(selectedMonth)} · {currency}</Text>
           <View style={styles.categoryRow}>
             {categories.filter(item => item.type === "expense" && !item.is_archived).map(item => (
               <Pressable key={item.id} onPress={() => setBudgetCategoryId(item.id)} style={[styles.categoryChip, budgetCategoryId === item.id && styles.categoryChipSelected]}>
@@ -347,6 +394,13 @@ const styles = StyleSheet.create({
   cancelEditText: { color: colors.textMuted, fontSize: 11, fontWeight: "700" },
   disabled: { opacity: 0.5 },
   summaryHeading: { color: colors.ink, fontSize: 15, fontWeight: "800", marginTop: 20, marginBottom: 9 },
+  monthNavigator: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 20, marginBottom: 8 },
+  monthTitleWrap: { alignItems: "center", flex: 1 },
+  monthArrow: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.white, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },
+  monthArrowText: { color: colors.ink, fontSize: 26, lineHeight: 30 },
+  currentMonthLabel: { color: colors.violet, fontSize: 8, fontWeight: "800", letterSpacing: 1.2, marginTop: 2 },
+  comparisonCard: { backgroundColor: colors.white, borderRadius: 14, padding: 13, marginTop: 12, gap: 12 },
+  comparisonRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   summaryGrid: { flexDirection: "row", gap: 9 },
   summaryCard: { flex: 1, backgroundColor: colors.white, borderRadius: 13, padding: 12, borderWidth: 1, borderColor: colors.border },
   summaryCurrency: { color: colors.violet, fontSize: 9, fontWeight: "800", letterSpacing: 1 },

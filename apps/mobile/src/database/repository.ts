@@ -1002,7 +1002,7 @@ export async function createExpenseTransaction(
 }
 
 export async function listExpenseTransactions(
-  db: SQLiteDatabase, options: { type?: ExpenseType; currency?: ExpenseCurrency; limit?: number } = {}
+  db: SQLiteDatabase, options: { type?: ExpenseType; currency?: ExpenseCurrency; startDate?: string; endDate?: string; limit?: number } = {}
 ): Promise<ExpenseTransaction[]> {
   const limit = options.limit ?? 100;
   if (!Number.isInteger(limit) || limit < 1 || limit > 1000) {
@@ -1012,6 +1012,11 @@ export async function listExpenseTransactions(
   const args: (string | number)[] = [];
   if (options.type) { clauses.push("type = ?"); args.push(options.type); }
   if (options.currency) { clauses.push("currency = ?"); args.push(options.currency); }
+  if (options.startDate) { validateLocalDate(options.startDate, "Start date"); clauses.push("occurred_on >= ?"); args.push(options.startDate); }
+  if (options.endDate) { validateLocalDate(options.endDate, "End date"); clauses.push("occurred_on <= ?"); args.push(options.endDate); }
+  if (options.startDate && options.endDate && options.endDate < options.startDate) {
+    throw new Error("End date cannot be before start date.");
+  }
   args.push(limit);
   return db.getAllAsync<ExpenseTransaction>(
     `SELECT * FROM expense_transactions
