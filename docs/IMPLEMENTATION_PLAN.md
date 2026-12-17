@@ -94,6 +94,9 @@ Notification delivery and background execution must remain best-effort; do not p
 - [x] Add category-specific monthly budgets with separate EUR/INR limits and transaction-derived utilisation.
 - [x] Add custom income/expense category creation and archive actions; archived categories remain attached to historical transactions.
 - [ ] Validate v6→v7 migration, budget upsert/uniqueness, category archive behaviour, overspend calculations and month boundaries on a physical iPhone.
+- [x] Add previous/next month navigation for transaction history, summaries, category breakdowns and budgets.
+- [x] Add same-currency spending comparison with the immediately previous calendar month.
+- [ ] Validate month navigation, leap-year/month-end boundaries, transaction date filtering, and EUR/INR comparisons on a physical iPhone.
 
 ## Design and AI contribution foundation
 
