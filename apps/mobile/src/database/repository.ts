@@ -530,7 +530,10 @@ export async function recordReadingSession(
   if (!Number.isInteger(input.endPage) || input.endPage < 0) {
     throw new Error("Current page must be a non-negative whole number.");
   }
-  if (input.endPage < book.current_page) {\n    throw new Error("Reading progress cannot move backwards. Page corrections are not supported yet.");\n  }\n  if (book.total_pages != null && input.endPage > book.total_pages) {
+  if (input.endPage < book.current_page) {
+    throw new Error("Reading progress cannot move backwards. Page corrections are not supported yet.");
+  }
+  if (book.total_pages != null && input.endPage > book.total_pages) {
     throw new Error("Current page cannot exceed the book's total pages.");
   }
   if (input.durationMinutes != null &&
