@@ -57,7 +57,7 @@ function buildExpenseCsv(rows: Awaited<ReturnType<typeof listExpenseTransactions
     row.description,
     row.id
   ]);
-  return "\\uFEFF" + [header, ...records].map(record => record.map(csvCell).join(",")).join("\\r\\n");
+  return "\uFEFF" + [header, ...records].map(record => record.map(csvCell).join(",")).join("\r\n");
 }
 
 function formatMoney(minor: number, currency: ExpenseCurrency) {
