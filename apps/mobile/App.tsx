@@ -13,6 +13,7 @@ import { QuickTasksScreen } from "./src/screens/QuickTasksScreen";
 import { WisdomScreen } from "./src/screens/WisdomScreen";
 import { YearInReviewScreen } from "./src/screens/YearInReviewScreen";
 import { MilestonesScreen } from "./src/screens/MilestonesScreen";
+import { MoreScreen } from "./src/screens/MoreScreen";
 import { colors } from "./src/design/tokens";
 
 Notifications.setNotificationHandler({
@@ -30,6 +31,7 @@ function MainApp() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="dark-content" />
       {tab === "home" ? <DashboardScreen onNavigate={setTab} /> : null}
+      {tab === "more" ? <MoreScreen onNavigate={setTab} /> : null}
       {tab === "routines" ? <RoutineScreen /> : null}
       {tab === "capture" ? <HomeScreen /> : null}
       {tab === "reading" ? <ReadingScreen /> : null}
@@ -38,7 +40,7 @@ function MainApp() {
       {tab === "wisdom" ? <WisdomScreen /> : null}
       {tab === "yearReview" ? <YearInReviewScreen onBack={() => setTab("home")} /> : null}
       {tab === "milestones" ? <MilestonesScreen onBack={() => setTab("home")} /> : null}
-      {tab !== "home" ? <BottomTabBar selected={tab} onSelect={setTab} /> : null}
+      {tab !== "home" ? <BottomTabBar selected={tab === "routines" || tab === "capture" ? tab : "more"} onSelect={setTab} /> : null}
     </SafeAreaView>
   );
 }
