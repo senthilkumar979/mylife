@@ -1276,3 +1276,110 @@ export async function deleteQuickTask(db: SQLiteDatabase, id: string): Promise<v
   const result = await db.runAsync("DELETE FROM quick_tasks WHERE id = ?", id);
   if (result.changes === 0) throw new Error("Task not found.");
 }
+
+
+export type WisdomKind = "quote" | "lesson" | "thirukkural";
+export type WisdomItem = {
+  id: string;
+  kind: WisdomKind;
+  content: string;
+  source_title: string | null;
+  source_author: string | null;
+  language: string;
+  translation: string | null;
+  explanation: string | null;
+  book_id: string | null;
+  book_title?: string | null;
+  is_favorite: number;
+  created_at: string;
+  updated_at: string;
+};
+export type WisdomItemInput = {
+  kind: WisdomKind;
+  content: string;
+  sourceTitle?: string | null;
+  sourceAuthor?: string | null;
+  language?: string;
+  translation?: string | null;
+  explanation?: string | null;
+  bookId?: string | null;
+};
+
+function validateWisdomInput(input: WisdomItemInput): void {
+  if (!input.content.trim()) throw new Error("Wisdom content cannot be empty.");
+  if (input.content.trim().length > 10000) throw new Error("Wisdom content must be 10,000 characters or fewer.");
+  if (!["quote", "lesson", "thirukkural"].includes(input.kind)) throw new Error("Choose a valid wisdom type.");
+  if (input.language && input.language.trim().length > 40) throw new Error("Language must be 40 characters or fewer.");
+}
+
+export async function createWisdomItem(db: SQLiteDatabase, input: WisdomItemInput): Promise<WisdomItem> {
+  validateWisdomInput(input);
+  const now = new Date().toISOString();
+  const item: WisdomItem = {
+    id: await createId(db), kind: input.kind, content: input.content.trim(),
+    source_title: input.sourceTitle?.trim() || null,
+    source_author: input.sourceAuthor?.trim() || null,
+    language: input.language?.trim() || "en",
+    translation: input.translation?.trim() || null,
+    explanation: input.explanation?.trim() || null,
+    book_id: input.bookId || null, is_favorite: 0, created_at: now, updated_at: now
+  };
+  await db.runAsync(
+    `INSERT INTO wisdom_items
+      (id, kind, content, source_title, source_author, language, translation, explanation, book_id, is_favorite, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+    item.id, item.kind, item.content, item.source_title, item.source_author,
+    item.language, item.translation, item.explanation, item.book_id, now, now
+  );
+  return item;
+}
+
+export async function updateWisdomItem(db: SQLiteDatabase, id: string, input: WisdomItemInput): Promise<void> {
+  validateWisdomInput(input);
+  const result = await db.runAsync(
+    `UPDATE wisdom_items SET kind = ?, content = ?, source_title = ?, source_author = ?,
+      language = ?, translation = ?, explanation = ?, book_id = ?, updated_at = ?
+     WHERE id = ?`,
+    input.kind, input.content.trim(), input.sourceTitle?.trim() || null,
+    input.sourceAuthor?.trim() || null, input.language?.trim() || "en",
+    input.translation?.trim() || null, input.explanation?.trim() || null,
+    input.bookId || null, new Date().toISOString(), id
+  );
+  if (result.changes === 0) throw new Error("Wisdom item not found.");
+}
+
+export async function listWisdomItems(
+  db: SQLiteDatabase,
+  options: { search?: string; favoritesOnly?: boolean; kind?: WisdomKind } = {}
+): Promise<WisdomItem[]> {
+  const clauses: string[] = [];
+  const args: (string | number)[] = [];
+  if (options.favoritesOnly) clauses.push("w.is_favorite = 1");
+  if (options.kind) { clauses.push("w.kind = ?"); args.push(options.kind); }
+  const search = options.search?.trim();
+  if (search) {
+    clauses.push("(w.content LIKE ? OR w.source_title LIKE ? OR w.source_author LIKE ? OR w.translation LIKE ? OR w.explanation LIKE ?)");
+    const pattern = `%${search}%`;
+    args.push(pattern, pattern, pattern, pattern, pattern);
+  }
+  return db.getAllAsync<WisdomItem>(
+    `SELECT w.*, b.title AS book_title
+     FROM wisdom_items w LEFT JOIN books b ON b.id = w.book_id
+     ${clauses.length ? "WHERE " + clauses.join(" AND ") : ""}
+     ORDER BY w.is_favorite DESC, w.updated_at DESC LIMIT 300`,
+    ...args
+  );
+}
+
+export async function setWisdomFavorite(db: SQLiteDatabase, id: string, favorite: boolean): Promise<void> {
+  const result = await db.runAsync(
+    "UPDATE wisdom_items SET is_favorite = ?, updated_at = ? WHERE id = ?",
+    favorite ? 1 : 0, new Date().toISOString(), id
+  );
+  if (result.changes === 0) throw new Error("Wisdom item not found.");
+}
+
+export async function deleteWisdomItem(db: SQLiteDatabase, id: string): Promise<void> {
+  const result = await db.runAsync("DELETE FROM wisdom_items WHERE id = ?", id);
+  if (result.changes === 0) throw new Error("Wisdom item not found.");
+}
