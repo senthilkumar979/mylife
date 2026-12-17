@@ -1,0 +1,93 @@
+import { HStack, Text, VStack } from "@expo/ui/swift-ui";
+import { containerBackground, font, foregroundStyle, padding } from "@expo/ui/swift-ui/modifiers";
+import { createWidget, type WidgetEnvironment } from "expo-widgets";
+import { PlatformColor } from "react-native";
+
+type TodayWidgetProps = {
+  routinesCompleted: number;
+  routinesTotal: number;
+  captureInboxCount: number;
+  nextReminder: string;
+};
+
+function TodayWidgetView(props: TodayWidgetProps, environment: WidgetEnvironment) {
+  "widget";
+
+  const progress = props.routinesTotal > 0
+    ? Math.round((props.routinesCompleted / props.routinesTotal) * 100)
+    : 0;
+
+  if (environment.widgetFamily === "systemSmall") {
+    return (
+      <VStack modifiers={[
+        padding({ all: 14 }),
+        containerBackground(PlatformColor("systemBackground"), "widget")
+      ]}>
+        <Text modifiers={[font({ weight: "bold", size: 15 })]}>MyLife</Text>
+        <Text modifiers={[font({ size: 12 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
+          TODAY
+        </Text>
+        <Text modifiers={[font({ weight: "bold", size: 27 })]}>
+          {props.routinesCompleted}/{props.routinesTotal}
+        </Text>
+        <Text modifiers={[font({ size: 12 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
+          routines · {progress}%
+        </Text>
+        <Text modifiers={[font({ size: 12 })]}>
+          Inbox: {props.captureInboxCount}
+        </Text>
+      </VStack>
+    );
+  }
+
+  return (
+    <VStack modifiers={[
+      padding({ all: 16 }),
+      containerBackground(PlatformColor("systemBackground"), "widget")
+    ]}>
+      <HStack>
+        <Text modifiers={[font({ weight: "bold", size: 17 })]}>MyLife</Text>
+        <Text modifiers={[font({ size: 12 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
+          TODAY
+        </Text>
+      </HStack>
+      <HStack>
+        <VStack>
+          <Text modifiers={[font({ size: 12 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
+            ROUTINES
+          </Text>
+          <Text modifiers={[font({ weight: "bold", size: 24 })]}>
+            {props.routinesCompleted}/{props.routinesTotal}
+          </Text>
+          <Text modifiers={[font({ size: 12 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
+            {progress}% complete
+          </Text>
+        </VStack>
+        <VStack>
+          <Text modifiers={[font({ size: 12 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
+            CAPTURE INBOX
+          </Text>
+          <Text modifiers={[font({ weight: "bold", size: 24 })]}>
+            {props.captureInboxCount}
+          </Text>
+          <Text modifiers={[font({ size: 12 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
+            items to process
+          </Text>
+        </VStack>
+      </HStack>
+      <VStack>
+        <Text modifiers={[font({ size: 12 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
+          NEXT REMINDER
+        </Text>
+        <Text modifiers={[font({ weight: "medium", size: 14 })]}>{props.nextReminder}</Text>
+      </VStack>
+    </VStack>
+  );
+}
+
+export default createWidget<TodayWidgetProps>("TodayWidget", TodayWidgetView, {
+  routinesCompleted: 0,
+  routinesTotal: 0,
+  captureInboxCount: 0,
+  nextReminder: "Open MyLife to refresh"
+});
