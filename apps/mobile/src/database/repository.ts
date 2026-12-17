@@ -1063,6 +1063,90 @@ export type ExpensePeriodSummary = {
   transactionCount: number;
 };
 
+
+
+export type ExpenseBudget = {
+  id: string;
+  category_id: string;
+  category_name: string;
+  currency: ExpenseCurrency;
+  month: string;
+  amount_minor: number;
+  spent_minor: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function upsertExpenseBudget(
+  db: SQLiteDatabase,
+  input: { categoryId: string; currency: ExpenseCurrency; month: string; amountMinor: number }
+): Promise<void> {
+  if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(input.month)) {
+    throw new Error("Budget month must use YYYY-MM format.");
+  }
+  if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) {
+    throw new Error("Budget amount must be a positive value in minor currency units.");
+  }
+  const category = await db.getFirstAsync<{ type: ExpenseType; is_archived: number }>(
+    "SELECT type, is_archived FROM expense_categories WHERE id = ?",
+    input.categoryId
+  );
+  if (!category || category.type !== "expense" || category.is_archived) {
+    throw new Error("Choose an active expense category for the budget.");
+  }
+  const now = new Date().toISOString();
+  const existing = await db.getFirstAsync<{ id: string }>(
+    "SELECT id FROM expense_budgets WHERE category_id = ? AND currency = ? AND month = ?",
+    input.categoryId, input.currency, input.month
+  );
+  if (existing) {
+    await db.runAsync(
+      "UPDATE expense_budgets SET amount_minor = ?, updated_at = ? WHERE id = ?",
+      input.amountMinor, now, existing.id
+    );
+  } else {
+    await db.runAsync(
+      `INSERT INTO expense_budgets
+       (id, category_id, currency, month, amount_minor, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      await createId(db), input.categoryId, input.currency, input.month, input.amountMinor, now, now
+    );
+  }
+}
+
+export async function listExpenseBudgets(
+  db: SQLiteDatabase, month: string
+): Promise<ExpenseBudget[]> {
+  if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    throw new Error("Budget month must use YYYY-MM format.");
+  }
+  return db.getAllAsync<ExpenseBudget>(
+    `SELECT b.id, b.category_id, c.name AS category_name, b.currency, b.month,
+       b.amount_minor,
+       COALESCE(SUM(t.amount_minor), 0) AS spent_minor,
+       b.created_at, b.updated_at
+     FROM expense_budgets b
+     JOIN expense_categories c ON c.id = b.category_id
+     LEFT JOIN expense_transactions t
+       ON t.category_id = b.category_id
+       AND t.currency = b.currency
+       AND t.type = 'expense'
+       AND substr(t.occurred_on, 1, 7) = b.month
+     WHERE b.month = ?
+     GROUP BY b.id, b.category_id, c.name, b.currency, b.month,
+       b.amount_minor, b.created_at, b.updated_at
+     ORDER BY b.currency, c.name COLLATE NOCASE`,
+    month
+  );
+}
+
+export async function deleteExpenseBudget(
+  db: SQLiteDatabase, budgetId: string
+): Promise<void> {
+  const result = await db.runAsync("DELETE FROM expense_budgets WHERE id = ?", budgetId);
+  if (result.changes === 0) throw new Error("Budget not found.");
+}
+
 export type ExpenseCategorySummary = {
   category_id: string | null;
   category_name: string;
