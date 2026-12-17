@@ -20,6 +20,7 @@ import {
   recordRoutineCompletion,
   setRoutineActive,
   updateRoutine,
+  updateRoutineSchedule,
   type Routine,
   type RoutineSchedule
 } from "../database/repository";
@@ -49,6 +50,7 @@ export function RoutineScreen() {
   const [time, setTime] = useState("08:00");
   const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5, 6, 0]);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingScheduleId, setEditingScheduleId] = useState<string | null>(null);
   const [showInactive, setShowInactive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -85,6 +87,7 @@ export function RoutineScreen() {
     setTime("08:00");
     setWeekdays([1, 2, 3, 4, 5, 6, 0]);
     setEditingId(null);
+    setEditingScheduleId(null);
   };
 
   const save = async () => {
@@ -98,7 +101,11 @@ export function RoutineScreen() {
       if (editingId) {
         await updateRoutine(db, editingId, { name, category, dailyTarget });
         if (time.trim()) {
-          await addRoutineSchedule(db, editingId, { localTime: time, weekdays });
+          if (editingScheduleId) {
+            await updateRoutineSchedule(db, editingScheduleId, { localTime: time, weekdays });
+          } else {
+            await addRoutineSchedule(db, editingId, { localTime: time, weekdays });
+          }
         }
         resetForm();
       } else {
@@ -123,6 +130,18 @@ export function RoutineScreen() {
     setTarget(String(routine.daily_target));
     setTime("");
     setWeekdays([1, 2, 3, 4, 5, 6, 0]);
+    setEditingScheduleId(null);
+  };
+
+  const beginEditSchedule = (routine: Routine, schedule: RoutineSchedule) => {
+    setEditingId(routine.id);
+    setEditingScheduleId(schedule.id);
+    setName(routine.name);
+    setCategory(routine.category ?? "");
+    setTarget(String(routine.daily_target));
+    setTime(schedule.local_time);
+    setWeekdays(DAYS.filter(day => schedule.weekdays_mask & (1 << day.value)).map(day => day.value));
+    setError(null);
   };
 
   const toggleDay = (day: number) => {
@@ -187,7 +206,7 @@ export function RoutineScreen() {
         <View style={styles.formHeading}>
           <View>
             <Text style={styles.formEyebrow}>{editingId ? "MAKE A CHANGE" : "START A GOOD HABIT"}</Text>
-            <Text style={styles.formTitle}>{editingId ? "Edit routine" : "Create a routine"}</Text>
+            <Text style={styles.formTitle}>{editingScheduleId ? "Edit reminder" : editingId ? "Edit routine" : "Create a routine"}</Text>
           </View>
           <View style={styles.formIcon}><Text style={styles.formIconText}>✦</Text></View>
         </View>
@@ -199,7 +218,7 @@ export function RoutineScreen() {
             <TextInput value={target} onChangeText={setTarget} keyboardType="number-pad" style={styles.smallInput} />
           </View>
           <View style={styles.field}>
-            <Text style={styles.fieldLabel}>Reminder time (optional)</Text>
+            <Text style={styles.fieldLabel}>{editingScheduleId ? "Reminder time" : "Reminder time (optional)"}</Text>
             <TextInput value={time} onChangeText={setTime} placeholder="HH:mm" style={styles.smallInput} maxLength={5} />
           </View>
         </View>
@@ -215,9 +234,9 @@ export function RoutineScreen() {
           })}
         </View>
         <View style={styles.formActions}>
-          {editingId ? <Pressable onPress={resetForm}><Text style={styles.cancelText}>Cancel</Text></Pressable> : null}
+          {editingId ? <Pressable accessibilityRole="button" onPress={resetForm}><Text style={styles.cancelText}>Cancel</Text></Pressable> : null}
           <Pressable accessibilityRole="button" accessibilityLabel={editingId ? "Save routine changes" : "Create routine"} disabled={!name.trim() || saving} onPress={() => void save()} style={[styles.primaryButton, (!name.trim() || saving) && styles.disabled]}>
-            <Text style={styles.primaryButtonText}>{saving ? "Saving…" : editingId ? "Save changes" : "Create routine"}</Text>
+            <Text style={styles.primaryButtonText}>{saving ? "Saving…" : editingScheduleId ? "Save reminder" : editingId ? "Save changes" : "Create routine"}</Text>
           </Pressable>
         </View>
       </View>
@@ -256,7 +275,7 @@ export function RoutineScreen() {
                     {itemSchedules.map(schedule => (
                       <View key={schedule.id} style={styles.scheduleRow}>
                         <Text style={styles.scheduleText}>{schedule.local_time} · {DAYS.filter(day => schedule.weekdays_mask & (1 << day.value)).map(day => day.label).join(" ")}</Text>
-                        <Pressable accessibilityRole="button" accessibilityLabel={`Remove reminder at ${schedule.local_time}`} hitSlop={8} onPress={() => void removeSchedule(schedule.id)}><Text style={styles.removeText}>Remove</Text></Pressable>
+                        <View style={styles.scheduleActions}><Pressable accessibilityRole="button" accessibilityLabel={`Edit reminder at ${schedule.local_time}`} hitSlop={8} onPress={() => beginEditSchedule(item, schedule)}><Text style={styles.link}>Edit</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={`Remove reminder at ${schedule.local_time}`} hitSlop={8} onPress={() => void removeSchedule(schedule.id)}><Text style={styles.removeText}>Remove</Text></Pressable></View>
                       </View>
                     ))}
                   </View>
@@ -328,6 +347,7 @@ const styles = StyleSheet.create({
   progressCaption: { color: colors.textMuted, fontSize: 10 },
   scheduleList: { gap: 5 },
   scheduleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  scheduleActions: { flexDirection: "row", alignItems: "center", gap: 16 },
   scheduleText: { color: colors.inkSoft, fontSize: 11 },
   removeText: { color: colors.violet, fontSize: 10, fontWeight: "600" },
   noSchedule: { color: colors.textMuted, fontSize: 11, fontStyle: "italic" },

@@ -51,6 +51,7 @@ See [Backup and Restore Design](BACKUP_RESTORE_DESIGN.md), [Backup Feasibility S
 - [x] Correct date/time validation patterns and tighten SQLite's reminder-hour constraint for new databases.
 - [x] Add routine management UI: create, edit, activate/pause, schedule add/remove and daily completion logging.
 - [x] Add daily progress display based on logged completions.
+- [x] Add repository and UI support for editing an existing reminder schedule without creating a duplicate.
 - [ ] Validate UI and repository flows on a physical iPhone.
 - [ ] Integrate local notifications after Expo SDK 58 compatibility and permission behaviour are validated.
 - [ ] Add quiet hours, schedule edits/removal, notification rescheduling and streak calculations.
