@@ -431,6 +431,7 @@ export type Book = {
   genre: string | null;
   language: string | null;
   isbn: string | null;
+  cover_path: string | null;
   status: BookStatus;
   rating: number | null;
   started_on: string | null;
@@ -483,13 +484,14 @@ export async function createBook(db: SQLiteDatabase, input: BookInput): Promise<
     id: await createId(db), title, author: input.author?.trim() || null,
     total_pages: totalPages, current_page: 0, genre: input.genre?.trim() || null,
     language: input.language?.trim() || null, isbn: input.isbn?.trim() || null,
+    cover_path: null,
     status: "to_read", rating: null, started_on: null, completed_on: null,
     created_at: now, updated_at: now
   };
   await db.runAsync(
     `INSERT INTO books
-      (id, title, author, total_pages, current_page, genre, language, isbn, status, rating, started_on, completed_on, created_at, updated_at)
-     VALUES (?, ?, ?, ?, 0, ?, ?, ?, 'to_read', NULL, NULL, NULL, ?, ?)`,
+      (id, title, author, total_pages, current_page, genre, language, isbn, cover_path, status, rating, started_on, completed_on, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 0, ?, ?, ?, NULL, 'to_read', NULL, NULL, NULL, ?, ?)`,
     book.id, book.title, book.author, book.total_pages, book.genre, book.language, book.isbn, now, now
   );
   return book;
@@ -503,6 +505,11 @@ export async function listBooks(db: SQLiteDatabase, status?: BookStatus): Promis
     );
   }
   return db.getAllAsync<Book>("SELECT * FROM books ORDER BY updated_at DESC");
+}
+
+export async function setBookCoverPath(db: SQLiteDatabase, bookId: string, coverPath: string | null): Promise<void> {
+  const result = await db.runAsync("UPDATE books SET cover_path = ?, updated_at = ? WHERE id = ?", coverPath, new Date().toISOString(), bookId);
+  if (result.changes === 0) throw new Error("Book not found.");
 }
 
 export async function updateBookStatus(
