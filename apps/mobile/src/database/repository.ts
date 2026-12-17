@@ -346,16 +346,18 @@ export async function getRoutineStreakStats(
      ORDER BY local_date ASC`,
     routineId, today
   );
+  const eligibleRows = rows.filter(row =>
+    (!routine.start_date || row.local_date >= routine.start_date) &&
+    (!routine.end_date || row.local_date <= routine.end_date)
+  );
   const completedDates = new Set(
-    rows
-      .filter(row => row.completed >= routine.daily_target)
-      .map(row => row.local_date)
+    eligibleRows.filter(row => row.completed >= routine.daily_target).map(row => row.local_date)
   );
 
   let bestStreak = 0;
   let runningStreak = 0;
   let previousDate: string | null = null;
-  for (const row of rows) {
+  for (const row of eligibleRows) {
     if (row.completed < routine.daily_target) {
       runningStreak = 0;
       previousDate = row.local_date;
@@ -381,9 +383,8 @@ export async function getRoutineStreakStats(
     }
   }
 
-  const lastCompletedDate = rows
-    .filter(row => row.completed >= routine.daily_target)
-    .at(-1)?.local_date ?? null;
+  const lastCompletedDate = [...eligibleRows].reverse()
+    .find(row => row.completed >= routine.daily_target)?.local_date ?? null;
 
   return { currentStreak, bestStreak, lastCompletedDate };
 }
