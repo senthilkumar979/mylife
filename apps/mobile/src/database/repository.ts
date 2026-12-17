@@ -549,6 +549,13 @@ export async function recordReadingSession(
   }
   const sessionDate = input.sessionDate ?? currentLocalDate();
   validateLocalDate(sessionDate, "Reading session date");
+  const latestSession = await db.getFirstAsync<{ session_date: string }>(
+    "SELECT session_date FROM reading_sessions WHERE book_id = ? ORDER BY session_date DESC, created_at DESC, id DESC LIMIT 1",
+    bookId
+  );
+  if (latestSession && sessionDate < latestSession.session_date) {
+    throw new Error("New reading sessions cannot be backdated before the latest session. Edit the existing session to correct its date.");
+  }
   const pagesRead = Math.max(0, input.endPage - book.current_page);
   const now = new Date().toISOString();
   const session: ReadingSession = {
