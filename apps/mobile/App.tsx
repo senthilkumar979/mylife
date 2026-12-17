@@ -12,6 +12,7 @@ import { ExpenseScreen } from "./src/screens/ExpenseScreen";
 import { QuickTasksScreen } from "./src/screens/QuickTasksScreen";
 import { WisdomScreen } from "./src/screens/WisdomScreen";
 import { YearInReviewScreen } from "./src/screens/YearInReviewScreen";
+import { MilestonesScreen } from "./src/screens/MilestonesScreen";
 import { colors } from "./src/design/tokens";
 
 Notifications.setNotificationHandler({
@@ -36,6 +37,7 @@ function MainApp() {
       {tab === "tasks" ? <QuickTasksScreen /> : null}
       {tab === "wisdom" ? <WisdomScreen /> : null}
       {tab === "yearReview" ? <YearInReviewScreen onBack={() => setTab("home")} /> : null}
+      {tab === "milestones" ? <MilestonesScreen onBack={() => setTab("home")} /> : null}
       {tab !== "home" ? <BottomTabBar selected={tab} onSelect={setTab} /> : null}
     </SafeAreaView>
   );
