@@ -23,7 +23,9 @@ The code changes above are committed, but they are not yet runtime-validated. Do
 - [x] Decide archive encryption direction: user-managed passphrase, Argon2id-derived 256-bit key, XChaCha20-Poly1305 Secretstream; key recovery is intentionally impossible if the passphrase is lost.
 - [x] Research and document candidate APIs for SQLite snapshots, iOS directory access, libsodium, and Keychain.
 - [ ] POC WAL-safe snapshot using `SQLite.backupDatabaseAsync()` with active WAL writes.
-- [ ] Gate 0: install dependencies, typecheck and build/run the SDK 58 iOS development app on a physical iPhone.\n- [ ] POC a local iOS-only Expo Modules API 1.0 wrapper around pinned upstream libsodium; prove native linking with a version diagnostic, then Argon2id and Secretstream file round trips. Do not use Expo Modules API 2.0 (SDK 59+) or adopt an unverified third-party binding.\n- [ ] Cross-test native Secretstream against libsodium-wrappers-sumo browser fixtures; benchmark on a physical iPhone. Keep one-shot XChaCha20-Poly1305 as a measured fallback only.
+- [ ] Gate 0: install dependencies, typecheck and build/run the SDK 58 iOS development app on a physical iPhone.
+- [ ] POC a local iOS-only Expo Modules API 1.0 wrapper around pinned upstream libsodium; prove native linking with a version diagnostic, then Argon2id and Secretstream file round trips. Do not use Expo Modules API 2.0 (SDK 59+) or adopt an unverified third-party binding.
+- [ ] Cross-test native Secretstream against libsodium-wrappers-sumo browser fixtures; benchmark on a physical iPhone. Keep one-shot XChaCha20-Poly1305 as a measured fallback only.
 - [ ] POC Keychain retrieval after first unlock during background execution; explicitly choose and document either SecureStore migration semantics or a reviewed native device-only Keychain policy.
 - [ ] POC persistent iCloud Drive directory access using a native security-scoped bookmark and coordinated writes.
 - [ ] Select and test bounded-memory archive/compression and checksum libraries.
