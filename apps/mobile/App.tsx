@@ -9,6 +9,7 @@ import { HomeScreen } from "./src/screens/HomeScreen";
 import { RoutineScreen } from "./src/screens/RoutineScreen";
 import { ReadingScreen } from "./src/screens/ReadingScreen";
 import { ExpenseScreen } from "./src/screens/ExpenseScreen";
+import { QuickTasksScreen } from "./src/screens/QuickTasksScreen";
 import { colors } from "./src/design/tokens";
 
 Notifications.setNotificationHandler({
@@ -30,6 +31,7 @@ function MainApp() {
       {tab === "capture" ? <HomeScreen /> : null}
       {tab === "reading" ? <ReadingScreen /> : null}
       {tab === "expenses" ? <ExpenseScreen /> : null}
+      {tab === "tasks" ? <QuickTasksScreen /> : null}
       {tab !== "home" ? <BottomTabBar selected={tab} onSelect={setTab} /> : null}
     </SafeAreaView>
   );
