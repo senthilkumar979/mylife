@@ -4,8 +4,8 @@ import { useSQLiteContext } from "expo-sqlite";
 import { SurfaceCard } from "../components/SurfaceCard";
 import { colors, radii, spacing } from "../design/tokens";
 import {
-  addBookJournalEntry, createBook, listBooks, listBookJournalEntries, recordReadingSession,
-  type Book, type BookJournalEntry, type BookJournalType
+  addBookJournalEntry, createBook, listBooks, listBookJournalEntries, listReadingSessions, recordReadingSession,
+  type Book, type BookJournalEntry, type BookJournalType, type ReadingSession
 } from "../database/repository";
 
 export function ReadingScreen() {
@@ -13,6 +13,7 @@ export function ReadingScreen() {
   const [books, setBooks] = useState<Book[]>([]);
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
   const [journal, setJournal] = useState<BookJournalEntry[]>([]);
+  const [sessions, setSessions] = useState<ReadingSession[]>([]);
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
   const [totalPages, setTotalPages] = useState("");
@@ -35,10 +36,15 @@ export function ReadingScreen() {
       if (selected) {
         setSelectedBookId(selected.id);
         setPage(String(selected.current_page));
-        setJournal(await listBookJournalEntries(db, selected.id));
+        const [journalRows, sessionRows] = await Promise.all([
+          listBookJournalEntries(db, selected.id), listReadingSessions(db, selected.id)
+        ]);
+        setJournal(journalRows);
+        setSessions(sessionRows);
       } else {
         setSelectedBookId(null);
         setJournal([]);
+        setSessions([]);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load your library.");
@@ -181,6 +187,17 @@ export function ReadingScreen() {
               <Text style={styles.primaryButtonText}>Save journal entry</Text>
             </Pressable>
           </SurfaceCard>
+          <Text style={styles.sectionTitle}>Reading sessions</Text>
+          {sessions.length ? sessions.slice(0, 10).map(session => (
+            <View key={session.id} style={styles.sessionRow}>
+              <View style={styles.sessionCopy}>
+                <Text style={styles.sessionDate}>{new Date(session.session_date + "T12:00:00").toLocaleDateString()}</Text>
+                <Text style={styles.sessionPages}>{session.start_page} → {session.end_page} · {session.pages_read} pages</Text>
+              </View>
+              {session.duration_minutes != null ? <Text style={styles.sessionDuration}>{session.duration_minutes} min</Text> : null}
+            </View>
+          )) : <Text style={styles.emptySessions}>No reading sessions recorded yet.</Text>}
+          <Text style={styles.sectionTitle}>Journal entries</Text>
           {journal.map(entry => (
             <View key={entry.id} style={styles.journalEntry}>
               <View style={styles.journalMeta}>
@@ -238,6 +255,12 @@ const styles = StyleSheet.create({
   typeText: { color: colors.textMuted, fontSize: 10, fontWeight: "700", textTransform: "capitalize" },
   typeTextSelected: { color: colors.violet },
   journalInput: { minHeight: 90, textAlignVertical: "top" },
+  sessionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: colors.white, borderRadius: 11, padding: 12, marginBottom: 7 },
+  sessionCopy: { gap: 3 },
+  sessionDate: { color: colors.ink, fontSize: 11, fontWeight: "700" },
+  sessionPages: { color: colors.textMuted, fontSize: 10 },
+  sessionDuration: { color: colors.violet, fontSize: 10, fontWeight: "800" },
+  emptySessions: { color: colors.textMuted, fontSize: 11, marginBottom: 10 },
   journalEntry: { backgroundColor: colors.white, borderRadius: 13, padding: 13, marginBottom: 8 },
   journalMeta: { flexDirection: "row", justifyContent: "space-between" },
   journalType: { color: colors.violet, fontSize: 9, fontWeight: "800", letterSpacing: 1 },
