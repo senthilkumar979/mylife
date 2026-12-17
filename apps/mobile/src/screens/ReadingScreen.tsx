@@ -6,7 +6,7 @@ import { deleteBookCover, getBookCoverUri, saveBookCover } from "../attachments/
 import { SurfaceCard } from "../components/SurfaceCard";
 import { colors, radii, spacing } from "../design/tokens";
 import {
-  addBookJournalEntry, createBook, deleteBook, deleteBookJournalEntry, getReadingGoalProgress, getReadingInsights, listBooks, listBookJournalEntries, listReadingSessions, recordReadingSession, setBookCoverPath, setReadingWeeklyTarget, updateBook, updateBookJournalEntry,
+  addBookJournalEntry, createBook, deleteBook, deleteBookJournalEntry, getReadingGoalProgress, getReadingInsights, listBooks, listBookJournalEntries, listReadingSessions, recordReadingSession, deleteReadingSession, setBookCoverPath, setReadingWeeklyTarget, updateBook, updateBookJournalEntry, updateReadingSession,
   type Book, type BookJournalEntry, type BookJournalType, type BookStatus, type ReadingGoalProgress, type ReadingInsights, type ReadingSession
 } from "../database/repository";
 
@@ -28,6 +28,11 @@ export function ReadingScreen() {
   const [pageReference, setPageReference] = useState("");
   const [journalType, setJournalType] = useState<BookJournalType>("note");
   const [editingJournalId, setEditingJournalId] = useState<string | null>(null);
+  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
+  const [sessionEditDate, setSessionEditDate] = useState("");
+  const [sessionEditEndPage, setSessionEditEndPage] = useState("");
+  const [sessionEditDuration, setSessionEditDuration] = useState("");
+  const [sessionEditNote, setSessionEditNote] = useState("");
   const [showAddBook, setShowAddBook] = useState(false);
   const [editingBook, setEditingBook] = useState(false);
   const [search, setSearch] = useState("");
@@ -218,6 +223,62 @@ export function ReadingScreen() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save reading progress.");
     } finally { setSaving(false); }
+  };
+
+  const beginEditSession = (session: ReadingSession) => {
+    setEditingSessionId(session.id);
+    setSessionEditDate(session.session_date);
+    setSessionEditEndPage(String(session.end_page ?? session.start_page ?? 0));
+    setSessionEditDuration(session.duration_minutes?.toString() ?? "");
+    setSessionEditNote(session.note ?? "");
+  };
+
+  const cancelEditSession = () => {
+    setEditingSessionId(null);
+    setSessionEditDate("");
+    setSessionEditEndPage("");
+    setSessionEditDuration("");
+    setSessionEditNote("");
+  };
+
+  const saveSessionEdit = async () => {
+    if (!editingSessionId || saving) return;
+    try {
+      setSaving(true);
+      await updateReadingSession(db, editingSessionId, {
+        endPage: Number(sessionEditEndPage),
+        sessionDate: sessionEditDate.trim(),
+        durationMinutes: sessionEditDuration.trim() ? Number(sessionEditDuration) : null,
+        note: sessionEditNote
+      });
+      cancelEditSession();
+      await refresh(selectedBook?.id);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to update reading session.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmDeleteSession = (session: ReadingSession) => {
+    Alert.alert(
+      "Delete reading session?",
+      "This removes the session. Later page totals and the book's current progress will be recalculated from the remaining history.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: () => {
+          void (async () => {
+            try {
+              await deleteReadingSession(db, session.id);
+              if (editingSessionId === session.id) cancelEditSession();
+              await refresh(selectedBook?.id);
+            } catch (cause) {
+              setError(cause instanceof Error ? cause.message : "Unable to delete reading session.");
+            }
+          })();
+        }}
+      ]
+    );
   };
 
   const beginEditJournal = (entry: BookJournalEntry) => {
@@ -472,12 +533,35 @@ export function ReadingScreen() {
           </SurfaceCard>
           <Text style={styles.sectionTitle}>Reading sessions</Text>
           {sessions.length ? sessions.slice(0, 10).map(session => (
-            <View key={session.id} style={styles.sessionRow}>
-              <View style={styles.sessionCopy}>
-                <Text style={styles.sessionDate}>{new Date(session.session_date + "T12:00:00").toLocaleDateString()}</Text>
-                <Text style={styles.sessionPages}>{session.start_page} → {session.end_page} · {session.pages_read} pages</Text>
+            <View key={session.id} style={styles.sessionCard}>
+              <View style={styles.sessionRow}>
+                <View style={styles.sessionCopy}>
+                  <Text style={styles.sessionDate}>{new Date(session.session_date + "T12:00:00").toLocaleDateString()}</Text>
+                  <Text style={styles.sessionPages}>{session.start_page} → {session.end_page} · {session.pages_read} pages</Text>
+                  {session.note ? <Text style={styles.sessionPages}>{session.note}</Text> : null}
+                </View>
+                {session.duration_minutes != null ? <Text style={styles.sessionDuration}>{session.duration_minutes} min</Text> : null}
               </View>
-              {session.duration_minutes != null ? <Text style={styles.sessionDuration}>{session.duration_minutes} min</Text> : null}
+              <View style={styles.journalActions}>
+                <Pressable onPress={() => beginEditSession(session)}><Text style={styles.actionText}>Edit</Text></Pressable>
+                <Pressable onPress={() => confirmDeleteSession(session)}><Text style={styles.deleteText}>Delete</Text></Pressable>
+              </View>
+              {editingSessionId === session.id ? (
+                <View style={styles.sessionEditForm}>
+                  <Text style={styles.fieldLabel}>SESSION DATE · YYYY-MM-DD</Text>
+                  <TextInput value={sessionEditDate} onChangeText={setSessionEditDate} placeholder="YYYY-MM-DD" autoCapitalize="none" style={styles.input} />
+                  <Text style={styles.fieldLabel}>LAST PAGE READ</Text>
+                  <TextInput value={sessionEditEndPage} onChangeText={setSessionEditEndPage} keyboardType="number-pad" style={styles.input} />
+                  <Text style={styles.fieldLabel}>DURATION IN MINUTES (OPTIONAL)</Text>
+                  <TextInput value={sessionEditDuration} onChangeText={setSessionEditDuration} keyboardType="number-pad" placeholder="Minutes" style={styles.input} />
+                  <Text style={styles.fieldLabel}>NOTE (OPTIONAL)</Text>
+                  <TextInput value={sessionEditNote} onChangeText={setSessionEditNote} multiline style={[styles.input, styles.journalInput]} />
+                  <Pressable disabled={saving} onPress={() => void saveSessionEdit()} style={[styles.primaryButton, saving && styles.disabled]}>
+                    <Text style={styles.primaryButtonText}>Save session changes</Text>
+                  </Pressable>
+                  <Pressable onPress={cancelEditSession}><Text style={styles.cancelText}>Cancel editing</Text></Pressable>
+                </View>
+              ) : null}
             </View>
           )) : <Text style={styles.emptySessions}>No reading sessions recorded yet.</Text>}
           <Text style={styles.sectionTitle}>Journal entries</Text>
@@ -584,7 +668,9 @@ const styles = StyleSheet.create({
   typeText: { color: colors.textMuted, fontSize: 10, fontWeight: "700", textTransform: "capitalize" },
   typeTextSelected: { color: colors.violet },
   journalInput: { minHeight: 90, textAlignVertical: "top" },
-  sessionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: colors.white, borderRadius: 11, padding: 12, marginBottom: 7 },
+  sessionCard: { backgroundColor: colors.white, borderRadius: 11, padding: 12, marginBottom: 8 },
+  sessionEditForm: { gap: 8, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
+  sessionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   sessionCopy: { gap: 3 },
   sessionDate: { color: colors.ink, fontSize: 11, fontWeight: "700" },
   sessionPages: { color: colors.textMuted, fontSize: 10 },
