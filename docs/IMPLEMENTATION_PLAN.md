@@ -73,6 +73,7 @@ Notification delivery and background execution must remain best-effort; do not p
 - [ ] Validate v4 migration, metadata edits, deletion cascades, search/filter, reading insights, weekly goal boundaries and journal CRUD on a physical iPhone.
 - [x] Add journal entry editing and confirmed deletion; update timestamps on edits.
 - [x] Add reading-session editing and confirmed deletion; recalculate page progression and book status from the remaining chronological session history.
+- [x] Reject new reading sessions dated before the latest existing session; use the session editor for historical date corrections.
 - [ ] Validate session edits/deletes, chronological ordering, page correction constraints, transaction rollback and recalculated insights on a physical iPhone.
 - [x] Add SQLite v5 migration for relative book cover attachment paths.
 - [x] Add local persistent cover storage, photo selection, replacement/removal and library thumbnails.
