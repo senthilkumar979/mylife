@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { AppState } from "react-native";
 import { SafeAreaView, StatusBar, StyleSheet } from "react-native";
 import { SQLiteProvider } from "expo-sqlite";
 import * as Notifications from "expo-notifications";
@@ -15,6 +16,8 @@ import { YearInReviewScreen } from "./src/screens/YearInReviewScreen";
 import { MilestonesScreen } from "./src/screens/MilestonesScreen";
 import { MoreScreen } from "./src/screens/MoreScreen";
 import { colors } from "./src/design/tokens";
+import { useSQLiteContext } from "expo-sqlite";
+import { refreshTodayWidget } from "./src/widgets/TodayWidget";
 import "./src/widgets/TodayWidget";
 
 Notifications.setNotificationHandler({
@@ -27,7 +30,16 @@ Notifications.setNotificationHandler({
 });
 
 function MainApp() {
+  const db = useSQLiteContext();
   const [tab, setTab] = useState<AppTab>("home");
+  const syncWidget = useCallback(() => { void refreshTodayWidget(db); }, [db]);
+  useEffect(() => {
+    syncWidget();
+    const subscription = AppState.addEventListener("change", state => {
+      if (state === "active") syncWidget();
+    });
+    return () => subscription.remove();
+  }, [syncWidget, tab]);
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="dark-content" />
