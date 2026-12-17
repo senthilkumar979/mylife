@@ -62,11 +62,12 @@ async function runSnapshotPoc(): Promise<Report> {
       }
     })();
     await firstBatchCommitted;
+    // Schema names are "main" on each open connection; file names are not ATTACH aliases.
     const backup = SQLite.backupDatabaseAsync({
       sourceDatabase: source,
-      sourceDatabaseName: SOURCE_NAME,
+      sourceDatabaseName: "main",
       destDatabase: destination,
-      destDatabaseName: SNAPSHOT_NAME
+      destDatabaseName: "main"
     });
     await Promise.all([writer, backup]);
     checks.push({ label: "Snapshot completed during concurrent writes", passed: true, detail: `${CONCURRENT_BATCHES} write transactions ran alongside backup` });
