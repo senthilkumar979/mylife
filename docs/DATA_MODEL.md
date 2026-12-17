@@ -1,0 +1,64 @@
+# MyLife Data Model — v1.0
+
+## Conventions
+- UUID identifiers.
+- UTC ISO-8601 timestamps in exports.
+- Local-date fields use YYYY-MM-DD and an explicit timezone policy.
+- Stable documented enum strings.
+- Monetary values use decimal-safe storage, never binary floating point as the authoritative amount.
+- Database schema version and export format version are independent.
+
+## Entities
+- Routine: name, description, category, active state, daily target, schedule, quiet hours, timestamps.
+- RoutineCompletion: routineId, localDate, scheduledAt, completedAt, status, note.
+- Book: title, author, cover attachment, totalPages, genre, language, ISBN, status, dates, rating.
+- ReadingSession: bookId, startedAt, endedAt, startPage, endPage, pagesRead, duration.
+- BookJournalEntry: bookId, type (note/quote/character/lesson/observation/summary), content, pageReference, optional person details.
+- QuickCapture: type, content, capturedAt, optional book/task links, status.
+- ExpenseTransaction: income/expense, exact amount, currency, category, occurredOn, optional payment/description/receipt, optional reporting amount and conversion provenance.
+- ExpenseCategory: name, type, built-in/custom and archive state.
+- Budget: optional category, amount, currency, period and date range.
+- QuickTask: title, optional due date/time, priority, category, completion and timestamps.
+- WisdomEntry: quote, author/source, language, translation, explanation, category, favourite state, optional book/page link.
+- PersonalMilestone: title, description, category, target date, optional progress/target/unit, status and completion date.
+- Attachment: relative path, MIME type, filename, size, checksum and creation timestamp.
+
+## Derived values
+Routine streaks, reading totals, expense aggregates, task counts, Year in Review and widget snapshots should be derived from source records and be safely rebuildable.
+
+## Relationships
+Routine → RoutineCompletion; Book → ReadingSession and BookJournalEntry; ExpenseCategory → ExpenseTransaction and Budget; WisdomEntry may reference Book; QuickCapture may reference Book or QuickTask; Attachment may be referenced by Book cover or receipt.
+
+## Portable JSON envelope
+```json
+{
+  "format": "mylife-export",
+  "formatVersion": 1,
+  "exportedAt": "2026-12-17T12:00:00Z",
+  "databaseSchemaVersion": 1,
+  "timezone": "Europe/Brussels",
+  "data": {
+    "routines": [],
+    "routineCompletions": [],
+    "books": [],
+    "readingSessions": [],
+    "bookJournalEntries": [],
+    "quickCaptures": [],
+    "expenseTransactions": [],
+    "expenseCategories": [],
+    "budgets": [],
+    "quickTasks": [],
+    "wisdomEntries": [],
+    "personalMilestones": [],
+    "attachments": []
+  }
+}
+```
+
+A formal JSON Schema/runtime validator must define required fields, nullability, enum values, date formats and compatibility rules before export is released.
+
+## Import validation
+Validate format/version, entity schemas, unique IDs, references, enums, dates, attachment paths and checksums. Import into staging and commit only after validation. The first web importer is read-only and uses an explicit browser file picker.
+
+## Open decisions
+Timezone/travel policy for routine streaks; schedule normalization; rereading and page-correction semantics; currency minor-unit and rounding policy; backup encryption/recovery keys; attachment limits; App Group snapshot format.
