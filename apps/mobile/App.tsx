@@ -7,6 +7,7 @@ import { BottomTabBar, type AppTab } from "./src/components/BottomTabBar";
 import { DashboardScreen } from "./src/screens/DashboardScreen";
 import { HomeScreen } from "./src/screens/HomeScreen";
 import { RoutineScreen } from "./src/screens/RoutineScreen";
+import { ReadingScreen } from "./src/screens/ReadingScreen";
 import { colors } from "./src/design/tokens";
 
 Notifications.setNotificationHandler({
@@ -26,6 +27,7 @@ function MainApp() {
       {tab === "home" ? <DashboardScreen onNavigate={setTab} /> : null}
       {tab === "routines" ? <RoutineScreen /> : null}
       {tab === "capture" ? <HomeScreen /> : null}
+      {tab === "reading" ? <ReadingScreen /> : null}
       {tab !== "home" ? <BottomTabBar selected={tab} onSelect={setTab} /> : null}
     </SafeAreaView>
   );
