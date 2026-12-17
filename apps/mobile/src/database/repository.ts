@@ -892,3 +892,161 @@ export async function setReadingWeeklyTarget(
     String(targetPages)
   );
 }
+
+
+export type ExpenseType = "income" | "expense";
+export type ExpenseCurrency = "EUR" | "INR";
+export type ExpenseCategory = {
+  id: string;
+  name: string;
+  type: ExpenseType;
+  is_builtin: number;
+  is_archived: number;
+  created_at: string;
+  updated_at: string;
+};
+export type ExpenseCategoryInput = { name: string; type: ExpenseType };
+export type ExpenseTransaction = {
+  id: string;
+  type: ExpenseType;
+  amount_minor: number;
+  currency: ExpenseCurrency;
+  category_id: string | null;
+  description: string | null;
+  occurred_on: string;
+  created_at: string;
+  updated_at: string;
+};
+export type ExpenseTransactionInput = {
+  type: ExpenseType;
+  amountMinor: number;
+  currency: ExpenseCurrency;
+  categoryId?: string | null;
+  description?: string | null;
+  occurredOn?: string;
+};
+
+export async function createExpenseCategory(
+  db: SQLiteDatabase, input: ExpenseCategoryInput
+): Promise<ExpenseCategory> {
+  const name = input.name.trim();
+  if (!name) throw new Error("Category name cannot be empty.");
+  const now = new Date().toISOString();
+  const category: ExpenseCategory = {
+    id: await createId(db), name, type: input.type, is_builtin: 0,
+    is_archived: 0, created_at: now, updated_at: now
+  };
+  await db.runAsync(
+    "INSERT INTO expense_categories (id, name, type, is_builtin, is_archived, created_at, updated_at) VALUES (?, ?, ?, 0, 0, ?, ?)",
+    category.id, category.name, category.type, now, now
+  );
+  return category;
+}
+
+export async function listExpenseCategories(
+  db: SQLiteDatabase, type?: ExpenseType, includeArchived = false
+): Promise<ExpenseCategory[]> {
+  const clauses: string[] = [];
+  const args: (string | number)[] = [];
+  if (type) { clauses.push("type = ?"); args.push(type); }
+  if (!includeArchived) clauses.push("is_archived = 0");
+  return db.getAllAsync<ExpenseCategory>(
+    `SELECT * FROM expense_categories ${clauses.length ? "WHERE " + clauses.join(" AND ") : ""}
+     ORDER BY is_builtin DESC, name COLLATE NOCASE ASC`,
+    ...args
+  );
+}
+
+export async function archiveExpenseCategory(
+  db: SQLiteDatabase, categoryId: string
+): Promise<void> {
+  const result = await db.runAsync(
+    "UPDATE expense_categories SET is_archived = 1, updated_at = ? WHERE id = ? AND is_builtin = 0",
+    new Date().toISOString(), categoryId
+  );
+  if (result.changes === 0) throw new Error("Custom category not found or cannot be archived.");
+}
+
+export async function createExpenseTransaction(
+  db: SQLiteDatabase, input: ExpenseTransactionInput
+): Promise<ExpenseTransaction> {
+  if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) {
+    throw new Error("Amount must be a positive value in minor currency units.");
+  }
+  const occurredOn = input.occurredOn ?? currentLocalDate();
+  validateLocalDate(occurredOn, "Transaction date");
+  if (input.categoryId) {
+    const category = await db.getFirstAsync<{ type: ExpenseType; is_archived: number }>(
+      "SELECT type, is_archived FROM expense_categories WHERE id = ?",
+      input.categoryId
+    );
+    if (!category || category.is_archived || category.type !== input.type) {
+      throw new Error("Choose an active category that matches the transaction type.");
+    }
+  }
+  const now = new Date().toISOString();
+  const transaction: ExpenseTransaction = {
+    id: await createId(db), type: input.type, amount_minor: input.amountMinor,
+    currency: input.currency, category_id: input.categoryId ?? null,
+    description: input.description?.trim() || null, occurred_on: occurredOn,
+    created_at: now, updated_at: now
+  };
+  await db.runAsync(
+    `INSERT INTO expense_transactions
+      (id, type, amount_minor, currency, category_id, description, occurred_on, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    transaction.id, transaction.type, transaction.amount_minor, transaction.currency,
+    transaction.category_id, transaction.description, transaction.occurred_on, now, now
+  );
+  return transaction;
+}
+
+export async function listExpenseTransactions(
+  db: SQLiteDatabase, options: { type?: ExpenseType; currency?: ExpenseCurrency; limit?: number } = {}
+): Promise<ExpenseTransaction[]> {
+  const limit = options.limit ?? 100;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 1000) {
+    throw new Error("Transaction limit must be between 1 and 1,000.");
+  }
+  const clauses: string[] = [];
+  const args: (string | number)[] = [];
+  if (options.type) { clauses.push("type = ?"); args.push(options.type); }
+  if (options.currency) { clauses.push("currency = ?"); args.push(options.currency); }
+  args.push(limit);
+  return db.getAllAsync<ExpenseTransaction>(
+    `SELECT * FROM expense_transactions
+     ${clauses.length ? "WHERE " + clauses.join(" AND ") : ""}
+     ORDER BY occurred_on DESC, created_at DESC LIMIT ?`,
+    ...args
+  );
+}
+
+export async function deleteExpenseTransaction(
+  db: SQLiteDatabase, transactionId: string
+): Promise<void> {
+  const result = await db.runAsync("DELETE FROM expense_transactions WHERE id = ?", transactionId);
+  if (result.changes === 0) throw new Error("Expense transaction not found.");
+}
+
+export type ExpensePeriodSummary = {
+  type: ExpenseType;
+  currency: ExpenseCurrency;
+  totalMinor: number;
+  transactionCount: number;
+};
+
+export async function getExpensePeriodSummary(
+  db: SQLiteDatabase, startDate: string, endDate: string
+): Promise<ExpensePeriodSummary[]> {
+  validateLocalDate(startDate, "Start date");
+  validateLocalDate(endDate, "End date");
+  if (endDate < startDate) throw new Error("End date cannot be before start date.");
+  return db.getAllAsync<ExpensePeriodSummary>(
+    `SELECT type, currency, SUM(amount_minor) AS totalMinor, COUNT(*) AS transactionCount
+     FROM expense_transactions
+     WHERE occurred_on >= ? AND occurred_on <= ?
+     GROUP BY type, currency
+     ORDER BY currency ASC, type ASC`,
+    startDate, endDate
+  );
+}
