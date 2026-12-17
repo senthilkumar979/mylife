@@ -15,6 +15,7 @@ import { YearInReviewScreen } from "./src/screens/YearInReviewScreen";
 import { MilestonesScreen } from "./src/screens/MilestonesScreen";
 import { MoreScreen } from "./src/screens/MoreScreen";
 import { colors } from "./src/design/tokens";
+import "./src/widgets/TodayWidget";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
