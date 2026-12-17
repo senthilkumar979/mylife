@@ -25,7 +25,7 @@
 
 ## Expense Tracker v1 scope
 
-Expense transactions record income or expense, a positive integer amount in minor currency units, explicit EUR or INR currency, optional category, optional description and local occurrence date. Amounts are never stored as floating-point values. Reporting groups by currency; EUR and INR must not be added together. Currency conversion and exchange-rate provenance are deferred until a separate, explicit conversion design is approved. Categories are typed as income or expense; built-in categories cannot be archived, while custom categories can be archived without deleting historical transactions.
+Expense transactions record income or expense, a positive integer amount in minor currency units, explicit EUR or INR currency, optional category, optional description and local occurrence date. Amounts are never stored as floating-point values. Reporting groups by currency; EUR and INR must not be added together. Currency conversion and exchange-rate provenance are deferred until a separate, explicit conversion design is approved. Categories are typed as income or expense; built-in categories cannot be archived, while custom categories can be archived without deleting historical transactions. Monthly budgets are category-specific and keyed by category, currency and YYYY-MM month. Budget utilisation is derived from expense transactions for that category, currency and month; EUR and INR limits are never combined.
 
 ## Reading Tracker v1 scope
 
