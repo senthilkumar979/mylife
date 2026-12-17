@@ -88,14 +88,25 @@ export function RoutineScreen() {
     try {
       setNotificationStatus("Requesting permission…");
       const enabled = await enableRoutineNotifications(db);
-      setNotificationsEnabled(enabled);\n      setNotificationStatus(enabled ? "Enabled" : "Permission denied in iOS Settings");
+      setNotificationsEnabled(enabled);
+      setNotificationStatus(enabled ? "Enabled" : "Permission denied in iOS Settings");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to enable reminders.");
       setNotificationStatus("Not enabled");
     }
   };
 
-  const disableNotifications = async () => {\n    try {\n      await disableRoutineNotifications(db);\n      setNotificationsEnabled(false);\n      setNotificationStatus("Disabled");\n    } catch (cause) {\n      setError(cause instanceof Error ? cause.message : "Unable to disable reminders.");\n    }\n  };\n\n  const resetForm = () => {
+  const disableNotifications = async () => {
+    try {
+      await disableRoutineNotifications(db);
+      setNotificationsEnabled(false);
+      setNotificationStatus("Disabled");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to disable reminders.");
+    }
+  };
+
+  const resetForm = () => {
     setName("");
     setCategory("");
     setTarget("1");
@@ -322,7 +333,13 @@ const styles = StyleSheet.create({
   heroMetricLabel: { color: "#B7B8CF", fontSize: 9, fontWeight: "700", letterSpacing: 1, marginTop: 3 },
   heroDivider: { width: 1, height: 34, backgroundColor: "#555873" },
   heroOrb: { position: "absolute", width: 150, height: 150, borderRadius: 75, backgroundColor: colors.violet, opacity: 0.25, right: -48, top: -55 },
-  sectionIntro: { marginBottom: 16 },\n  notificationRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 14, padding: 12, borderRadius: radii.control, backgroundColor: colors.violetSoft },\n  notificationCopy: { flex: 1, gap: 3 },\n  notificationTitle: { color: colors.ink, fontSize: 13, fontWeight: "700" },\n  notificationStatus: { color: colors.textMuted, fontSize: 11 },\n  notificationButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: radii.control, backgroundColor: colors.violet },\n  notificationButtonText: { color: colors.white, fontSize: 12, fontWeight: "700" },
+  sectionIntro: { marginBottom: 16 },
+  notificationRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 14, padding: 12, borderRadius: radii.control, backgroundColor: colors.violetSoft },
+  notificationCopy: { flex: 1, gap: 3 },
+  notificationTitle: { color: colors.ink, fontSize: 13, fontWeight: "700" },
+  notificationStatus: { color: colors.textMuted, fontSize: 11 },
+  notificationButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: radii.control, backgroundColor: colors.violet },
+  notificationButtonText: { color: colors.white, fontSize: 12, fontWeight: "700" },
   title: { color: colors.ink, fontSize: 25, fontWeight: "800", letterSpacing: -0.4 },
   subtitle: { color: colors.textMuted, fontSize: 13, marginTop: 4 },
   form: { backgroundColor: colors.white, padding: 17, borderRadius: radii.card, gap: 12, borderWidth: 1, borderColor: colors.border },
