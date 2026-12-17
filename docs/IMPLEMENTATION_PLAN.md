@@ -23,8 +23,8 @@ The code changes above are committed, but they are not yet runtime-validated. Do
 - [x] Decide archive encryption: user-managed passphrase, Argon2id-derived 256-bit key, XChaCha20-Poly1305 AEAD; key recovery is intentionally impossible if the passphrase is lost.
 - [x] Research and document candidate APIs for SQLite snapshots, iOS directory access, libsodium, and Keychain.
 - [ ] POC WAL-safe snapshot using `SQLite.backupDatabaseAsync()` with active WAL writes.
-- [ ] POC native libsodium Argon2id + XChaCha20-Poly1305 in an Expo SDK 58 development build; benchmark on iPhone and cross-test on web.
-- [ ] POC Keychain retrieval after first unlock during background execution; confirm device-only semantics.
+- [ ] POC native crypto candidate (react-native-quick-crypto 1.x first; react-native-libsodium fallback) for Argon2id + XChaCha20-Poly1305 in an Expo SDK 58 development build; benchmark on iPhone and cross-test on web.
+- [ ] POC Keychain retrieval after first unlock during background execution; explicitly choose and document either SecureStore migration semantics or a reviewed native device-only Keychain policy.
 - [ ] POC persistent iCloud Drive directory access using a native security-scoped bookmark and coordinated writes.
 - [ ] Select and test bounded-memory archive/compression and checksum libraries.
 - [ ] Implement verified manual backup.
