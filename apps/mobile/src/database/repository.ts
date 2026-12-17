@@ -1539,8 +1539,9 @@ export async function updatePersonalMilestone(db: SQLiteDatabase, id: string, in
   const existing = await db.getFirstAsync<PersonalMilestone>("SELECT * FROM personal_milestones WHERE id = ?", id);
   if (!existing) throw new Error("Milestone not found.");
   const progress = input.progress ?? existing.progress;
-  const status: MilestoneStatus = existing.status === "cancelled" ? "cancelled" :
-    existing.status === "paused" ? "paused" : progress === 100 ? "completed" : "active";
+  const status: MilestoneStatus = progress === 100 ? "completed" :
+    existing.status === "cancelled" ? "cancelled" :
+    existing.status === "paused" ? "paused" : "active";
   const now = new Date().toISOString();
   const completedAt = status === "completed" ? (existing.completed_at ?? now) : null;
   await db.runAsync(
