@@ -281,3 +281,37 @@ export async function getRoutineDailyProgress(
     isComplete: completed >= routine.daily_target
   };
 }
+
+export async function updateRoutine(
+  db: SQLiteDatabase,
+  id: string,
+  input: RoutineInput
+): Promise<void> {
+  const name = input.name.trim();
+  if (!name) throw new Error("Routine name cannot be empty.");
+  const dailyTarget = input.dailyTarget ?? 1;
+  if (!Number.isInteger(dailyTarget) || dailyTarget < 1 || dailyTarget > 100) {
+    throw new Error("Daily target must be an integer between 1 and 100.");
+  }
+  validateLocalDate(input.startDate, "Start date");
+  validateLocalDate(input.endDate, "End date");
+  if (input.startDate && input.endDate && input.endDate < input.startDate) {
+    throw new Error("End date cannot be before start date.");
+  }
+  await db.runAsync(
+    `UPDATE routines
+     SET name = ?, description = ?, category = ?, daily_target = ?,
+         start_date = ?, end_date = ?, updated_at = ?
+     WHERE id = ?`,
+    name, input.description?.trim() || null, input.category?.trim() || null,
+    dailyTarget, input.startDate ?? null, input.endDate ?? null,
+    new Date().toISOString(), id
+  );
+}
+
+export async function deleteRoutineSchedule(
+  db: SQLiteDatabase,
+  scheduleId: string
+): Promise<void> {
+  await db.runAsync("DELETE FROM routine_schedules WHERE id = ?", scheduleId);
+}
