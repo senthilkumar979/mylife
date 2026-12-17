@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
 import { SurfaceCard } from "../components/SurfaceCard";
 import { colors, radii, spacing } from "../design/tokens";
 import {
-  addBookJournalEntry, createBook, listBooks, listBookJournalEntries, listReadingSessions, recordReadingSession,
-  type Book, type BookJournalEntry, type BookJournalType, type ReadingSession
+  addBookJournalEntry, createBook, deleteBook, listBooks, listBookJournalEntries, listReadingSessions, recordReadingSession, updateBook,
+  type Book, type BookJournalEntry, type BookJournalType, type BookStatus, type ReadingSession
 } from "../database/repository";
 
 export function ReadingScreen() {
@@ -23,6 +23,17 @@ export function ReadingScreen() {
   const [pageReference, setPageReference] = useState("");
   const [journalType, setJournalType] = useState<BookJournalType>("note");
   const [showAddBook, setShowAddBook] = useState(false);
+  const [editingBook, setEditingBook] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<BookStatus | "all">("all");
+  const [editTitle, setEditTitle] = useState("");
+  const [editAuthor, setEditAuthor] = useState("");
+  const [editTotalPages, setEditTotalPages] = useState("");
+  const [editGenre, setEditGenre] = useState("");
+  const [editLanguage, setEditLanguage] = useState("");
+  const [editIsbn, setEditIsbn] = useState("");
+  const [editRating, setEditRating] = useState<number | null>(null);
+  const [editStatus, setEditStatus] = useState<BookStatus>("to_read");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,6 +67,60 @@ export function ReadingScreen() {
   useEffect(() => { void refresh(); }, [refresh]);
 
   const selectedBook = books.find(book => book.id === selectedBookId) ?? null;
+  const visibleBooks = books.filter(book => {
+    const searchText = (book.title + " " + (book.author ?? "") + " " + (book.isbn ?? "")).toLocaleLowerCase();
+    return searchText.includes(search.trim().toLocaleLowerCase()) &&
+      (statusFilter === "all" || book.status === statusFilter);
+  });
+
+  const beginEditBook = () => {
+    if (!selectedBook) return;
+    setEditTitle(selectedBook.title);
+    setEditAuthor(selectedBook.author ?? "");
+    setEditTotalPages(selectedBook.total_pages?.toString() ?? "");
+    setEditGenre(selectedBook.genre ?? "");
+    setEditLanguage(selectedBook.language ?? "");
+    setEditIsbn(selectedBook.isbn ?? "");
+    setEditRating(selectedBook.rating);
+    setEditStatus(selectedBook.status);
+    setEditingBook(true);
+  };
+
+  const saveBookDetails = async () => {
+    if (!selectedBook || saving) return;
+    try {
+      setSaving(true);
+      await updateBook(db, selectedBook.id, {
+        title: editTitle, author: editAuthor,
+        totalPages: editTotalPages.trim() ? Number(editTotalPages) : null,
+        genre: editGenre, language: editLanguage, isbn: editIsbn,
+        rating: editRating, status: editStatus
+      });
+      setEditingBook(false);
+      await refresh(selectedBook.id);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to update book.");
+    } finally { setSaving(false); }
+  };
+
+  const confirmDeleteBook = () => {
+    if (!selectedBook) return;
+    Alert.alert("Delete this book?", "This permanently deletes its reading sessions and journal entries too.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete book", style: "destructive", onPress: () => {
+        void (async () => {
+          try {
+            await deleteBook(db, selectedBook.id);
+            setEditingBook(false);
+            setSelectedBookId(null);
+            await refresh();
+          } catch (cause) {
+            setError(cause instanceof Error ? cause.message : "Unable to delete book.");
+          }
+        })();
+      }}
+    ]);
+  };
 
   const saveBook = async () => {
     if (!title.trim() || saving) return;
@@ -135,8 +200,16 @@ export function ReadingScreen() {
         </SurfaceCard>
       ) : null}
 
+      <TextInput value={search} onChangeText={setSearch} placeholder="Search title, author or ISBN" placeholderTextColor={colors.textMuted} style={styles.input} accessibilityLabel="Search books" />
+      <View style={styles.filterRow}>
+        {(["all", "to_read", "reading", "completed", "paused"] as const).map(filter => (
+          <Pressable key={filter} onPress={() => setStatusFilter(filter)} style={[styles.filterChip, statusFilter === filter && styles.filterChipSelected]}>
+            <Text style={[styles.filterText, statusFilter === filter && styles.filterTextSelected]}>{filter === "all" ? "All" : filter.replace("_", " ")}</Text>
+          </Pressable>
+        ))}
+      </View>
       <View style={styles.bookList}>
-        {books.map(book => {
+        {visibleBooks.map(book => {
           const selected = selectedBookId === book.id;
           const percent = book.total_pages ? Math.min(100, Math.round(book.current_page / book.total_pages * 100)) : null;
           return (
@@ -157,9 +230,48 @@ export function ReadingScreen() {
           );
         })}
       </View>
+      {visibleBooks.length === 0 && books.length > 0 ? (
+        <Text style={styles.emptySessions}>No books match your search or selected status.</Text>
+      ) : null}
 
       {selectedBook ? (
         <>
+          <View style={styles.detailHeader}>
+            <Text style={styles.sectionTitle}>Book details</Text>
+            <Pressable onPress={beginEditBook} accessibilityRole="button"><Text style={styles.actionText}>Edit details</Text></Pressable>
+          </View>
+          {editingBook ? (
+            <SurfaceCard style={styles.formCard} accent={colors.violet}>
+              <TextInput value={editTitle} onChangeText={setEditTitle} placeholder="Title" style={styles.input} />
+              <TextInput value={editAuthor} onChangeText={setEditAuthor} placeholder="Author" style={styles.input} />
+              <TextInput value={editTotalPages} onChangeText={setEditTotalPages} keyboardType="number-pad" placeholder="Total pages" style={styles.input} />
+              <TextInput value={editGenre} onChangeText={setEditGenre} placeholder="Genre" style={styles.input} />
+              <TextInput value={editLanguage} onChangeText={setEditLanguage} placeholder="Language" style={styles.input} />
+              <TextInput value={editIsbn} onChangeText={setEditIsbn} placeholder="ISBN" style={styles.input} />
+              <Text style={styles.fieldLabel}>Status</Text>
+              <View style={styles.typeRow}>
+                {(["to_read", "reading", "completed", "paused"] as const).map(status => (
+                  <Pressable key={status} onPress={() => setEditStatus(status)} style={[styles.typeChip, editStatus === status && styles.typeChipSelected]}>
+                    <Text style={[styles.typeText, editStatus === status && styles.typeTextSelected]}>{status.replace("_", " ")}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Text style={styles.fieldLabel}>Rating</Text>
+              <View style={styles.typeRow}>
+                {[1, 2, 3, 4, 5].map(value => (
+                  <Pressable key={value} onPress={() => setEditRating(editRating === value ? null : value)} style={[styles.typeChip, editRating === value && styles.typeChipSelected]}>
+                    <Text style={[styles.typeText, editRating === value && styles.typeTextSelected]}>{value} ★</Text>
+                  </Pressable>
+                ))}
+                <Pressable onPress={() => setEditRating(null)} style={styles.typeChip}><Text style={styles.typeText}>Clear</Text></Pressable>
+              </View>
+              <Pressable disabled={!editTitle.trim() || saving} onPress={() => void saveBookDetails()} style={[styles.primaryButton, (!editTitle.trim() || saving) && styles.disabled]}>
+                <Text style={styles.primaryButtonText}>Save book details</Text>
+              </Pressable>
+              <Pressable onPress={confirmDeleteBook} style={styles.deleteButton}><Text style={styles.deleteText}>Delete book and its history</Text></Pressable>
+              <Pressable onPress={() => setEditingBook(false)}><Text style={styles.cancelText}>Cancel editing</Text></Pressable>
+            </SurfaceCard>
+          ) : null}
           <Text style={styles.sectionTitle}>Update reading · {selectedBook.title}</Text>
           <SurfaceCard style={styles.formCard}>
             <Text style={styles.fieldLabel}>Current page</Text>
@@ -229,6 +341,16 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: colors.white, fontSize: 12, fontWeight: "800" },
   disabled: { opacity: 0.45 },
   bookList: { gap: 9 },
+  filterRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10, marginBottom: 8 },
+  filterChip: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: radii.pill, backgroundColor: colors.surfaceMuted },
+  filterChipSelected: { backgroundColor: colors.violetSoft },
+  filterText: { color: colors.textMuted, fontSize: 10, fontWeight: "700", textTransform: "capitalize" },
+  filterTextSelected: { color: colors.violet },
+  detailHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  actionText: { color: colors.violet, fontSize: 11, fontWeight: "800" },
+  deleteButton: { alignItems: "center", paddingVertical: 10, marginTop: 5 },
+  deleteText: { color: colors.danger, fontSize: 11, fontWeight: "800" },
+  cancelText: { color: colors.textMuted, fontSize: 11, fontWeight: "700", textAlign: "center", paddingVertical: 6 },
   bookCard: { backgroundColor: colors.white, borderRadius: 15, padding: 14, borderWidth: 1, borderColor: colors.border },
   bookCardSelected: { borderColor: colors.violet, borderWidth: 1.5 },
   bookTop: { flexDirection: "row", justifyContent: "space-between", gap: 8 },

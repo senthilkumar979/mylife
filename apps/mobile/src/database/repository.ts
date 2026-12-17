@@ -603,3 +603,48 @@ export async function listBookJournalEntries(db: SQLiteDatabase, bookId: string)
   );
 }
 
+
+
+export type BookUpdateInput = BookInput & {
+  rating?: number | null;
+  status: BookStatus;
+};
+
+export async function updateBook(
+  db: SQLiteDatabase, bookId: string, input: BookUpdateInput
+): Promise<void> {
+  const title = input.title.trim();
+  if (!title) throw new Error("Book title cannot be empty.");
+  const existing = await db.getFirstAsync<Book>("SELECT * FROM books WHERE id = ?", bookId);
+  if (!existing) throw new Error("Book not found.");
+  const totalPages = input.totalPages ?? null;
+  if (totalPages !== null && (!Number.isInteger(totalPages) || totalPages < 1)) {
+    throw new Error("Total pages must be a positive whole number.");
+  }
+  if (totalPages !== null && totalPages < existing.current_page) {
+    throw new Error("Total pages cannot be less than the current reading page.");
+  }
+  if (input.rating != null && (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5)) {
+    throw new Error("Rating must be between 1 and 5.");
+  }
+  const now = new Date().toISOString();
+  const today = currentLocalDate();
+  await db.runAsync(
+    `UPDATE books SET title = ?, author = ?, total_pages = ?, genre = ?,
+      language = ?, isbn = ?, status = ?, rating = ?,
+      started_on = CASE WHEN ? IN ('reading', 'completed') THEN COALESCE(started_on, ?) ELSE started_on END,
+      completed_on = CASE WHEN ? = 'completed' THEN COALESCE(completed_on, ?) ELSE NULL END,
+      updated_at = ?
+      WHERE id = ?`,
+    title, input.author?.trim() || null, totalPages, input.genre?.trim() || null,
+    input.language?.trim() || null, input.isbn?.trim() || null,
+    input.status, input.rating ?? null, input.status, today,
+    input.status, today, now, bookId
+  );
+}
+
+export async function deleteBook(db: SQLiteDatabase, bookId: string): Promise<void> {
+  const result = await db.runAsync("DELETE FROM books WHERE id = ?", bookId);
+  if (result.changes === 0) throw new Error("Book not found.");
+}
+
