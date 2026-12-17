@@ -648,3 +648,80 @@ export async function deleteBook(db: SQLiteDatabase, bookId: string): Promise<vo
   if (result.changes === 0) throw new Error("Book not found.");
 }
 
+
+
+export type ReadingMonthInsight = {
+  month: string;
+  pagesRead: number;
+  minutesRead: number;
+  sessions: number;
+};
+
+export type ReadingInsights = {
+  totalBooks: number;
+  currentlyReading: number;
+  completedBooks: number;
+  pagesThisMonth: number;
+  minutesThisMonth: number;
+  pagesThisYear: number;
+  minutesThisYear: number;
+  months: ReadingMonthInsight[];
+};
+
+export async function getReadingInsights(
+  db: SQLiteDatabase,
+  today: string = currentLocalDate()
+): Promise<ReadingInsights> {
+  validateLocalDate(today, "Insights date");
+  const year = today.slice(0, 4);
+  const monthStart = today.slice(0, 7) + "-01";
+  const yearStart = year + "-01-01";
+  const [bookCounts, monthTotals, yearTotals, monthlyRows] = await Promise.all([
+    db.getFirstAsync<{ total: number; reading: number; completed: number }>(
+      `SELECT COUNT(*) AS total,
+        SUM(CASE WHEN status = 'reading' THEN 1 ELSE 0 END) AS reading,
+        SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed
+       FROM books`
+    ),
+    db.getFirstAsync<{ pages: number; minutes: number }>(
+      `SELECT COALESCE(SUM(pages_read), 0) AS pages,
+        COALESCE(SUM(duration_minutes), 0) AS minutes
+       FROM reading_sessions WHERE session_date >= ? AND session_date <= ?`,
+      monthStart, today
+    ),
+    db.getFirstAsync<{ pages: number; minutes: number }>(
+      `SELECT COALESCE(SUM(pages_read), 0) AS pages,
+        COALESCE(SUM(duration_minutes), 0) AS minutes
+       FROM reading_sessions WHERE session_date >= ? AND session_date <= ?`,
+      yearStart, today
+    ),
+    db.getAllAsync<{ month: string; pages: number; minutes: number; sessions: number }>(
+      `SELECT substr(session_date, 1, 7) AS month,
+        COALESCE(SUM(pages_read), 0) AS pages,
+        COALESCE(SUM(duration_minutes), 0) AS minutes,
+        COUNT(*) AS sessions
+       FROM reading_sessions
+       WHERE session_date >= ? AND session_date <= ?
+       GROUP BY substr(session_date, 1, 7)
+       ORDER BY month ASC`,
+      (() => {
+        const [y, m] = today.split("-").map(Number);
+        const start = new Date(Date.UTC(y, m - 7, 1));
+        return start.toISOString().slice(0, 10);
+      })(),
+      today
+    )
+  ]);
+  return {
+    totalBooks: bookCounts?.total ?? 0,
+    currentlyReading: bookCounts?.reading ?? 0,
+    completedBooks: bookCounts?.completed ?? 0,
+    pagesThisMonth: monthTotals?.pages ?? 0,
+    minutesThisMonth: monthTotals?.minutes ?? 0,
+    pagesThisYear: yearTotals?.pages ?? 0,
+    minutesThisYear: yearTotals?.minutes ?? 0,
+    months: monthlyRows.map(row => ({
+      month: row.month, pagesRead: row.pages, minutesRead: row.minutes, sessions: row.sessions
+    }))
+  };
+}
