@@ -62,7 +62,8 @@ Notification delivery and background execution must remain best-effort; do not p
 - [x] Add shared design tokens and reusable surface/navigation components.
 - [x] Add a local-first Today dashboard using routine progress and Quick Capture inbox data.
 - [x] Add mandatory AI design and implementation guidance in `docs/AI_DESIGN_PRINCIPLES.md` and root `AGENTS.md`.
-- [ ] Complete shared component adoption, dark appearance, accessibility audit and physical-device visual QA.
+- [x] Migrate Routine and Quick Capture screen colours and page spacing to shared design tokens; add clearer labels to frequent controls.
+- [ ] Complete broader shared component adoption, dark appearance, full accessibility audit and physical-device visual QA.
 
 ## Engineering rules
 
