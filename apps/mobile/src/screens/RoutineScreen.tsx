@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  FlatList,
+  ScrollView,
   Pressable,
   StyleSheet,
   Text,
@@ -230,7 +230,7 @@ export function RoutineScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.pageContent} keyboardShouldPersistTaps="handled">
       <View style={styles.hero}>
         <Text style={styles.heroEyebrow}>YOUR DAILY RHYTHM</Text>
         <Text style={styles.heroTitle}>Make today count.</Text>
@@ -334,13 +334,8 @@ export function RoutineScreen() {
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {loading ? <ActivityIndicator style={styles.loader} /> : (
-        <FlatList
-          data={routines}
-          keyExtractor={item => item.id}
-          contentContainerStyle={styles.list}
-          keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={<Text style={styles.empty}>No routines yet. Create your first one above.</Text>}
-          renderItem={({ item }) => {
+        <View style={styles.list}>
+          {routines.length === 0 ? <Text style={styles.empty}>No routines yet. Create your first one above.</Text> : routines.map(item => {
             const itemProgress = progress[item.id] ?? { completed: 0, target: item.daily_target };
             const percent = Math.min(100, Math.round(itemProgress.completed / Math.max(1, itemProgress.target) * 100));
             const itemSchedules = schedules[item.id] ?? [];
@@ -378,15 +373,16 @@ export function RoutineScreen() {
                 </View>
               </View>
             );
-          }}
-        />
+          })}
+        </View>
       )}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.canvas, paddingHorizontal: spacing.page, paddingTop: 16 },
+  container: { flex: 1, backgroundColor: colors.canvas },
+  pageContent: { paddingHorizontal: spacing.page, paddingTop: 16, paddingBottom: 32 },
   hero: { backgroundColor: colors.ink, borderRadius: radii.card, padding: 22, overflow: "hidden", marginBottom: 22 },
   heroEyebrow: { color: "#C8C5F5", fontSize: 10, fontWeight: "800", letterSpacing: 1.8 },
   heroTitle: { color: colors.white, fontSize: 27, fontWeight: "800", marginTop: 10, letterSpacing: -0.5 },
