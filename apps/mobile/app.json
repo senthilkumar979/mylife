@@ -9,6 +9,15 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "in.mentorbridge.mylife"
-    }
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false,
+          "enableBackgroundRemoteNotifications": false
+        }
+      ]
+    ]
   }
 }
