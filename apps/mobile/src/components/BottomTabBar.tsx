@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radii } from "../design/tokens";
 
-export type AppTab = "home" | "routines" | "capture" | "reading";
+export type AppTab = "home" | "routines" | "capture" | "reading" | "expenses";
 
 type Props = {
   selected: AppTab;
@@ -12,7 +12,8 @@ const tabs: { id: AppTab; label: string; glyph: string }[] = [
   { id: "home", label: "Today", glyph: "⌂" },
   { id: "routines", label: "Routines", glyph: "◷" },
   { id: "capture", label: "Capture", glyph: "+" },
-  { id: "reading", label: "Reading", glyph: "▤" }
+  { id: "reading", label: "Reading", glyph: "▤" },
+  { id: "expenses", label: "Expenses", glyph: "€" }
 ];
 
 export function BottomTabBar({ selected, onSelect }: Props) {
