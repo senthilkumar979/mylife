@@ -131,6 +131,15 @@ export function DashboardScreen({ onNavigate }: Props) {
               <Text style={styles.featureLink}>Open library  →</Text>
             </SurfaceCard>
           </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => onNavigate("expenses")} style={styles.featurePressable}>
+            <SurfaceCard accent={colors.emerald} style={styles.featureCard}>
+              <View style={[styles.featureIcon, { backgroundColor: colors.emeraldSoft }]}><Text style={[styles.featureGlyph, { color: colors.emerald }]}>€</Text></View>
+              <Text style={styles.featureTitle}>Expenses</Text>
+              <Text style={styles.featureMetric}>Income & spending</Text>
+              <Text style={styles.featureDescription}>Keep a simple record of your money.</Text>
+              <Text style={styles.featureLink}>Open ledger  →</Text>
+            </SurfaceCard>
+          </Pressable>
         </View>
 
         <View style={styles.sectionHeading}>

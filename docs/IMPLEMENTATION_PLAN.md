@@ -81,6 +81,18 @@ Notification delivery and background execution must remain best-effort; do not p
 - [x] Add a configurable weekly page target stored locally in app_meta; derive weekly progress from session logs.
 - [x] Expose all journal entry types: notes, quotes, characters, lessons, observations and summaries.
 
+## Milestone 6 — Expense Tracker
+
+- [x] Add SQLite v6 schema for expense categories and income/expense transactions.
+- [x] Seed a small set of built-in income and expense categories.
+- [x] Store monetary values as positive integer minor units with an explicit EUR or INR currency; do not combine currencies in totals.
+- [x] Add local category and transaction repository operations, date validation and per-currency period summaries.
+- [x] Add the first Expense screen with income/expense entry, EUR/INR selection, category selection and recent activity.
+- [ ] Validate v5→v6 migration, exact decimal parsing, category/type constraints, transaction persistence, date boundaries and per-currency summaries on a physical iPhone.
+- [ ] Add transaction editing and confirmed deletion.
+- [ ] Add monthly summaries and category breakdowns, keeping EUR and INR totals separate.
+- [ ] Add lightweight monthly budgets after ledger behaviour is validated.
+
 ## Design and AI contribution foundation
 
 - [x] Add shared design tokens and reusable surface/navigation components.
