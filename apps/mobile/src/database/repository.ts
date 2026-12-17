@@ -1063,6 +1063,35 @@ export type ExpensePeriodSummary = {
   transactionCount: number;
 };
 
+export type ExpenseCategorySummary = {
+  category_id: string | null;
+  category_name: string;
+  type: ExpenseType;
+  currency: ExpenseCurrency;
+  total_minor: number;
+  transaction_count: number;
+};
+
+export async function getExpenseCategorySummary(
+  db: SQLiteDatabase, startDate: string, endDate: string
+): Promise<ExpenseCategorySummary[]> {
+  validateLocalDate(startDate, "Start date");
+  validateLocalDate(endDate, "End date");
+  if (endDate < startDate) throw new Error("End date cannot be before start date.");
+  return db.getAllAsync<ExpenseCategorySummary>(
+    `SELECT t.category_id,
+       COALESCE(c.name, 'Uncategorised') AS category_name,
+       t.type, t.currency, SUM(t.amount_minor) AS total_minor,
+       COUNT(*) AS transaction_count
+     FROM expense_transactions t
+     LEFT JOIN expense_categories c ON c.id = t.category_id
+     WHERE t.occurred_on >= ? AND t.occurred_on <= ?
+     GROUP BY t.category_id, category_name, t.type, t.currency
+     ORDER BY t.currency, t.type, total_minor DESC`,
+    startDate, endDate
+  );
+}
+
 export async function getExpensePeriodSummary(
   db: SQLiteDatabase, startDate: string, endDate: string
 ): Promise<ExpensePeriodSummary[]> {
