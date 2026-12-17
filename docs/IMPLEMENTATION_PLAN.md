@@ -1,0 +1,34 @@
+# MyLife implementation plan
+
+## Milestone 1 — Mobile and persistence foundation
+
+- [x] Initialise repository.
+- [x] Add Expo SDK 58 TypeScript app shell.
+- [x] Add SQLite migration v1 and a test repository.
+- [ ] Install dependencies and run typecheck.
+- [ ] Verify save/load after app restart on a physical iPhone.
+- [ ] Configure native iOS App Group and WidgetKit extension.
+- [ ] Verify widget reads a shared, read-only snapshot.
+- [ ] Add versioned JSON export and browser import smoke test.
+
+## Milestone 2 — Backup and restore
+
+- Consistent SQLite snapshot (WAL-safe).
+- Attachments and manifest.
+- Checksums and archive verification.
+- iCloud Drive / Files destination.
+- Seven successful daily backups retained.
+- Prune only after a new backup verifies.
+- Restore staging, safety backup and integrity validation.
+
+## Milestone 3 — Routine & Reminders
+
+Implement after the foundation gates pass.
+
+## Engineering rules
+
+- The SQLite database in persistent app storage is the local source of truth.
+- Do not use Expo Go as the final widget runtime.
+- Keep WidgetKit access read-only where possible; prefer a compact App Group snapshot over direct shared-database writes.
+- Do not claim iOS guarantees exact-time background execution or widget refresh.
+- Do not add a backend, account system or cloud database in v1.
