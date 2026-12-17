@@ -140,6 +140,15 @@ export function DashboardScreen({ onNavigate }: Props) {
               <Text style={styles.featureLink}>Open ledger  →</Text>
             </SurfaceCard>
           </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => onNavigate("wisdom")} style={styles.featurePressable}>
+            <SurfaceCard accent={colors.amber} style={styles.featureCard}>
+              <View style={[styles.featureIcon, { backgroundColor: colors.amberSoft }]}><Text style={[styles.featureGlyph, { color: colors.amber }]}>✦</Text></View>
+              <Text style={styles.featureTitle}>Random Wisdom</Text>
+              <Text style={styles.featureMetric}>Your saved words</Text>
+              <Text style={styles.featureDescription}>Return to quotes and lessons that matter.</Text>
+              <Text style={styles.featureLink}>Open collection  →</Text>
+            </SurfaceCard>
+          </Pressable>
           <Pressable accessibilityRole="button" onPress={() => onNavigate("tasks")} style={styles.featurePressable}>
             <SurfaceCard accent={colors.violet} style={styles.featureCard}>
               <View style={[styles.featureIcon, { backgroundColor: colors.violetSoft }]}><Text style={[styles.featureGlyph, { color: colors.violet }]}>✓</Text></View>
