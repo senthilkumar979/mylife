@@ -42,7 +42,8 @@ function parseMinorUnits(value: string): number | null {
 
 
 function csvCell(value: string | number | null): string {
-  const text = value == null ? "" : String(value);
+  const raw = value == null ? "" : String(value);
+  const text = typeof value === "string" && /^[=+@\\-\\t\\r]/.test(raw) ? `'${raw}` : raw;
   return `"${text.replace(/"/g, '""')}"`;
 }
 
