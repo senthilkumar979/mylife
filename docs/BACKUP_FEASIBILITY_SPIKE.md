@@ -217,3 +217,27 @@ References:
 The Expo SecureStore option `AFTER_FIRST_UNLOCK` does not establish a device-only / non-migrating policy. Expo SDK 58 marks `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY` deprecated. Therefore, the POC checklist must not assume device-only semantics as a guaranteed requirement.
 
 The product decision remains explicit: either accept and document the migration semantics of the supported SecureStore accessibility option, or build and review a native Keychain adapter if non-migration is a hard product requirement. In both cases, test actual background retrieval and provide the explicit Forget remembered passphrase action. Do not describe uninstall as secret deletion.
+
+
+### Additional API and Expo integration details
+
+The current RNQC Argon2 API reference documents both:
+- Asynchronous `argon2('argon2id', parameters, callback)`, with explicit passphrase, salt, memory cost, time cost, parallelism, and hash length.
+- `argon2Sync()`, which returns a Buffer but blocks the JavaScript thread. MyLife must use the asynchronous API for any UI-facing derivation; synchronous derivation is not acceptable on the UI thread.
+
+The documented example uses a 16-byte salt, 64 MiB memory cost, 3 passes, parallelism 4, and 32-byte output. These are example values only, not final MyLife parameters. Benchmark and choose the policy on the oldest supported iPhone, then persist the exact parameters in the archive header.
+
+The documented Expo integration is:
+- Install through `npx expo install react-native-quick-crypto`.
+- Add `react-native-quick-crypto` to the Expo config plugin list.
+- Run `npx expo prebuild`; this native dependency does not work in Expo Go.
+- For RN 0.88, install/use `react-native-nitro-modules` 0.36 or newer; 0.35.x is documented as failing native binding installation.
+
+For XChaCha20-Poly1305, RNQC's coverage document explicitly requires `SODIUM_ENABLED=1` on iOS and Android. Its setup page separately documents the environment setup for the XSalsa cipher family; do not assume that merely adding the Expo config plugin enables sodium support. Confirm the generated iOS Pod build receives the environment variable before `pod install`, and confirm the Android Gradle property/build path in the actual Expo prebuild output.
+
+References:
+- RNQC Argon2 API: https://margelo.github.io/react-native-quick-crypto/docs/api/argon2
+- RNQC Expo setup: https://margelo.github.io/react-native-quick-crypto/docs/introduction/complete-setup
+- RNQC 1.x implementation coverage: https://github.com/margelo/react-native-quick-crypto/blob/main/.docs/implementation-coverage.md
+
+**Implementation consequence:** Use the asynchronous Argon2id API; test Expo prebuild and the sodium build flag as separate gates. The package's documented API coverage is not a substitute for a physical-device test.
