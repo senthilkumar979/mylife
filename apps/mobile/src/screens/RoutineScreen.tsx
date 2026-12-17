@@ -275,11 +275,11 @@ export function RoutineScreen() {
           <View style={styles.quietFields}>
             <View style={styles.quietField}>
               <Text style={styles.fieldLabel}>From</Text>
-              <TextInput value={quietHours.start} onChangeText={value => setQuietHours(current => ({ ...current, start: value }))} placeholder="22:00" keyboardType="numbers-and-punctuation" maxLength={5} style={styles.quietInput} />
+              <TextInput accessibilityLabel="Quiet hours start time" accessibilityHint="Use 24-hour HH colon MM format." value={quietHours.start} onChangeText={value => setQuietHours(current => ({ ...current, start: value }))} placeholder="22:00" keyboardType="numbers-and-punctuation" maxLength={5} style={styles.quietInput} />
             </View>
             <View style={styles.quietField}>
               <Text style={styles.fieldLabel}>Until</Text>
-              <TextInput value={quietHours.end} onChangeText={value => setQuietHours(current => ({ ...current, end: value }))} placeholder="07:00" keyboardType="numbers-and-punctuation" maxLength={5} style={styles.quietInput} />
+              <TextInput accessibilityLabel="Quiet hours end time" accessibilityHint="Use 24-hour HH colon MM format." value={quietHours.end} onChangeText={value => setQuietHours(current => ({ ...current, end: value }))} placeholder="07:00" keyboardType="numbers-and-punctuation" maxLength={5} style={styles.quietInput} />
             </View>
             <Pressable accessibilityRole="button" disabled={quietHoursSaving} onPress={() => void saveQuietHoursSettings()} style={[styles.saveQuietButton, quietHoursSaving && styles.disabled]}>
               <Text style={styles.saveQuietText}>{quietHoursSaving ? "Saving…" : "Save"}</Text>
@@ -297,16 +297,16 @@ export function RoutineScreen() {
           </View>
           <View style={styles.formIcon}><Text style={styles.formIconText}>✦</Text></View>
         </View>
-        <TextInput value={name} onChangeText={setName} placeholder="Routine name (e.g. Read 20 pages)" style={styles.input} maxLength={100} />
-        <TextInput value={category} onChangeText={setCategory} placeholder="Category (optional)" style={styles.input} maxLength={60} />
+        <TextInput accessibilityLabel="Routine name" value={name} onChangeText={setName} placeholder="Routine name (e.g. Read 20 pages)" style={styles.input} maxLength={100} returnKeyType="next" />
+        <TextInput accessibilityLabel="Routine category, optional" value={category} onChangeText={setCategory} placeholder="Category (optional)" style={styles.input} maxLength={60} returnKeyType="next" />
         <View style={styles.inlineFields}>
           <View style={styles.field}>
             <Text style={styles.fieldLabel}>Daily target</Text>
-            <TextInput value={target} onChangeText={setTarget} keyboardType="number-pad" style={styles.smallInput} />
+            <TextInput accessibilityLabel="Daily target" accessibilityHint="Enter a whole number from 1 to 100." value={target} onChangeText={setTarget} keyboardType="number-pad" style={styles.smallInput} />
           </View>
           <View style={styles.field}>
             <Text style={styles.fieldLabel}>{editingScheduleId ? "Reminder time" : "Reminder time (optional)"}</Text>
-            <TextInput value={time} onChangeText={setTime} placeholder="HH:mm" style={styles.smallInput} maxLength={5} />
+            <TextInput accessibilityLabel="Reminder time" accessibilityHint="Optional 24-hour time, for example 08:00." value={time} onChangeText={setTime} placeholder="HH:mm" style={styles.smallInput} maxLength={5} keyboardType="numbers-and-punctuation" />
           </View>
         </View>
         <Text style={styles.fieldLabel}>Reminder days</Text>
@@ -330,7 +330,7 @@ export function RoutineScreen() {
 
       <View style={styles.listHeading}>
         <Text style={styles.sectionTitle}>Your rhythm</Text>
-        <Pressable onPress={() => setShowInactive(value => !value)}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: showInactive }} accessibilityLabel={showInactive ? "Hide inactive routines" : "Show inactive routines"} onPress={() => setShowInactive(value => !value)} style={styles.inactiveToggle}>
           <Text style={styles.link}>{showInactive ? "Hide inactive" : "Show inactive"}</Text>
         </Pressable>
       </View>
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
   notificationCopy: { flex: 1, gap: 3 },
   notificationTitle: { color: colors.ink, fontSize: 13, fontWeight: "700" },
   notificationStatus: { color: colors.textMuted, fontSize: 11 },
-  notificationButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: radii.control, backgroundColor: colors.violet },
+  notificationButton: { minHeight: 44, minWidth: 76, justifyContent: "center", alignItems: "center", paddingHorizontal: 16, borderRadius: radii.control, backgroundColor: colors.violet },
   notificationButtonText: { color: colors.white, fontSize: 12, fontWeight: "700" },
   quietHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border },
   quietToggle: { minWidth: 52, height: 32, alignItems: "center", justifyContent: "center", borderRadius: radii.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
@@ -436,6 +436,7 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: colors.white, fontSize: 12, fontWeight: "700" },
   cancelText: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
   disabled: { opacity: 0.4 },
+  inactiveToggle: { minHeight: 40, justifyContent: "center", paddingHorizontal: 6 },
   listHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 20, marginBottom: 10 },
   sectionTitle: { color: colors.ink, fontSize: 18, fontWeight: "700" },
   link: { color: colors.violet, fontSize: 12, fontWeight: "700" },
@@ -460,7 +461,7 @@ const styles = StyleSheet.create({
   removeText: { color: colors.violet, fontSize: 10, fontWeight: "600" },
   noSchedule: { color: colors.textMuted, fontSize: 11, fontStyle: "italic" },
   cardActions: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 4 },
-  completeButton: { backgroundColor: colors.violetSoft, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 9 },
+  completeButton: { minHeight: 44, justifyContent: "center", backgroundColor: colors.violetSoft, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 9 },
   completeText: { color: colors.violet, fontSize: 11, fontWeight: "700" },
   empty: { color: colors.textMuted, textAlign: "center", paddingVertical: 22, fontSize: 12 },
   error: { color: colors.danger, fontSize: 12, marginBottom: 6 },

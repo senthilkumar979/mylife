@@ -4,6 +4,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { listQuickCaptures, listRoutines, getRoutineDailyProgress, getRoutineStreakStats, type QuickCapture, type Routine } from "../database/repository";
 import { BottomTabBar, type AppTab } from "../components/BottomTabBar";
 import { SurfaceCard } from "../components/SurfaceCard";
+import { SectionHeading } from "../components/SectionHeading";
 import { colors, radii, spacing } from "../design/tokens";
 
 type Props = { onNavigate: (tab: AppTab) => void };
@@ -97,13 +98,10 @@ export function DashboardScreen({ onNavigate }: Props) {
         {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
         {loading ? <ActivityIndicator style={styles.loader} color={colors.violet} /> : null}
 
-        <View style={styles.sectionHeading}>
-          <Text style={styles.sectionTitle}>Your space</Text>
-          <Text style={styles.sectionHint}>Pick up where you left off</Text>
-        </View>
+        <SectionHeading title="Your space" detail="Pick up where you left off" />
 
         <View style={styles.featureGrid}>
-          <Pressable accessibilityRole="button" onPress={() => onNavigate("routines")} style={styles.featurePressable}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Routines. ${loading ? "Loading" : `${total} active`}. View routines.`} onPress={() => onNavigate("routines")} style={styles.featurePressable}>
             <SurfaceCard accent={colors.emerald} style={styles.featureCard}>
               <View style={[styles.featureIcon, { backgroundColor: colors.emeraldSoft }]}><Text style={[styles.featureGlyph, { color: colors.emerald }]}>◷</Text></View>
               <Text style={styles.featureTitle}>Routines</Text>
@@ -113,7 +111,7 @@ export function DashboardScreen({ onNavigate }: Props) {
               <Text style={styles.featureLink}>View routines  →</Text>
             </SurfaceCard>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => onNavigate("capture")} style={styles.featurePressable}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Quick capture. Open inbox." onPress={() => onNavigate("capture")} style={styles.featurePressable}>
             <SurfaceCard accent={colors.violet} style={styles.featureCard}>
               <View style={[styles.featureIcon, { backgroundColor: colors.violetSoft }]}><Text style={[styles.featureGlyph, { color: colors.violet }]}>✦</Text></View>
               <Text style={styles.featureTitle}>Quick capture</Text>
@@ -179,8 +177,8 @@ export function DashboardScreen({ onNavigate }: Props) {
         </Pressable>
 
         <View style={styles.sectionHeading}>
-          <Text style={styles.sectionTitle}>On your mind</Text>
-          <Pressable onPress={() => onNavigate("capture")}><Text style={styles.seeAll}>See all</Text></Pressable>
+          <SectionHeading title="On your mind" />
+          <Pressable accessibilityRole="button" accessibilityLabel="See all captures" hitSlop={8} onPress={() => onNavigate("capture")}><Text style={styles.seeAll}>See all</Text></Pressable>
         </View>
         <SurfaceCard style={styles.inboxCard}>
           {inbox.length ? inbox.map((item, index) => (

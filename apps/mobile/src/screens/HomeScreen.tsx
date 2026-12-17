@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -42,6 +42,8 @@ export function HomeScreen() {
   const db = useSQLiteContext();
   const [captures, setCaptures] = useState<QuickCapture[]>([]);
   const [content, setContent] = useState("");
+  const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState<QuickCaptureType | "all">("all");
   const [selectedType, setSelectedType] = useState<QuickCaptureType>("thought");
   const [viewStatus, setViewStatus] = useState<QuickCaptureStatus>("inbox");
   const [loading, setLoading] = useState(true);
@@ -90,6 +92,13 @@ export function HomeScreen() {
   };
 
   const statusLabel = viewStatus === "inbox" ? "Inbox" : "Processed";
+  const visibleCaptures = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    return captures.filter(item =>
+      (typeFilter === "all" || item.type === typeFilter) &&
+      (!query || item.content.toLocaleLowerCase().includes(query))
+    );
+  }, [captures, search, typeFilter]);
 
   return (
     <View style={styles.container}>
@@ -159,18 +168,42 @@ export function HomeScreen() {
         </View>
       </View>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <TextInput
+        accessibilityLabel={`Search ${statusLabel.toLowerCase()} captures`}
+        accessibilityHint="Filters captures by their text."
+        value={search}
+        onChangeText={setSearch}
+        placeholder="Search captures"
+        placeholderTextColor={colors.textMuted}
+        returnKeyType="search"
+        clearButtonMode="while-editing"
+        style={styles.searchInput}
+      />
+      <View style={styles.typeFilterRow}>
+        {([{ value: "all", label: "All" }, ...CAPTURE_TYPES] as const).map(type => {
+          const selected = typeFilter === type.value;
+          return (
+            <Pressable key={type.value} accessibilityRole="button"
+              accessibilityState={{ selected }} accessibilityLabel={`Filter by ${type.label}`}
+              onPress={() => setTypeFilter(type.value)}
+              style={[styles.typeFilterChip, selected && styles.typeChipSelected]}>
+              <Text style={[styles.filterText, selected && styles.filterTextSelected]}>{type.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
       {loading ? (
         <ActivityIndicator style={styles.loader} />
       ) : (
         <FlatList
-          data={captures}
+          data={visibleCaptures}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
             <Text style={styles.empty}>
-              {viewStatus === "inbox" ? "Nothing captured yet." : "No processed captures yet."}
+              {search.trim() || typeFilter !== "all" ? "No captures match these filters." : viewStatus === "inbox" ? "Nothing captured yet." : "No processed captures yet."}
             </Text>
           }
           renderItem={({ item }) => (
@@ -184,15 +217,15 @@ export function HomeScreen() {
               <Text style={styles.captureContent}>{item.content}</Text>
               <View style={styles.itemActions}>
                 {viewStatus === "inbox" ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Mark ${item.type} as processed`} hitSlop={8} onPress={() => void changeStatus(item, "processed")}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Mark ${item.type} as processed`} hitSlop={8} style={styles.actionButton} onPress={() => void changeStatus(item, "processed")}>
                     <Text style={styles.actionText}>Mark processed</Text>
                   </Pressable>
                 ) : (
-                  <Pressable accessibilityRole="button" accessibilityLabel="Move capture back to inbox" hitSlop={8} onPress={() => void changeStatus(item, "inbox")}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Move capture back to inbox" hitSlop={8} style={styles.actionButton} onPress={() => void changeStatus(item, "inbox")}>
                     <Text style={styles.actionText}>Move to inbox</Text>
                   </Pressable>
                 )}
-                <Pressable accessibilityRole="button" accessibilityLabel="Archive capture" hitSlop={8} onPress={() => void changeStatus(item, "archived")}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Archive capture" hitSlop={8} style={styles.actionButton} onPress={() => void changeStatus(item, "archived")}>
                   <Text style={styles.archiveText}>Archive</Text>
                 </Pressable>
               </View>
@@ -220,6 +253,9 @@ const styles = StyleSheet.create({
   saveButtonDisabled: { opacity: 0.45 },
   saveButtonText: { color: colors.white, fontSize: 14, fontWeight: "700" },
   listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 26, marginBottom: 12 },
+  searchInput: { minHeight: 46, borderRadius: 13, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, color: colors.ink, fontSize: 14, marginBottom: 10 },
+  typeFilterRow: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginBottom: 4 },
+  typeFilterChip: { minHeight: 36, justifyContent: "center", paddingHorizontal: 12, borderRadius: 18, backgroundColor: colors.surfaceMuted },
   sectionTitle: { color: colors.ink, fontSize: 19, fontWeight: "700" },
   filterRow: { flexDirection: "row", gap: 6 },
   filterChip: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 16, backgroundColor: colors.surfaceMuted },
@@ -232,7 +268,8 @@ const styles = StyleSheet.create({
   captureType: { color: colors.violet, fontSize: 10, fontWeight: "800", letterSpacing: 1 },
   captureDate: { color: colors.textMuted, fontSize: 11 },
   captureContent: { color: "#343957", fontSize: 14, lineHeight: 21, marginTop: 10 },
-  itemActions: { flexDirection: "row", gap: 20, marginTop: 14 },
+  itemActions: { flexDirection: "row", gap: 12, marginTop: 14, flexWrap: "wrap" },
+  actionButton: { minHeight: 40, justifyContent: "center", paddingHorizontal: 4 },
   actionText: { color: colors.violet, fontSize: 12, fontWeight: "700" },
   archiveText: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
   empty: { color: colors.textMuted, textAlign: "center", paddingVertical: 30, fontSize: 13 },
