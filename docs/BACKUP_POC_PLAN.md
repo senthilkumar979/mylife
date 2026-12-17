@@ -256,3 +256,66 @@ Benchmark Argon2id derivation separately so its intentionally expensive cost doe
 Proposed acceptance targets remain provisional: bounded memory that does not scale with total archive size, 500 MB fixture without memory termination, and no more than 25% slower than one-shot for comparable work unless measured reliability/memory gains justify the difference.
 
 **Status:** Source/API review only. No package install, build, benchmark or device test has been performed.
+
+
+## 14. Cross-platform Secretstream candidate review — 2026-12-17
+
+This section records a follow-up source-level review. It does not approve a package or claim runtime compatibility.
+
+### Browser candidate — libsodium.js
+
+The official `jedisct1/libsodium.js` project publishes `libsodium-wrappers-sumo`, whose README demonstrates the Secretstream API:
+- `crypto_secretstream_xchacha20poly1305_init_push`;
+- `crypto_secretstream_xchacha20poly1305_push`;
+- `crypto_secretstream_xchacha20poly1305_init_pull`;
+- `crypto_secretstream_xchacha20poly1305_pull`;
+- explicit state cleanup using `sodium.free(state)`.
+
+The sumo wrapper is the relevant browser package because it exposes the broader function set. The reviewed npm page reports version 0.8.4. This is a credible browser implementation candidate, not yet a validated MyLife dependency. Pin and test an exact version; verify browser bundling, worker strategy, memory behaviour and the precise AAD/tag/state semantics used by the native counterpart.
+
+References:
+- https://github.com/jedisct1/libsodium.js
+- https://www.npmjs.com/package/libsodium-wrappers-sumo
+
+### Additional native candidate — @ammarahmed/react-native-sodium
+
+The published README for `@ammarahmed/react-native-sodium@2.0.0-alpha.3` documents:
+- native file encryption/decryption using libsodium Secretstream in 512 KiB chunks;
+- Argon2-based password key derivation;
+- precompiled libsodium binaries;
+- an example app with round-trip, chunk-boundary, error and benchmark tests.
+
+However, its documented `deriveKey()` uses **Argon2i13**, with 8 MiB memory and 3 passes. Its separate `hashPassword()` uses Argon2id13 for a server-side login hash; that is not documented as the backup encryption key derivation API. The current MyLife decision requires Argon2id producing a 256-bit key, with policy-controlled KDF parameters stored in the archive. Therefore this package does **not** meet the approved KDF requirement as documented and must not be adopted as-is.
+
+Additional practical risks:
+- The reviewed release is an alpha, not a stable release.
+- The README documents an iOS simulator arm64 exclusion because the bundled library lacks an arm64-simulator slice.
+- Android requires a manual Gradle subproject include.
+- Its file API writes ciphertext into a package-managed cache directory and has package-specific metadata/format; it is not automatically compatible with the MyLife envelope.
+- Its benchmark figures are emulator results supplied by the package author, not MyLife measurements.
+
+Possible next action only if this candidate remains attractive: inspect the exact 2.0.0-alpha.3 source and native implementation to determine whether a direct, configurable Argon2id `crypto_pwhash` API can be exposed safely without changing the library's cryptographic primitives. Otherwise reject it for MyLife's approved KDF policy.
+
+Reference:
+- https://www.npmjs.com/package/@ammarahmed/react-native-sodium
+
+### Reassessment — sodium-friends/react-native-libsodium
+
+The GitHub repository metadata reports a last push in April 2022, 9 stars and 2 open issues. Its README lists Secretstream constants, but the available evidence does not establish current maintenance or compatibility with Expo SDK 58 / React Native 0.88 / New Architecture. This candidate should be treated as **stale / high risk**, not the leading implementation choice. Do not spend POC time on it unless new maintainer activity or a maintained fork is demonstrated.
+
+Reference:
+- https://github.com/sodium-friends/react-native-libsodium
+
+### Current candidate disposition
+
+| Candidate | Secretstream | Approved Argon2id KDF | Disposition |
+|---|---|---|---|
+| `sodium-friends/react-native-libsodium` | API documented | Not established | High maintenance/compatibility risk; deprioritise |
+| `@ammarahmed/react-native-sodium@2.0.0-alpha.3` | File API documented | No; documented `deriveKey` is Argon2i13 | Reject as-is; source inspection only if Argon2id can be exposed cleanly |
+| `libsodium-wrappers-sumo@0.8.4` | API documented | Browser Argon2id support needs exact fixture verification | Browser candidate for POC |
+| `serenity-kit/react-native-libsodium` | Not shown in inspected API listing | Requires verification | Do not assume Secretstream support |
+| `react-native-quick-crypto` 1.x | Not shown in inspected coverage | Argon2id coverage documented | Not a Secretstream binding |
+
+**Decision:** No native Secretstream binding is currently approved. Do not weaken the approved Argon2id requirement to fit a package. Prefer a maintained native Expo module wrapping upstream libsodium if no existing binding exposes the exact Secretstream and Argon2id APIs with acceptable maintenance and build compatibility.
+
+**Status:** Source/documentation review only. No package was installed, no code was built, and no crypto fixture or physical-device test was run.
