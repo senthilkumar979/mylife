@@ -57,6 +57,13 @@ See [Backup and Restore Design](BACKUP_RESTORE_DESIGN.md), [Backup Feasibility S
 
 Notification delivery and background execution must remain best-effort; do not promise exact-time delivery.
 
+## Design and AI contribution foundation
+
+- [x] Add shared design tokens and reusable surface/navigation components.
+- [x] Add a local-first Today dashboard using routine progress and Quick Capture inbox data.
+- [x] Add mandatory AI design and implementation guidance in `docs/AI_DESIGN_PRINCIPLES.md` and root `AGENTS.md`.
+- [ ] Complete shared component adoption, dark appearance, accessibility audit and physical-device visual QA.
+
 ## Engineering rules
 
 - The SQLite database in persistent app storage is the local source of truth.
