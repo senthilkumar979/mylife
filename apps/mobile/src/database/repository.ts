@@ -9,6 +9,8 @@ export type QuickCapture = {
   type: QuickCaptureType;
   captured_at: string;
   status: QuickCaptureStatus;
+  converted_task_id?: string | null;
+  converted_kind?: "task" | "note" | "readingIdea" | null;
 };
 
 export type RoutineInput = {
@@ -93,7 +95,7 @@ export async function listQuickCaptures(
   status: QuickCaptureStatus = "inbox"
 ): Promise<QuickCapture[]> {
   return db.getAllAsync<QuickCapture>(
-    `SELECT id, content, type, captured_at, status
+    `SELECT id, content, type, captured_at, status, converted_task_id, converted_kind
      FROM quick_captures
      WHERE status = ?
      ORDER BY captured_at DESC
@@ -1227,24 +1229,39 @@ export async function getExpensePeriodSummary(
 
 export type QuickTaskPriority = "low" | "normal" | "high";
 export type QuickTask = {
-  id: string; title: string; due_date: string | null; priority: QuickTaskPriority;
+  id: string; title: string; description: string | null; due_date: string | null; priority: QuickTaskPriority;
   is_completed: number; completed_at: string | null; created_at: string; updated_at: string;
 };
 
-export async function createQuickTask(db: SQLiteDatabase, input: { title: string; dueDate?: string | null; priority?: QuickTaskPriority }): Promise<QuickTask> {
+export async function createQuickTask(
+  db: SQLiteDatabase,
+  input: { title: string; description?: string | null; dueDate?: string | null; priority?: QuickTaskPriority }
+): Promise<QuickTask> {
   const title = input.title.trim();
   if (!title) throw new Error("Task title cannot be empty.");
   if (title.length > 160) throw new Error("Task title must be 160 characters or fewer.");
+  const description = input.description?.trim() || null;
+  if (description && description.length > 2000) throw new Error("Task description must be 2000 characters or fewer.");
   const dueDate = input.dueDate?.trim() || null;
   if (dueDate) validateLocalDate(dueDate, "Task due date");
   const priority = input.priority ?? "normal";
   if (!["low", "normal", "high"].includes(priority)) throw new Error("Choose a valid task priority.");
   const now = new Date().toISOString();
-  const task: QuickTask = { id: await createId(db), title, due_date: dueDate, priority, is_completed: 0, completed_at: null, created_at: now, updated_at: now };
+  const task: QuickTask = {
+    id: await createId(db),
+    title,
+    description,
+    due_date: dueDate,
+    priority,
+    is_completed: 0,
+    completed_at: null,
+    created_at: now,
+    updated_at: now
+  };
   await db.runAsync(
-    `INSERT INTO quick_tasks (id, title, due_date, priority, is_completed, completed_at, created_at, updated_at)
-     VALUES (?, ?, ?, ?, 0, NULL, ?, ?)`,
-    task.id, task.title, task.due_date, task.priority, now, now
+    `INSERT INTO quick_tasks (id, title, description, due_date, priority, is_completed, completed_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, 0, NULL, ?, ?)`,
+    task.id, task.title, task.description, task.due_date, task.priority, now, now
   );
   return task;
 }

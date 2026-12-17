@@ -20,6 +20,7 @@ import {
   type QuickCaptureStatus,
   type QuickCaptureType
 } from "../database/repository";
+import { convertCaptureAsKind, convertCaptureToTask } from "../database/todayRepository";
 import { syncTodayWidget } from "../widgets/syncTodayWidget";
 
 const CAPTURE_TYPES: { value: QuickCaptureType; label: string }[] = [
@@ -224,6 +225,54 @@ export function HomeScreen() {
                   <Pressable accessibilityRole="button" accessibilityLabel="Move capture back to inbox" hitSlop={8} style={styles.actionButton} onPress={() => void changeStatus(item, "inbox")}>
                     <Text style={styles.actionText}>Move to inbox</Text>
                   </Pressable>
+                )}
+                {!item.converted_task_id && !item.converted_kind ? (
+                  <>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Convert capture to task"
+                      hitSlop={8}
+                      style={styles.actionButton}
+                      onPress={() => {
+                        void convertCaptureToTask(db, item.id)
+                          .then(async () => {
+                            await syncTodayWidget(db);
+                            await refresh();
+                          })
+                          .catch(cause => setError(cause instanceof Error ? cause.message : "Unable to convert capture."));
+                      }}
+                    >
+                      <Text style={styles.actionText}>To task</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Keep capture as note"
+                      hitSlop={8}
+                      style={styles.actionButton}
+                      onPress={() => {
+                        void convertCaptureAsKind(db, item.id, "note")
+                          .then(refresh)
+                          .catch(cause => setError(cause instanceof Error ? cause.message : "Unable to convert capture."));
+                      }}
+                    >
+                      <Text style={styles.actionText}>As note</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Mark capture as reading idea"
+                      hitSlop={8}
+                      style={styles.actionButton}
+                      onPress={() => {
+                        void convertCaptureAsKind(db, item.id, "readingIdea")
+                          .then(refresh)
+                          .catch(cause => setError(cause instanceof Error ? cause.message : "Unable to convert capture."));
+                      }}
+                    >
+                      <Text style={styles.actionText}>Reading idea</Text>
+                    </Pressable>
+                  </>
+                ) : (
+                  <Text style={styles.archiveText}>{item.converted_task_id ? "Linked task" : `Saved as ${item.converted_kind}`}</Text>
                 )}
                 <Pressable accessibilityRole="button" accessibilityLabel="Archive capture" hitSlop={8} style={styles.actionButton} onPress={() => void changeStatus(item, "archived")}>
                   <Text style={styles.archiveText}>Archive</Text>

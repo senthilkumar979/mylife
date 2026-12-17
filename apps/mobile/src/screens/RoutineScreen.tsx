@@ -27,12 +27,25 @@ import {
   type RoutineSchedule
 } from "../database/repository";
 import { syncTodayWidget } from "../widgets/syncTodayWidget";
+import {
+  getRoutineAdherence,
+  listRoutineCompletionDates,
+  listRoutineDayMarks,
+  markRoutineDay
+} from "../database/todayRepository";
+import { RoutineHistoryStrip } from "../components/RoutineHistoryStrip";
 
 const DAYS = [
   { label: "S", value: 0 }, { label: "M", value: 1 }, { label: "T", value: 2 },
   { label: "W", value: 3 }, { label: "T", value: 4 }, { label: "F", value: 5 },
   { label: "S", value: 6 }
 ];
+
+const ROUTINE_TEMPLATES = [
+  { name: "Morning stretch", category: "Health", target: "1" },
+  { name: "Deep work block", category: "Focus", target: "1" },
+  { name: "Evening wind-down", category: "Wellbeing", target: "1" }
+] as const;
 
 function localDateKey() {
   const now = new Date();
@@ -50,7 +63,13 @@ export function RoutineScreen() {
   const [streaks, setStreaks] = useState<Record<string, { currentStreak: number; bestStreak: number; lastCompletedDate: string | null }>>({});
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
+  const [description, setDescription] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [target, setTarget] = useState("1");
+  const [marks, setMarks] = useState<Record<string, { local_date: string; mark: "rest" | "skipped" }[]>>({});
+  const [histories, setHistories] = useState<Record<string, string[]>>({});
+  const [adherence, setAdherence] = useState<Record<string, { completedDays: number; restDays: number; skippedDays: number; windowDays: number }>>({});
   const [time, setTime] = useState("08:00");
   const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5, 6, 0]);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -88,6 +107,18 @@ export function RoutineScreen() {
         routine.id, await getRoutineStreakStats(db, routine.id, today)
       ] as const));
       setStreaks(Object.fromEntries(streakEntries));
+      const markEntries = await Promise.all(rows.map(async routine => [
+        routine.id, await listRoutineDayMarks(db, routine.id, 14)
+      ] as const));
+      setMarks(Object.fromEntries(markEntries));
+      const historyEntries = await Promise.all(rows.map(async routine => [
+        routine.id, await listRoutineCompletionDates(db, routine.id, 14)
+      ] as const));
+      setHistories(Object.fromEntries(historyEntries));
+      const adherenceEntries = await Promise.all(rows.map(async routine => [
+        routine.id, await getRoutineAdherence(db, routine.id, 14)
+      ] as const));
+      setAdherence(Object.fromEntries(adherenceEntries));
       await syncTodayWidget(db);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load routines.");
@@ -136,6 +167,9 @@ export function RoutineScreen() {
   const resetForm = () => {
     setName("");
     setCategory("");
+    setDescription("");
+    setStartDate("");
+    setEndDate("");
     setTarget("1");
     setTime("08:00");
     setWeekdays([1, 2, 3, 4, 5, 6, 0]);
@@ -152,7 +186,14 @@ export function RoutineScreen() {
         throw new Error("Daily target must be between 1 and 100.");
       }
       if (editingId) {
-        await updateRoutine(db, editingId, { name, category, dailyTarget });
+        await updateRoutine(db, editingId, {
+          name,
+          category,
+          dailyTarget,
+          description: description.trim() || null,
+          startDate: startDate.trim() || null,
+          endDate: endDate.trim() || null
+        });
         if (time.trim()) {
           if (editingScheduleId) {
             await updateRoutineSchedule(db, editingScheduleId, { localTime: time, weekdays });
@@ -162,7 +203,14 @@ export function RoutineScreen() {
         }
         resetForm();
       } else {
-        const routine = await createRoutine(db, { name, category, dailyTarget });
+        const routine = await createRoutine(db, {
+          name,
+          category,
+          dailyTarget,
+          description: description.trim() || null,
+          startDate: startDate.trim() || null,
+          endDate: endDate.trim() || null
+        });
         if (time.trim()) {
           await addRoutineSchedule(db, routine.id, { localTime: time, weekdays });
         }
@@ -180,6 +228,9 @@ export function RoutineScreen() {
     setEditingId(routine.id);
     setName(routine.name);
     setCategory(routine.category ?? "");
+    setDescription(routine.description ?? "");
+    setStartDate(routine.start_date ?? "");
+    setEndDate(routine.end_date ?? "");
     setTarget(String(routine.daily_target));
     setTime("");
     setWeekdays([1, 2, 3, 4, 5, 6, 0]);
@@ -297,8 +348,30 @@ export function RoutineScreen() {
           </View>
           <View style={styles.formIcon}><Text style={styles.formIconText}>✦</Text></View>
         </View>
+        {!editingId && !editingScheduleId ? (
+          <View style={styles.templateRow}>
+            {ROUTINE_TEMPLATES.map(template => (
+              <Pressable
+                key={template.name}
+                accessibilityRole="button"
+                accessibilityLabel={`Use ${template.name} template`}
+                onPress={() => {
+                  setName(template.name);
+                  setCategory(template.category);
+                  setTarget(template.target);
+                }}
+                style={styles.templateChip}
+              >
+                <Text style={styles.templateText}>{template.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         <TextInput accessibilityLabel="Routine name" value={name} onChangeText={setName} placeholder="Routine name (e.g. Read 20 pages)" style={styles.input} maxLength={100} returnKeyType="next" />
         <TextInput accessibilityLabel="Routine category, optional" value={category} onChangeText={setCategory} placeholder="Category (optional)" style={styles.input} maxLength={60} returnKeyType="next" />
+        <TextInput accessibilityLabel="Routine description, optional" value={description} onChangeText={setDescription} placeholder="Description (optional)" style={styles.input} maxLength={240} />
+        <TextInput accessibilityLabel="Start date YYYY-MM-DD" value={startDate} onChangeText={setStartDate} placeholder="Start date YYYY-MM-DD (optional)" style={styles.input} maxLength={10} autoCapitalize="none" />
+        <TextInput accessibilityLabel="End date YYYY-MM-DD" value={endDate} onChangeText={setEndDate} placeholder="End date YYYY-MM-DD (optional)" style={styles.input} maxLength={10} autoCapitalize="none" />
         <View style={styles.inlineFields}>
           <View style={styles.field}>
             <Text style={styles.fieldLabel}>Daily target</Text>
@@ -356,6 +429,11 @@ export function RoutineScreen() {
                   <Text style={styles.streakCurrent}>Current streak · {streaks[item.id]?.currentStreak ?? 0} days</Text>
                   <Text style={styles.streakBest}>Best · {streaks[item.id]?.bestStreak ?? 0} days</Text>
                 </View>
+                <RoutineHistoryStrip
+                  completionDates={histories[item.id] ?? []}
+                  adherence={adherence[item.id] ?? { completedDays: 0, restDays: 0, skippedDays: 0, windowDays: 14 }}
+                  marks={marks[item.id] ?? []}
+                />
                 {itemSchedules.length ? (
                   <View style={styles.scheduleList}>
                     {itemSchedules.map(schedule => (
@@ -370,9 +448,16 @@ export function RoutineScreen() {
                   <Pressable accessibilityRole="button" accessibilityLabel={`Log completion for ${item.name}`} disabled={item.is_active !== 1 || percent === 100} onPress={() => void complete(item)} style={[styles.completeButton, (item.is_active !== 1 || percent === 100) && styles.disabled]}>
                     <Text style={styles.completeText}>{percent === 100 ? "Completed today" : "+ Log completion"}</Text>
                   </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Mark rest day for ${item.name}`} hitSlop={8} onPress={() => { void markRoutineDay(db, item.id, "rest").then(refresh); }}><Text style={styles.link}>Rest</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Skip ${item.name} today`} hitSlop={8} onPress={() => { void markRoutineDay(db, item.id, "skipped").then(refresh); }}><Text style={styles.link}>Skip</Text></Pressable>
                   <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${item.name}`} hitSlop={8} onPress={() => beginEdit(item)}><Text style={styles.link}>Edit</Text></Pressable>
                   <Pressable accessibilityRole="button" accessibilityLabel={`${item.is_active === 1 ? "Pause" : "Activate"} ${item.name}`} hitSlop={8} onPress={() => void toggleActive(item)}><Text style={styles.link}>{item.is_active === 1 ? "Pause" : "Activate"}</Text></Pressable>
                 </View>
+                {(marks[item.id] ?? []).length ? (
+                  <Text style={styles.markHistory}>
+                    Recent marks: {(marks[item.id] ?? []).slice(0, 5).map(entry => `${entry.local_date} ${entry.mark}`).join(" · ")}
+                  </Text>
+                ) : null}
               </View>
             );
           })}
@@ -417,6 +502,9 @@ const styles = StyleSheet.create({
   subtitle: { color: colors.textMuted, fontSize: 13, marginTop: 4 },
   form: { backgroundColor: colors.white, padding: 17, borderRadius: radii.card, gap: 12, borderWidth: 1, borderColor: colors.border },
   formHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 2 },
+  templateRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  templateChip: { backgroundColor: colors.violetSoft, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 7 },
+  templateText: { color: colors.violet, fontSize: 11, fontWeight: "700" },
   formEyebrow: { color: colors.violet, fontSize: 9, fontWeight: "800", letterSpacing: 1.4, marginBottom: 4 },
   formTitle: { color: colors.ink, fontSize: 17, fontWeight: "800" },
   formIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: colors.violetSoft, alignItems: "center", justifyContent: "center" },
@@ -447,6 +535,7 @@ const styles = StyleSheet.create({
   cardTitleWrap: { flex: 1, gap: 3 },
   routineName: { color: colors.ink, fontSize: 15, fontWeight: "700" },
   category: { color: colors.textMuted, fontSize: 11 },
+  markHistory: { color: colors.textMuted, fontSize: 10, marginTop: 8, lineHeight: 14 },
   progressText: { color: colors.violet, fontSize: 13, fontWeight: "800" },
   progressTrack: { height: 6, backgroundColor: colors.border, borderRadius: 4, overflow: "hidden" },
   progressFill: { height: 6, backgroundColor: colors.violet, borderRadius: 4 },
