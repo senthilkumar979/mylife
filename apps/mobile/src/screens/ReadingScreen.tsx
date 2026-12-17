@@ -397,8 +397,9 @@ export function ReadingScreen() {
             <TextInput multiline value={journalContent} onChangeText={setJournalContent} placeholder="Capture an idea, quote or observation…" placeholderTextColor={colors.textMuted} style={[styles.input, styles.journalInput]} textAlignVertical="top" maxLength={10000} />
             <TextInput value={pageReference} onChangeText={setPageReference} placeholder="Page reference (optional)" placeholderTextColor={colors.textMuted} style={styles.input} />
             <Pressable disabled={!journalContent.trim() || saving} onPress={() => void saveJournal()} style={[styles.primaryButton, (!journalContent.trim() || saving) && styles.disabled]}>
-              <Text style={styles.primaryButtonText}>Save journal entry</Text>
+              <Text style={styles.primaryButtonText}>{editingJournalId ? "Update journal entry" : "Save journal entry"}</Text>
             </Pressable>
+            {editingJournalId ? <Pressable onPress={cancelEditJournal}><Text style={styles.cancelText}>Cancel editing</Text></Pressable> : null}
           </SurfaceCard>
           <Text style={styles.sectionTitle}>Reading sessions</Text>
           {sessions.length ? sessions.slice(0, 10).map(session => (
@@ -418,6 +419,10 @@ export function ReadingScreen() {
                 {entry.page_reference ? <Text style={styles.pageReference}>PAGE {entry.page_reference}</Text> : null}
               </View>
               <Text style={styles.journalText}>{entry.content}</Text>
+              <View style={styles.journalActions}>
+                <Pressable onPress={() => beginEditJournal(entry)} accessibilityRole="button"><Text style={styles.actionText}>Edit</Text></Pressable>
+                <Pressable onPress={() => confirmDeleteJournal(entry)} accessibilityRole="button"><Text style={styles.deleteText}>Delete</Text></Pressable>
+              </View>
             </View>
           ))}
         </>
@@ -509,6 +514,7 @@ const styles = StyleSheet.create({
   emptySessions: { color: colors.textMuted, fontSize: 11, marginBottom: 10 },
   journalEntry: { backgroundColor: colors.white, borderRadius: 13, padding: 13, marginBottom: 8 },
   journalMeta: { flexDirection: "row", justifyContent: "space-between" },
+  journalActions: { flexDirection: "row", justifyContent: "flex-end", gap: 18, marginTop: 10 },
   journalType: { color: colors.violet, fontSize: 9, fontWeight: "800", letterSpacing: 1 },
   pageReference: { color: colors.textMuted, fontSize: 9, fontWeight: "700" },
   journalText: { color: colors.inkSoft, fontSize: 12, lineHeight: 18, marginTop: 7 }
