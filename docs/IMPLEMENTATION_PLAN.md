@@ -91,7 +91,9 @@ Notification delivery and background execution must remain best-effort; do not p
 - [ ] Validate v5→v6 migration, exact decimal parsing, category/type constraints, transaction persistence, date boundaries and per-currency summaries on a physical iPhone.
 - [x] Add transaction editing and confirmed deletion.
 - [x] Add current-month income/expense totals and category breakdowns, keeping EUR and INR totals separate.
-- [ ] Add lightweight monthly budgets after ledger behaviour is validated.
+- [x] Add category-specific monthly budgets with separate EUR/INR limits and transaction-derived utilisation.
+- [x] Add custom income/expense category creation and archive actions; archived categories remain attached to historical transactions.
+- [ ] Validate v6→v7 migration, budget upsert/uniqueness, category archive behaviour, overspend calculations and month boundaries on a physical iPhone.
 
 ## Design and AI contribution foundation
 
