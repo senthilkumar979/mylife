@@ -42,7 +42,7 @@ export async function saveBookCover(
   if (!/^[a-f0-9]{32}$/i.test(bookId)) {
     throw new Error("Invalid book identifier.");
   }
-  if (!sourceUri.startsWith("file://")) {
+  if (!/^(file|ph|assets-library):\\/\\//.test(sourceUri)) {
     throw new Error("The selected image is not available as a local file.");
   }
   if (fileSize != null && fileSize > MAX_BOOK_COVER_BYTES) {
