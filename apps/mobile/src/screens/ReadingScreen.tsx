@@ -4,13 +4,14 @@ import { useSQLiteContext } from "expo-sqlite";
 import { SurfaceCard } from "../components/SurfaceCard";
 import { colors, radii, spacing } from "../design/tokens";
 import {
-  addBookJournalEntry, createBook, deleteBook, listBooks, listBookJournalEntries, listReadingSessions, recordReadingSession, updateBook,
-  type Book, type BookJournalEntry, type BookJournalType, type BookStatus, type ReadingSession
+  addBookJournalEntry, createBook, deleteBook, getReadingInsights, listBooks, listBookJournalEntries, listReadingSessions, recordReadingSession, updateBook,
+  type Book, type BookJournalEntry, type BookJournalType, type BookStatus, type ReadingInsights, type ReadingSession
 } from "../database/repository";
 
 export function ReadingScreen() {
   const db = useSQLiteContext();
   const [books, setBooks] = useState<Book[]>([]);
+  const [insights, setInsights] = useState<ReadingInsights | null>(null);
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
   const [journal, setJournal] = useState<BookJournalEntry[]>([]);
   const [sessions, setSessions] = useState<ReadingSession[]>([]);
@@ -41,8 +42,9 @@ export function ReadingScreen() {
   const refresh = useCallback(async (preferredBookId?: string) => {
     try {
       setError(null);
-      const rows = await listBooks(db);
+      const [rows, readingInsights] = await Promise.all([listBooks(db), getReadingInsights(db)]);
       setBooks(rows);
+      setInsights(readingInsights);
       const selected = rows.find(book => book.id === (preferredBookId ?? selectedBookId)) ?? rows[0] ?? null;
       if (selected) {
         setSelectedBookId(selected.id);
@@ -172,6 +174,49 @@ export function ReadingScreen() {
       <Text style={styles.eyebrow}>MYLIFE · PERSONAL LIBRARY</Text>
       <Text style={styles.title}>Reading</Text>
       <Text style={styles.subtitle}>Keep your reading progress and thoughts together.</Text>
+
+      {insights ? (
+        <>
+          <Text style={styles.insightHeading}>Your reading at a glance</Text>
+          <View style={styles.insightGrid}>
+            <SurfaceCard style={styles.insightCard}>
+              <Text style={styles.insightValue}>{insights.completedBooks}</Text>
+              <Text style={styles.insightLabel}>Books completed</Text>
+            </SurfaceCard>
+            <SurfaceCard style={styles.insightCard}>
+              <Text style={styles.insightValue}>{insights.currentlyReading}</Text>
+              <Text style={styles.insightLabel}>Currently reading</Text>
+            </SurfaceCard>
+            <SurfaceCard style={styles.insightCard}>
+              <Text style={styles.insightValue}>{insights.pagesThisMonth.toLocaleString()}</Text>
+              <Text style={styles.insightLabel}>Pages this month</Text>
+            </SurfaceCard>
+            <SurfaceCard style={styles.insightCard}>
+              <Text style={styles.insightValue}>{Math.round(insights.minutesThisMonth / 60 * 10) / 10}h</Text>
+              <Text style={styles.insightLabel}>Reading time this month</Text>
+            </SurfaceCard>
+          </View>
+          <SurfaceCard style={styles.yearCard}>
+            <View style={styles.yearHeader}>
+              <Text style={styles.yearTitle}>This year</Text>
+              <Text style={styles.yearMeta}>{insights.pagesThisYear.toLocaleString()} pages · {Math.round(insights.minutesThisYear / 60 * 10) / 10} hours</Text>
+            </View>
+            <Text style={styles.chartTitle}>Pages read · last 6 months</Text>
+            {insights.months.length ? insights.months.map(item => {
+              const maxPages = Math.max(1, ...insights.months.map(month => month.pagesRead));
+              const [year, month] = item.month.split("-").map(Number);
+              const label = new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: "short" });
+              return (
+                <View key={item.month} style={styles.monthRow}>
+                  <Text style={styles.monthLabel}>{label}</Text>
+                  <View style={styles.monthTrack}><View style={[styles.monthFill, { width: (item.pagesRead / maxPages * 100) + "%" }]} /></View>
+                  <Text style={styles.monthValue}>{item.pagesRead}</Text>
+                </View>
+              );
+            }) : <Text style={styles.emptySessions}>Log your first reading session to see monthly activity.</Text>}
+          </SurfaceCard>
+        </>
+      ) : null}
 
       <View style={styles.headerRow}>
         <Text style={styles.sectionTitle}>Your books · {books.length}</Text>
@@ -331,6 +376,21 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.violet, fontSize: 9, fontWeight: "800", letterSpacing: 1.8 },
   title: { color: colors.ink, fontSize: 30, fontWeight: "800", marginTop: 7 },
   subtitle: { color: colors.textMuted, fontSize: 13, marginTop: 5, marginBottom: 20 },
+  insightHeading: { color: colors.ink, fontSize: 16, fontWeight: "800", marginTop: 4, marginBottom: 10 },
+  insightGrid: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginBottom: 4 },
+  insightCard: { width: "48%", flexGrow: 1, padding: 13, gap: 3 },
+  insightValue: { color: colors.ink, fontSize: 23, fontWeight: "800" },
+  insightLabel: { color: colors.textMuted, fontSize: 10, fontWeight: "600" },
+  yearCard: { padding: 15, marginTop: 10, gap: 12, marginBottom: 6 },
+  yearHeader: { gap: 4 },
+  yearTitle: { color: colors.ink, fontSize: 14, fontWeight: "800" },
+  yearMeta: { color: colors.textMuted, fontSize: 11 },
+  chartTitle: { color: colors.inkSoft, fontSize: 11, fontWeight: "700" },
+  monthRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  monthLabel: { width: 31, color: colors.textMuted, fontSize: 10, fontWeight: "700" },
+  monthTrack: { flex: 1, height: 7, borderRadius: 8, backgroundColor: colors.surfaceMuted, overflow: "hidden" },
+  monthFill: { height: 7, borderRadius: 8, backgroundColor: colors.violet },
+  monthValue: { width: 36, textAlign: "right", color: colors.textMuted, fontSize: 10, fontWeight: "700" },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
   sectionTitle: { color: colors.ink, fontSize: 17, fontWeight: "800", marginTop: 20, marginBottom: 10 },
   addButton: { backgroundColor: colors.violetSoft, borderRadius: radii.pill, paddingHorizontal: 13, paddingVertical: 9 },
