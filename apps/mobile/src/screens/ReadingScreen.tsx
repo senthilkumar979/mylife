@@ -110,8 +110,7 @@ export function ReadingScreen() {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
-        allowsEditing: true,
-        aspect: [2, 3],
+        allowsEditing: false,
         quality: 0.85
       });
       if (result.canceled || !result.assets?.[0]) return;
@@ -142,7 +141,7 @@ export function ReadingScreen() {
         void (async () => {
           try {
             await setBookCoverPath(db, selectedBook.id, null);
-            await deleteBookCover(selectedBook.cover_path);
+            await deleteBookCover(selectedBook.cover_path).catch(() => undefined);
             await refresh(selectedBook.id);
           } catch (cause) {
             setError(cause instanceof Error ? cause.message : "Unable to remove book cover.");
