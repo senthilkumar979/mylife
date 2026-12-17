@@ -9,6 +9,8 @@ import {
   View
 } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
+import { SurfaceCard } from "../components/SurfaceCard";
+import { colors, radii, spacing } from "../design/tokens";
 import {
   addRoutineSchedule,
   createRoutine,
@@ -207,7 +209,7 @@ export function RoutineScreen() {
           {DAYS.map((day, index) => {
             const selected = weekdays.includes(day.value);
             return (
-              <Pressable key={index} onPress={() => toggleDay(day.value)} style={[styles.day, selected && styles.daySelected]}>
+              <Pressable key={index} accessibilityRole="button" accessibilityLabel={`Toggle ${["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][day.value]}`} accessibilityState={{ selected }} onPress={() => toggleDay(day.value)} style={[styles.day, selected && styles.daySelected]}>
                 <Text style={[styles.dayText, selected && styles.dayTextSelected]}>{day.label}</Text>
               </Pressable>
             );
@@ -215,7 +217,7 @@ export function RoutineScreen() {
         </View>
         <View style={styles.formActions}>
           {editingId ? <Pressable onPress={resetForm}><Text style={styles.cancelText}>Cancel</Text></Pressable> : null}
-          <Pressable disabled={!name.trim() || saving} onPress={() => void save()} style={[styles.primaryButton, (!name.trim() || saving) && styles.disabled]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={editingId ? "Save routine changes" : "Create routine"} disabled={!name.trim() || saving} onPress={() => void save()} style={[styles.primaryButton, (!name.trim() || saving) && styles.disabled]}>
             <Text style={styles.primaryButtonText}>{saving ? "Saving…" : editingId ? "Save changes" : "Create routine"}</Text>
           </Pressable>
         </View>
@@ -255,17 +257,17 @@ export function RoutineScreen() {
                     {itemSchedules.map(schedule => (
                       <View key={schedule.id} style={styles.scheduleRow}>
                         <Text style={styles.scheduleText}>{schedule.local_time} · {DAYS.filter(day => schedule.weekdays_mask & (1 << day.value)).map(day => day.label).join(" ")}</Text>
-                        <Pressable onPress={() => void removeSchedule(schedule.id)}><Text style={styles.removeText}>Remove</Text></Pressable>
+                        <Pressable accessibilityRole="button" accessibilityLabel={`Remove reminder at ${schedule.local_time}`} hitSlop={8} onPress={() => void removeSchedule(schedule.id)}><Text style={styles.removeText}>Remove</Text></Pressable>
                       </View>
                     ))}
                   </View>
                 ) : <Text style={styles.noSchedule}>No reminder schedule</Text>}
                 <View style={styles.cardActions}>
-                  <Pressable disabled={item.is_active !== 1 || percent === 100} onPress={() => void complete(item)} style={[styles.completeButton, (item.is_active !== 1 || percent === 100) && styles.disabled]}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Log completion for ${item.name}`} disabled={item.is_active !== 1 || percent === 100} onPress={() => void complete(item)} style={[styles.completeButton, (item.is_active !== 1 || percent === 100) && styles.disabled]}>
                     <Text style={styles.completeText}>{percent === 100 ? "Completed today" : "+ Log completion"}</Text>
                   </Pressable>
-                  <Pressable onPress={() => beginEdit(item)}><Text style={styles.link}>Edit</Text></Pressable>
-                  <Pressable onPress={() => void toggleActive(item)}><Text style={styles.link}>{item.is_active === 1 ? "Pause" : "Activate"}</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${item.name}`} hitSlop={8} onPress={() => beginEdit(item)}><Text style={styles.link}>Edit</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${item.is_active === 1 ? "Pause" : "Activate"} ${item.name}`} hitSlop={8} onPress={() => void toggleActive(item)}><Text style={styles.link}>{item.is_active === 1 ? "Pause" : "Activate"}</Text></Pressable>
                 </View>
               </View>
             );
@@ -277,63 +279,63 @@ export function RoutineScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F5F5FA", paddingHorizontal: 20, paddingTop: 16 },
-  hero: { backgroundColor: "#20233D", borderRadius: 26, padding: 22, overflow: "hidden", marginBottom: 22 },
+  container: { flex: 1, backgroundColor: colors.canvas, paddingHorizontal: spacing.page, paddingTop: 16 },
+  hero: { backgroundColor: colors.ink, borderRadius: radii.card, padding: 22, overflow: "hidden", marginBottom: 22 },
   heroEyebrow: { color: "#C8C5F5", fontSize: 10, fontWeight: "800", letterSpacing: 1.8 },
-  heroTitle: { color: "#FFFFFF", fontSize: 27, fontWeight: "800", marginTop: 10, letterSpacing: -0.5 },
+  heroTitle: { color: colors.white, fontSize: 27, fontWeight: "800", marginTop: 10, letterSpacing: -0.5 },
   heroSubtitle: { color: "#C4C5D8", fontSize: 13, marginTop: 5 },
   heroFooter: { flexDirection: "row", alignItems: "center", gap: 24, marginTop: 22 },
-  heroMetric: { color: "#FFFFFF", fontSize: 24, fontWeight: "800" },
+  heroMetric: { color: colors.white, fontSize: 24, fontWeight: "800" },
   heroMetricLabel: { color: "#B7B8CF", fontSize: 9, fontWeight: "700", letterSpacing: 1, marginTop: 3 },
   heroDivider: { width: 1, height: 34, backgroundColor: "#555873" },
-  heroOrb: { position: "absolute", width: 150, height: 150, borderRadius: 75, backgroundColor: "#8067E8", opacity: 0.25, right: -48, top: -55 },
+  heroOrb: { position: "absolute", width: 150, height: 150, borderRadius: 75, backgroundColor: colors.violet, opacity: 0.25, right: -48, top: -55 },
   sectionIntro: { marginBottom: 16 },
-  title: { color: "#20233D", fontSize: 25, fontWeight: "800", letterSpacing: -0.4 },
-  subtitle: { color: "#777A91", fontSize: 13, marginTop: 4 },
-  form: { backgroundColor: "#FFFFFF", padding: 17, borderRadius: 22, gap: 12, borderWidth: 1, borderColor: "#ECECF3" },
+  title: { color: colors.ink, fontSize: 25, fontWeight: "800", letterSpacing: -0.4 },
+  subtitle: { color: colors.textMuted, fontSize: 13, marginTop: 4 },
+  form: { backgroundColor: colors.white, padding: 17, borderRadius: radii.card, gap: 12, borderWidth: 1, borderColor: colors.border },
   formHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 2 },
-  formEyebrow: { color: "#8067E8", fontSize: 9, fontWeight: "800", letterSpacing: 1.4, marginBottom: 4 },
-  formTitle: { color: "#20233D", fontSize: 17, fontWeight: "800" },
-  formIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: "#F0ECFF", alignItems: "center", justifyContent: "center" },
-  formIconText: { color: "#8067E8", fontSize: 21, fontWeight: "700" },
-  input: { borderWidth: 1, borderColor: "#E7E7F0", borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10, color: "#20233D", fontSize: 14 },
+  formEyebrow: { color: colors.violet, fontSize: 9, fontWeight: "800", letterSpacing: 1.4, marginBottom: 4 },
+  formTitle: { color: colors.ink, fontSize: 17, fontWeight: "800" },
+  formIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: colors.violetSoft, alignItems: "center", justifyContent: "center" },
+  formIconText: { color: colors.violet, fontSize: 21, fontWeight: "700" },
+  input: { borderWidth: 1, borderColor: "#E7E7F0", borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10, color: colors.ink, fontSize: 14 },
   inlineFields: { flexDirection: "row", gap: 10 },
   field: { flex: 1, gap: 5 },
-  fieldLabel: { color: "#777A91", fontSize: 11, fontWeight: "600" },
-  smallInput: { borderWidth: 1, borderColor: "#E7E7F0", borderRadius: 9, paddingHorizontal: 10, paddingVertical: 8, color: "#20233D", fontSize: 14 },
+  fieldLabel: { color: colors.textMuted, fontSize: 11, fontWeight: "600" },
+  smallInput: { borderWidth: 1, borderColor: "#E7E7F0", borderRadius: 9, paddingHorizontal: 10, paddingVertical: 8, color: colors.ink, fontSize: 14 },
   daysRow: { flexDirection: "row", justifyContent: "space-between" },
-  day: { width: 32, height: 32, borderRadius: 16, backgroundColor: "#F0EFF8", alignItems: "center", justifyContent: "center" },
-  daySelected: { backgroundColor: "#8067E8" },
-  dayText: { color: "#777A91", fontSize: 11, fontWeight: "700" },
-  dayTextSelected: { color: "#FFFFFF" },
+  day: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surfaceMuted, alignItems: "center", justifyContent: "center" },
+  daySelected: { backgroundColor: colors.violet },
+  dayText: { color: colors.textMuted, fontSize: 11, fontWeight: "700" },
+  dayTextSelected: { color: colors.white },
   formActions: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 16 },
-  primaryButton: { backgroundColor: "#8067E8", paddingHorizontal: 16, paddingVertical: 11, borderRadius: 10 },
-  primaryButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
-  cancelText: { color: "#777A91", fontSize: 12, fontWeight: "600" },
+  primaryButton: { backgroundColor: colors.violet, paddingHorizontal: 16, paddingVertical: 11, borderRadius: 10 },
+  primaryButtonText: { color: colors.white, fontSize: 12, fontWeight: "700" },
+  cancelText: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
   disabled: { opacity: 0.4 },
   listHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 20, marginBottom: 10 },
-  sectionTitle: { color: "#20233D", fontSize: 18, fontWeight: "700" },
-  link: { color: "#8067E8", fontSize: 12, fontWeight: "700" },
+  sectionTitle: { color: colors.ink, fontSize: 18, fontWeight: "700" },
+  link: { color: colors.violet, fontSize: 12, fontWeight: "700" },
   list: { gap: 10, paddingBottom: 28 },
-  routineCard: { backgroundColor: "#FFFFFF", borderRadius: 14, padding: 14, gap: 8 },
+  routineCard: { backgroundColor: colors.white, borderRadius: radii.card, padding: spacing.card, gap: 8 },
   inactiveCard: { opacity: 0.65 },
   cardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   cardTitleWrap: { flex: 1, gap: 3 },
-  routineName: { color: "#20233D", fontSize: 15, fontWeight: "700" },
-  category: { color: "#9698AA", fontSize: 11 },
-  progressText: { color: "#8067E8", fontSize: 13, fontWeight: "800" },
-  progressTrack: { height: 6, backgroundColor: "#EEEFF6", borderRadius: 4, overflow: "hidden" },
-  progressFill: { height: 6, backgroundColor: "#8067E8", borderRadius: 4 },
-  progressCaption: { color: "#777A91", fontSize: 10 },
+  routineName: { color: colors.ink, fontSize: 15, fontWeight: "700" },
+  category: { color: colors.textMuted, fontSize: 11 },
+  progressText: { color: colors.violet, fontSize: 13, fontWeight: "800" },
+  progressTrack: { height: 6, backgroundColor: colors.border, borderRadius: 4, overflow: "hidden" },
+  progressFill: { height: 6, backgroundColor: colors.violet, borderRadius: 4 },
+  progressCaption: { color: colors.textMuted, fontSize: 10 },
   scheduleList: { gap: 5 },
   scheduleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  scheduleText: { color: "#6E6A64", fontSize: 11 },
-  removeText: { color: "#8067E8", fontSize: 10, fontWeight: "600" },
-  noSchedule: { color: "#9698AA", fontSize: 11, fontStyle: "italic" },
+  scheduleText: { color: colors.inkSoft, fontSize: 11 },
+  removeText: { color: colors.violet, fontSize: 10, fontWeight: "600" },
+  noSchedule: { color: colors.textMuted, fontSize: 11, fontStyle: "italic" },
   cardActions: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 4 },
-  completeButton: { backgroundColor: "#F0ECFF", paddingHorizontal: 10, paddingVertical: 8, borderRadius: 9 },
-  completeText: { color: "#7057D6", fontSize: 11, fontWeight: "700" },
-  empty: { color: "#777A91", textAlign: "center", paddingVertical: 22, fontSize: 12 },
-  error: { color: "#C74755", fontSize: 12, marginBottom: 6 },
+  completeButton: { backgroundColor: colors.violetSoft, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 9 },
+  completeText: { color: colors.violet, fontSize: 11, fontWeight: "700" },
+  empty: { color: colors.textMuted, textAlign: "center", paddingVertical: 22, fontSize: 12 },
+  error: { color: colors.danger, fontSize: 12, marginBottom: 6 },
   loader: { marginTop: 20 }
 });
