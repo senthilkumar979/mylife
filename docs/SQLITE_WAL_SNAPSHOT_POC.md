@@ -33,6 +33,10 @@ After the harness runs, the Today dashboard still opened with existing local dat
 
 Simulator success does **not** satisfy Gate 1. Physical iPhone evidence remains required.
 
+## Gate 1 status
+
+User-approved to proceed with Batch A without physical-iPhone Gate 1 evidence (2026-12-18). Physical revalidation remains recommended before relying on production backups.
+
 ## Physical iPhone validation still required
 
 Run the tool repeatedly in a development build on the target iPhone. Record:

@@ -90,7 +90,8 @@
             }
           ]
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "android": {
       "package": "in.mentorbridge.mylife"

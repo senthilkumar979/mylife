@@ -16,6 +16,8 @@ import { YearInReviewScreen } from "./src/screens/YearInReviewScreen";
 import { MilestonesScreen } from "./src/screens/MilestonesScreen";
 import { MoreScreen } from "./src/screens/MoreScreen";
 import { BackupSnapshotPocScreen } from "./src/screens/BackupSnapshotPocScreen";
+import { BackupScreen } from "./src/screens/BackupScreen";
+import { CryptoPocScreen } from "./src/screens/CryptoPocScreen";
 import { colors } from "./src/design/tokens";
 import "./src/widgets/registerTodayWidget";
 import "./src/widgets/registerRoutineWidget";
@@ -93,7 +95,9 @@ function MainApp() {
       {tab === "wisdom" ? <WisdomScreen /> : null}
       {tab === "yearReview" ? <YearInReviewScreen onBack={() => setTab("home")} /> : null}
       {tab === "milestones" ? <MilestonesScreen onBack={() => setTab("home")} /> : null}
+      {tab === "backup" ? <BackupScreen onBack={() => setTab("more")} /> : null}
       {tab === "backupPoc" && __DEV__ ? <BackupSnapshotPocScreen onBack={() => setTab("more")} /> : null}
+      {tab === "cryptoPoc" && __DEV__ ? <CryptoPocScreen onBack={() => setTab("more")} /> : null}
       {tab !== "home" ? <BottomTabBar selected={tab === "routines" || tab === "capture" ? tab : "more"} onSelect={setTab} /> : null}
     </SafeAreaView>
   );

@@ -36,6 +36,8 @@ PODS:
     - ExpoModulesCore
   - ExpoAsset (58.0.21):
     - ExpoModulesCore
+  - ExpoDocumentPicker (58.0.5):
+    - ExpoModulesCore
   - ExpoDomWebView (58.0.2):
     - ExpoModulesCore
   - ExpoFileSystem (58.0.18):
@@ -81,6 +83,8 @@ PODS:
     - ExpoModulesJSI
   - ExpoNotifications (58.1.12):
     - ExpoModulesCore
+  - ExpoSecureStore (58.0.4):
+    - ExpoModulesCore
   - ExpoSharing (58.0.24):
     - ExpoModulesCore
   - ExpoSQLite (58.0.19):
@@ -103,6 +107,8 @@ PODS:
   - hermes-engine (260318099.0.5):
     - hermes-engine/Pre-built (= 260318099.0.5)
   - hermes-engine/Pre-built (260318099.0.5)
+  - MylifeSodium (0.1.0):
+    - ExpoModulesCore
   - RCT-Folly (2024.11.18.00):
     - RCT-Folly/Default (= 2024.11.18.00)
     - ReactNativeDependencies
@@ -1843,6 +1849,7 @@ DEPENDENCIES:
   - "Expo (from `../node_modules/.pnpm/expo@58.1.4_@babel+core@7.29.20_@expo+dom-webview@58.0.2_expo-widgets@58.0.34_react-native@0._wnhnzxwbg2yodhhgtght3jawuq/node_modules/expo`)"
   - "ExpoApplication (from `../node_modules/.pnpm/expo-application@58.1.2_expo@58.1.4/node_modules/expo-application/ios`)"
   - "ExpoAsset (from `../node_modules/.pnpm/expo-asset@58.0.21_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_re_qe4mux3c4veqk3yuyit3y2t574/node_modules/expo-asset/ios`)"
+  - "ExpoDocumentPicker (from `../node_modules/.pnpm/expo-document-picker@58.0.5_expo@58.1.4/node_modules/expo-document-picker/ios`)"
   - "ExpoDomWebView (from `../node_modules/.pnpm/@expo+dom-webview@58.0.2_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19._r5xmlu3n64kn5qzk3zdysmqzn4/node_modules/@expo/dom-webview/ios`)"
   - "ExpoFileSystem (from `../node_modules/.pnpm/expo-file-system@58.0.18_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_react@19.3.0_/node_modules/expo-file-system/ios/ExpoFileSystem.podspec`)"
   - "ExpoFont (from `../node_modules/.pnpm/expo-font@58.0.12_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_react@19.3.0__react@19.3.0/node_modules/expo-font/ios/ExpoFont.podspec`)"
@@ -1853,6 +1860,7 @@ DEPENDENCIES:
   - "ExpoModulesJSI (from `../node_modules/.pnpm/expo-modules-jsi@58.0.24_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_react@19.3.0_/node_modules/expo-modules-jsi/apple`)"
   - "ExpoModulesWorklets (from `../node_modules/.pnpm/expo-modules-core@58.2.3_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_react@19.3.0__react@19.3.0/node_modules/expo-modules-core/ExpoModulesWorklets.podspec`)"
   - "ExpoNotifications (from `../node_modules/.pnpm/expo-notifications@58.1.12_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@1_riwjao4wy4bujrh3lxiezjcpoa/node_modules/expo-notifications/ios`)"
+  - "ExpoSecureStore (from `../node_modules/.pnpm/expo-secure-store@58.0.4_expo@58.1.4/node_modules/expo-secure-store/ios`)"
   - "ExpoSharing (from `../node_modules/.pnpm/expo-sharing@58.0.24_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4__epl4wusfpgx3iyq5jnzytlj32e/node_modules/expo-sharing/ios`)"
   - "ExpoSQLite (from `../node_modules/.pnpm/expo-sqlite@58.0.19_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_react@19.3.0__react@19.3.0/node_modules/expo-sqlite/ios`)"
   - "ExpoUI (from `../node_modules/.pnpm/@expo+ui@58.2.0_@babel+core@7.29.20_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@type_se34wr45d32fsy6s2eg55oa22u/node_modules/@expo/ui/ios`)"
@@ -1862,6 +1870,7 @@ DEPENDENCIES:
   - fmt (from `build/rndeps-facades/fmt`)
   - glog (from `build/rndeps-facades/glog`)
   - "hermes-engine (from `../node_modules/.pnpm/react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_react@19.3.0/node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec`)"
+  - MylifeSodium (from `../modules/mylife-sodium/ios`)
   - RCT-Folly (from `build/rndeps-facades/RCT-Folly`)
   - RCTDeprecation (from `build/rncore-facades/RCTDeprecation`)
   - RCTRequired (from `build/rncore-facades/RCTRequired`)
@@ -1956,6 +1965,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/.pnpm/expo-application@58.1.2_expo@58.1.4/node_modules/expo-application/ios"
   ExpoAsset:
     :path: "../node_modules/.pnpm/expo-asset@58.0.21_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_re_qe4mux3c4veqk3yuyit3y2t574/node_modules/expo-asset/ios"
+  ExpoDocumentPicker:
+    :path: "../node_modules/.pnpm/expo-document-picker@58.0.5_expo@58.1.4/node_modules/expo-document-picker/ios"
   ExpoDomWebView:
     :path: "../node_modules/.pnpm/@expo+dom-webview@58.0.2_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19._r5xmlu3n64kn5qzk3zdysmqzn4/node_modules/@expo/dom-webview/ios"
   ExpoFileSystem:
@@ -1976,6 +1987,8 @@ EXTERNAL SOURCES:
     :podspec: "../node_modules/.pnpm/expo-modules-core@58.2.3_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_react@19.3.0__react@19.3.0/node_modules/expo-modules-core/ExpoModulesWorklets.podspec"
   ExpoNotifications:
     :path: "../node_modules/.pnpm/expo-notifications@58.1.12_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@1_riwjao4wy4bujrh3lxiezjcpoa/node_modules/expo-notifications/ios"
+  ExpoSecureStore:
+    :path: "../node_modules/.pnpm/expo-secure-store@58.0.4_expo@58.1.4/node_modules/expo-secure-store/ios"
   ExpoSharing:
     :path: "../node_modules/.pnpm/expo-sharing@58.0.24_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4__epl4wusfpgx3iyq5jnzytlj32e/node_modules/expo-sharing/ios"
   ExpoSQLite:
@@ -1995,6 +2008,8 @@ EXTERNAL SOURCES:
   hermes-engine:
     :podspec: "../node_modules/.pnpm/react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_react@19.3.0/node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec"
     :tag: hermes-v260318099.0.5
+  MylifeSodium:
+    :path: "../modules/mylife-sodium/ios"
   RCT-Folly:
     :path: build/rndeps-facades/RCT-Folly
   RCTDeprecation:
@@ -2161,6 +2176,7 @@ SPEC CHECKSUMS:
   Expo: 54c4c24f61d55890a2d309c0e613ce807608673e
   ExpoApplication: c83355b2f69f996b5d26b64fef39228e7f1e1208
   ExpoAsset: eda9e4844b55b78d4e71a0e2de767a038f3a0806
+  ExpoDocumentPicker: 3e8fdb323db3ad2f7c8bbd21fdad3b982f1cf178
   ExpoDomWebView: b2a6d681b9d34c23b1f584321386ca8da1d36afb
   ExpoFileSystem: feac76dac29caf748a085e5a2c2e461ceb9a5daa
   ExpoFont: daea737a2e3742f9a946f2884518e70dd37011f3
@@ -2171,6 +2187,7 @@ SPEC CHECKSUMS:
   ExpoModulesJSI: e773ce22fa7cc9fb677dc70a6d31833e8c7f11c6
   ExpoModulesWorklets: cbf1f681d196eeda8b23f1f3285645433cebfb2f
   ExpoNotifications: 893ced405549d508c8682ce6175c5d9eaee18e66
+  ExpoSecureStore: d2b79661c39643665b44a2fb1369031badb9fccd
   ExpoSharing: 6a075312411fc3beaeb9a829b29f2656fd764411
   ExpoSQLite: ab8bf5403a510847899328c1447da8338a14f838
   ExpoUI: dfb807b483408d6a9305c1c172f594818b673a1a
@@ -2180,6 +2197,7 @@ SPEC CHECKSUMS:
   fmt: ba0886e864ebb21d14c98b2e12e164b8002f5b93
   glog: 3cf7cb46f743c4bc758ae3e6d9c15bd1b4cfd6d4
   hermes-engine: 7b959b934c4da11a10a433dc1577695e98d1d642
+  MylifeSodium: 6cafb30c2fd7694e09300879419a0760730e72a0
   RCT-Folly: 82921e585c0400eda46fac1068297aa9dfb035e4
   RCTDeprecation: 02160dc7c1a1aef6efe0b5b218033a59c779f751
   RCTRequired: acc9dd2d0c0be70c367a56f1dd2c539516edeb6e
