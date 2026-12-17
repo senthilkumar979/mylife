@@ -198,3 +198,61 @@ The backup foundation is not complete until:
 - Bank sync, backend, accounts or cloud database.
 - Android support unless separately approved.
 - Browser write/sync; initial web companion remains explicit import/read-only.
+
+
+## 13. Secretstream binding review — research only
+
+The user-approved format direction is libsodium `crypto_secretstream_xchacha20poly1305`. A package is not approved by this review.
+
+### Candidate findings
+
+| Candidate | Secretstream API evidence | Current assessment |
+|---|---|---|
+| `serenity-kit/react-native-libsodium` | Its published README documents XChaCha one-shot APIs and a limited wrapper surface; Secretstream methods are not shown in the inspected API listing. | Do not assume Secretstream exists. Ask maintainer / inspect exact pinned source and generated types. |
+| `sodium-friends/react-native-libsodium` | Its published API docs list Secretstream constants and push/pull/rekey methods. | Strongest API lead so far, but not approved: maintenance, Expo SDK 58 / RN 0.88 / New Architecture compatibility, browser counterpart and buffer lifecycle need validation. |
+| `react-native-quick-crypto` 1.x | Previously reviewed coverage lists Argon2id and XChaCha extended cipher, but not Secretstream API. | Not a Secretstream binding based on published coverage; retain only as a possible Argon2id candidate if compatible and independently validated. |
+
+References:
+- https://github.com/serenity-kit/react-native-libsodium
+- https://github.com/sodium-friends/react-native-libsodium
+- https://sodium-friends.github.io/docs/docs/streamencryption
+- https://margelo.github.io/react-native-quick-crypto/
+
+### Important API facts from upstream libsodium
+
+- `init_push` creates a stream state and emits a public stream header required by `init_pull`.
+- Each `push` message adds `crypto_secretstream_xchacha20poly1305_ABYTES` bytes of overhead.
+- Tags include MESSAGE, PUSH, REKEY and FINAL; tags are authenticated/encrypted as part of the stream.
+- `FINAL` marks end-of-stream and erases the prior stream key.
+- The receiver must authenticate every message and require FINAL at end-of-file. Reject any bytes after FINAL.
+- The API performs automatic rekeying before the internal counter wraps; explicit REKEY is optional.
+
+Do not infer that the React Native wrapper exposes every upstream API just because the upstream C library does.
+
+### Gate 2 revised sequence
+
+1. Inspect exact published package tarball/version, source, TypeScript declarations and native implementation for init_push, push, init_pull, pull, constants and state handling.
+2. Confirm project maintenance: recent releases/commits, open security issues, CI on supported toolchain, reproducible native builds and license.
+3. Build a minimal Expo SDK 58 / RN 0.88 physical-iPhone dev client with New Architecture.
+4. Test native round trip, wrong key, altered header/AAD/ciphertext, truncated message, missing FINAL, appended bytes after FINAL, empty stream and multi-chunk stream.
+5. Inspect ownership/copy semantics for JS/native buffers, state cleanup and zeroization. Ensure no state object or key is accidentally retained.
+6. Select a separately maintained browser implementation exposing the same Secretstream construction. Verify exact API semantics and bidirectional deterministic fixtures.
+7. Only then freeze the binary envelope framing and move to full backup integration.
+
+### Benchmark protocol
+
+Run on a physical iPhone, not simulator. Use identical deterministic compressed input fixtures of 10 MB, 100 MB and 500 MB. Compare Secretstream chunk sizes 64 KiB, 256 KiB and 1 MiB. Compare one-shot only as a fallback baseline. Perform one warm-up and five measured runs per configuration.
+
+Record:
+- encryption and decryption wall time;
+- peak resident memory (not only JS heap);
+- CPU time and UI responsiveness;
+- output size and bytes written;
+- first-chunk latency;
+- failure detection and cleanup time.
+
+Benchmark Argon2id derivation separately so its intentionally expensive cost does not hide stream-encryption performance. Report median and worst observed run; do not present estimates as measurements.
+
+Proposed acceptance targets remain provisional: bounded memory that does not scale with total archive size, 500 MB fixture without memory termination, and no more than 25% slower than one-shot for comparable work unless measured reliability/memory gains justify the difference.
+
+**Status:** Source/API review only. No package install, build, benchmark or device test has been performed.

@@ -363,7 +363,7 @@ This would preserve the selected Argon2id KDF and XChaCha20-Poly1305 cryptograph
 - Test memory use on the oldest supported iPhone with a representative multi-GB archive if that size is in product scope.
 - Review nonce/stream-header generation, key lifetime, zeroization, AAD canonicalization, and archive versioning with a security reviewer.
 
-**Current decision:** Secretstream is the leading bounded-memory encryption design candidate for further investigation. It is not approved and no current encryption format is changed by this research.
+**Current decision:** The user has approved Secretstream as MyLife's preferred versioned backup encryption format. One-shot XChaCha20-Poly1305 is retained only as a documented fallback if Secretstream fails the required gates. This approval does not approve a package, freeze binary framing, or claim runtime validation.
 
 ## 13. fflate streaming unzip clarification
 
@@ -382,3 +382,30 @@ Therefore:
 - Ensure the complete authenticated encrypted stream is finalized before treating decompressed files as eligible for restore.
 
 **Status:** Research clarification only; no library selection or runtime tests have been completed.
+
+
+## 15. Secretstream React Native binding review
+
+The user's approved format direction is libsodium `crypto_secretstream_xchacha20poly1305`. The following is a source/API review only; no dependency was installed or built.
+
+### Candidate observations
+
+- `serenity-kit/react-native-libsodium`: its published README and inspected API listing document XChaCha one-shot operations and a limited wrapper surface, but do not show Secretstream methods. Do not assume the API is present without inspecting the exact release's source and generated declarations.
+- `sodium-friends/react-native-libsodium`: its published API documentation lists Secretstream constants and push/pull/rekey methods. This is the strongest current API lead, but maintenance and compatibility with Expo SDK 58, RN 0.88 and New Architecture remain unverified.
+- `react-native-quick-crypto` 1.x: published coverage reviewed earlier does not list Secretstream APIs. Do not treat it as the Secretstream binding; it may be evaluated separately for Argon2id only if needed.
+
+References:
+- https://github.com/serenity-kit/react-native-libsodium
+- https://github.com/sodium-friends/react-native-libsodium
+- https://sodium-friends.github.io/docs/docs/streamencryption
+- https://margelo.github.io/react-native-quick-crypto/
+
+### Upstream Secretstream API facts
+
+The official API initializes a stream with `init_push`, producing a public header needed by `init_pull`. Each encrypted message carries an authentication tag and adds the documented per-message overhead. MESSAGE, PUSH, REKEY and FINAL tags have distinct semantics; the FINAL tag marks completion. The receiver must authenticate each message and require FINAL at end-of-stream. Automatic rekeying is supported.
+
+Do not infer wrapper coverage from upstream libsodium capabilities.
+
+### Next technical action
+
+Inspect exact package releases, declarations and native source; verify maintenance and build support; then build the smallest possible Expo development client on a physical iPhone. No production backup implementation should begin until native and browser fixtures pass.
