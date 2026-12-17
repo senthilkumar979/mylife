@@ -44,6 +44,10 @@ async function runSnapshotPoc(): Promise<Report> {
 
     destination = await SQLite.openDatabaseAsync(SNAPSHOT_NAME);
     await destination.execAsync("DROP TABLE IF EXISTS poc_rows;");
+    let signalFirstBatch: (() => void) | null = null;
+    const firstBatchCommitted = new Promise<void>(resolve => {
+      signalFirstBatch = resolve;
+    });
     const writer = (async () => {
       for (let index = 0; index < CONCURRENT_BATCHES; index += 1) {
         const batchId = `live-${index}`;
@@ -51,9 +55,14 @@ async function runSnapshotPoc(): Promise<Report> {
           await source!.runAsync("INSERT INTO poc_rows (id, batch_id, row_kind) VALUES (?, ?, ?)", `${batchId}-a`, batchId, "a");
           await source!.runAsync("INSERT INTO poc_rows (id, batch_id, row_kind) VALUES (?, ?, ?)", `${batchId}-b`, batchId, "b");
         });
+        if (index === 0) {
+          signalFirstBatch?.();
+          signalFirstBatch = null;
+        }
         if (index % 4 === 0) await new Promise<void>(resolve => setTimeout(resolve, 0));
       }
     })();
+    await firstBatchCommitted;
     const backup = SQLite.backupDatabaseAsync({
       sourceDatabase: source,
       sourceDatabaseName: SOURCE_NAME,
@@ -77,6 +86,9 @@ async function runSnapshotPoc(): Promise<Report> {
 
     const seedCount = await destination.getFirstAsync<{ count: number }>("SELECT COUNT(DISTINCT batch_id) AS count FROM poc_rows WHERE batch_id LIKE 'seed-%'");
     checks.push({ label: "All pre-snapshot committed rows exist", passed: seedCount?.count === SEED_BATCHES, detail: `${seedCount?.count ?? 0}/${SEED_BATCHES} baseline batches found` });
+
+    const liveCount = await destination.getFirstAsync<{ count: number }>("SELECT COUNT(DISTINCT batch_id) AS count FROM poc_rows WHERE batch_id LIKE 'live-%'");
+    checks.push({ label: "Concurrent writer reached snapshot", passed: (liveCount?.count ?? 0) >= 1, detail: `${liveCount?.count ?? 0} concurrent batches captured` });
 
     const partial = await destination.getFirstAsync<{ count: number }>(
       "SELECT COUNT(*) AS count FROM (SELECT batch_id FROM poc_rows GROUP BY batch_id HAVING COUNT(*) != 2)"
