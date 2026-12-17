@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   const result = await db.getFirstAsync<{ user_version: number }>(
@@ -32,6 +32,19 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
 
         INSERT OR REPLACE INTO app_meta (key, value)
         VALUES ('database_version', '1');
+      `);
+    }
+
+    if (currentVersion < 2) {
+      await db.execAsync(`
+        CREATE INDEX IF NOT EXISTS idx_quick_captures_status_captured_at
+          ON quick_captures(status, captured_at DESC);
+
+        CREATE INDEX IF NOT EXISTS idx_quick_captures_type_captured_at
+          ON quick_captures(type, captured_at DESC);
+
+        INSERT OR REPLACE INTO app_meta (key, value)
+        VALUES ('database_version', '2');
       `);
     }
 
