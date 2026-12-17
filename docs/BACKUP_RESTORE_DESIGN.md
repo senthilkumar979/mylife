@@ -52,7 +52,7 @@ mylife-backup/
   checksums.sha256
 ```
 
-The logical payload is compressed first, then the complete payload (manifest, database, attachments, and checksums) is encrypted as one archive. No plaintext manifest or attachment metadata is exposed outside the encrypted envelope. The archive/container implementation must be validated in the Expo native runtime before coding.
+The logical payload is compressed first, then encrypted as a Secretstream authenticated stream. No plaintext manifest or attachment metadata is exposed outside the encrypted envelope. The versioned envelope contains canonical metadata, the Secretstream initialization header, and unambiguously framed ciphertext chunks. The exact binary framing and authenticated additional-data encoding must be specified and fixture-tested before implementation.
 
 ### Manifest fields
 
@@ -201,17 +201,18 @@ The backup archive is an app recovery format. The portable export is a separatel
 - Backup status clearly distinguishes local archive creation from iCloud synchronisation.
 - Export format is documented and independent of SQLite implementation details.
 
-## 14. Encryption design — approved, not implemented
+## 14. Encryption design — Secretstream direction approved, not implemented
 
-**Decision:** v1 backup archives are encrypted with a user-managed passphrase.
+**Decision:** v1 backup archives use a user-managed passphrase and libsodium `crypto_secretstream_xchacha20poly1305` as the preferred authenticated streaming construction. One-shot XChaCha20-Poly1305 is fallback only if Secretstream fails the POC gates.
 
 ### Cryptographic envelope
 - Compress the complete logical backup payload first, then encrypt it. The manifest, database, attachments, and checksums must all be inside the encrypted payload.
 - Derive a 256-bit encryption key from the passphrase using **Argon2id**.
-- Use **XChaCha20-Poly1305** authenticated encryption (AEAD).
-- Generate a fresh cryptographically secure random salt and nonce for every archive.
-- Use a versioned envelope header containing the format version, algorithm identifiers, Argon2id parameters, salt, nonce, and ciphertext length.
-- Authenticate the header as AEAD associated data (AAD).
+- Use **XChaCha20-Poly1305 Secretstream** for authenticated chunked encryption. Store the generated Secretstream header in the versioned envelope; authenticate canonical envelope metadata as AAD on every message.
+- Generate a fresh cryptographically secure random Argon2id salt for every archive. Secretstream generates its own per-stream initialization header; do not invent or separately supply a one-shot nonce.
+- Use a versioned envelope header containing format version, algorithm identifiers, Argon2id parameters, salt, Secretstream header, chunk/framing policy and stream length metadata.
+- Define a canonical, unambiguous byte encoding for envelope metadata and authenticate those exact bytes as AAD for every Secretstream message.
+- Require exactly one authenticated FINAL tag at end-of-stream. Reject missing FINAL, malformed framing, and any trailing bytes after FINAL.
 - Use a maintained, audited libsodium implementation. Do not implement cryptographic primitives.
 - Validate native Expo compatibility and future browser compatibility before selecting the final package/integration.
 - Benchmark Argon2id parameters on supported physical iPhones. Store the parameters in each archive and enforce strict upper bounds before performing expensive KDF work.
@@ -228,16 +229,17 @@ The backup archive is an app recovery format. The portable export is a separatel
 - Provide an explicit **Forget remembered passphrase** action that deletes the Keychain item. iOS Keychain entries may survive app uninstall/reinstall with the same bundle ID, so uninstall is not a reliable secret-erasure mechanism.
 
 ### Restore and failure handling
-- Validate the envelope version and strict KDF parameter bounds before deriving a key.
-- Ask for the passphrase, derive the key, and authenticate/decrypt the archive before decompressing it.
+- Validate the envelope version, framing metadata and strict KDF parameter bounds before deriving a key.
+- Ask for the passphrase, derive the key, and authenticate/decrypt each Secretstream message into isolated bounded staging. Do not treat the stream as complete until exactly one valid FINAL tag is authenticated and no trailing bytes remain.
+- Only then decompress/validate the archive within strict output limits; do not activate any staged data before all archive checks pass.
 - Decompress only into a bounded staging area; then validate the manifest, checksums, SQLite integrity, schema, attachment references, and relationships before activation.
 - Wrong passphrase and tampered archive should produce a generic authentication/decryption failure; do not leak secret-dependent details.
-- Test wrong passphrase, truncated archive, unsupported version, modified header/ciphertext, excessive KDF parameters, archive bombs, path traversal, secret leakage, replacement-device restore, and future browser decryption.
+- Test wrong passphrase, truncated stream, missing/invalid FINAL, trailing bytes, reordered/duplicated/missing/modified chunks, unsupported version, modified authenticated header/AAD, excessive KDF parameters, archive bombs, path traversal, secret leakage, replacement-device restore, and native/browser interoperability.
 
 ## 15. Remaining engineering decisions and validation
 
 1. **Destination semantics:** validate whether the chosen iOS document-provider approach supports reliable repeated writes and background access to the selected iCloud Drive folder. If not, use an app-owned iCloud ubiquity container or require manual export; do not promise unsupported background access.
 2. **SQLite snapshot API:** validate the supported online backup mechanism against the exact Expo SDK and native SQLite version.
-3. **Archive and crypto libraries:** select and test maintained ZIP/compression, checksum, and libsodium integrations compatible with the Expo native runtime and future web importer.
+3. **Archive and crypto libraries:** select and test maintained ZIP/compression, checksum, native Secretstream binding, and browser Secretstream implementation compatible with the Expo runtime and future web importer. Benchmark one-shot only as a fallback comparison.
 
 The encryption approach is approved as a design decision, but it is not implemented or runtime-validated. This document does not claim that backup or restore is implemented.
