@@ -103,6 +103,13 @@ Notification delivery and background execution must remain best-effort; do not p
 - [x] Export any inclusive custom date range using the same CSV schema and currency-preserving format.
 - [ ] Validate Expo Sharing/file-system compatibility, CSV content and escaping, large exports, date-range boundaries, and Save to Files on a physical iPhone.
 
+## Milestone 7 — Quick Tasks
+
+- [x] Add SQLite v8 task table with optional due date, priority and completion timestamps.
+- [x] Add local task creation, Today/Upcoming/All listing, completion toggle and deletion.
+- [x] Add a focused Quick Tasks screen and navigation entry.
+- [ ] Validate v7→v8 migration, date validation, task persistence, view boundaries, completion/reopen and deletion on a physical iPhone.
+
 ## Design and AI contribution foundation
 
 - [x] Add shared design tokens and reusable surface/navigation components.

@@ -140,6 +140,15 @@ export function DashboardScreen({ onNavigate }: Props) {
               <Text style={styles.featureLink}>Open ledger  →</Text>
             </SurfaceCard>
           </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => onNavigate("tasks")} style={styles.featurePressable}>
+            <SurfaceCard accent={colors.violet} style={styles.featureCard}>
+              <View style={[styles.featureIcon, { backgroundColor: colors.violetSoft }]}><Text style={[styles.featureGlyph, { color: colors.violet }]}>✓</Text></View>
+              <Text style={styles.featureTitle}>Quick tasks</Text>
+              <Text style={styles.featureMetric}>Today & upcoming</Text>
+              <Text style={styles.featureDescription}>Keep the next few actions visible.</Text>
+              <Text style={styles.featureLink}>Open tasks  →</Text>
+            </SurfaceCard>
+          </Pressable>
         </View>
 
         <View style={styles.sectionHeading}>
