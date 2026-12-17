@@ -9,6 +9,8 @@ import {
   View
 } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
+import * as Notifications from "expo-notifications";
+import { syncRoutineNotifications } from "../notifications/routineNotifications";
 import { colors, radii, spacing } from "../design/tokens";
 import {
   addRoutineSchedule,
@@ -55,10 +57,12 @@ export function RoutineScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notificationStatus, setNotificationStatus] = useState<string>("Not enabled");
 
   const refresh = useCallback(async () => {
     try {
       setError(null);
+      await syncRoutineNotifications(db);
       const rows = await listRoutines(db, showInactive);
       setRoutines(rows);
       const scheduleEntries = await Promise.all(rows.map(async routine => [
@@ -79,6 +83,23 @@ export function RoutineScreen() {
   }, [db, showInactive]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  const enableNotifications = async () => {
+    try {
+      const current = await Notifications.getPermissionsAsync();
+      const permission = current.granted ? current : await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowBadge: false, allowSound: true } });
+      const allowed = permission.granted || permission.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
+      if (!allowed) {
+        setNotificationStatus("Permission denied in iOS Settings");
+        return;
+      }
+      setNotificationStatus("Permission granted — scheduling reminders");
+      await syncRoutineNotifications(db);
+      setNotificationStatus("Enabled");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to enable reminders.");
+    }
+  };
 
   const resetForm = () => {
     setName("");
@@ -307,7 +328,7 @@ const styles = StyleSheet.create({
   heroMetricLabel: { color: "#B7B8CF", fontSize: 9, fontWeight: "700", letterSpacing: 1, marginTop: 3 },
   heroDivider: { width: 1, height: 34, backgroundColor: "#555873" },
   heroOrb: { position: "absolute", width: 150, height: 150, borderRadius: 75, backgroundColor: colors.violet, opacity: 0.25, right: -48, top: -55 },
-  sectionIntro: { marginBottom: 16 },
+  sectionIntro: { marginBottom: 16 },\n  notificationRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 14, padding: 12, borderRadius: radii.control, backgroundColor: colors.violetSoft },\n  notificationCopy: { flex: 1, gap: 3 },\n  notificationTitle: { color: colors.ink, fontSize: 13, fontWeight: "700" },\n  notificationStatus: { color: colors.textMuted, fontSize: 11 },\n  notificationButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: radii.control, backgroundColor: colors.violet },\n  notificationButtonText: { color: colors.white, fontSize: 12, fontWeight: "700" },
   title: { color: colors.ink, fontSize: 25, fontWeight: "800", letterSpacing: -0.4 },
   subtitle: { color: colors.textMuted, fontSize: 13, marginTop: 4 },
   form: { backgroundColor: colors.white, padding: 17, borderRadius: radii.card, gap: 12, borderWidth: 1, borderColor: colors.border },
