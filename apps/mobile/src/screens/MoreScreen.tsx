@@ -30,6 +30,16 @@ export function MoreScreen({ onNavigate }: Props) {
               <Text style={styles.arrow}>›</Text>
             </Pressable>
           ))}
+          {__DEV__ ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Open SQLite snapshot proof of concept" onPress={() => onNavigate("backupPoc")} style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
+              <View style={styles.icon}><Text style={styles.glyph}>DB</Text></View>
+              <View style={styles.copy}>
+                <Text style={styles.itemTitle}>SQLite snapshot test</Text>
+                <Text style={styles.description}>Developer-only WAL backup validation</Text>
+              </View>
+              <Text style={styles.arrow}>›</Text>
+            </Pressable>
+          ) : null}
         </View>
         <Text style={styles.footer}>MyLife keeps your data on this device.</Text>
       </ScrollView>
