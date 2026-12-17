@@ -20,10 +20,10 @@ The code changes above are committed, but they are not yet runtime-validated. Do
 ## Milestone 2 — Backup and restore
 
 - [x] Define backup and restore requirements, verification sequence, retention, restore safety, and acceptance criteria.
-- [x] Decide archive encryption: user-managed passphrase, Argon2id-derived 256-bit key, XChaCha20-Poly1305 AEAD; key recovery is intentionally impossible if the passphrase is lost.
+- [x] Decide archive encryption direction: user-managed passphrase, Argon2id-derived 256-bit key, XChaCha20-Poly1305 Secretstream; key recovery is intentionally impossible if the passphrase is lost.
 - [x] Research and document candidate APIs for SQLite snapshots, iOS directory access, libsodium, and Keychain.
 - [ ] POC WAL-safe snapshot using `SQLite.backupDatabaseAsync()` with active WAL writes.
-- [ ] POC native crypto candidate (react-native-quick-crypto 1.x first; react-native-libsodium fallback) for Argon2id + XChaCha20-Poly1305 in an Expo SDK 58 development build; benchmark on iPhone and cross-test on web.
+- [ ] POC a maintained native React Native Secretstream + Argon2id binding in an Expo SDK 58 development build; benchmark on a physical iPhone and cross-test with a maintained browser Secretstream implementation. Keep one-shot XChaCha20-Poly1305 as a measured fallback only.
 - [ ] POC Keychain retrieval after first unlock during background execution; explicitly choose and document either SecureStore migration semantics or a reviewed native device-only Keychain policy.
 - [ ] POC persistent iCloud Drive directory access using a native security-scoped bookmark and coordinated writes.
 - [ ] Select and test bounded-memory archive/compression and checksum libraries.
@@ -32,7 +32,7 @@ The code changes above are committed, but they are not yet runtime-validated. Do
 - [ ] Implement seven-successful-daily-backup retention.
 - [ ] Add best-effort automatic backup scheduling and launch-time freshness check.
 
-See [Backup and Restore Design](BACKUP_RESTORE_DESIGN.md), [Backup Feasibility Spike](BACKUP_FEASIBILITY_SPIKE.md), and the [Consolidated Backup POC Plan](BACKUP_POC_PLAN.md). Research is documented; no backup or restore code is implemented yet.
+See [Backup and Restore Design](BACKUP_RESTORE_DESIGN.md), [Backup Feasibility Spike](BACKUP_FEASIBILITY_SPIKE.md), [Consolidated Backup POC Plan](BACKUP_POC_PLAN.md), and [Backup Encryption Format Decision](BACKUP_ENCRYPTION_DECISION.md). Research is documented; no backup or restore code is implemented yet.
 
 ## Milestone 3 — Routine & Reminders
 
