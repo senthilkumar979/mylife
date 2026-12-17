@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
   notificationCopy: { flex: 1, gap: 3 },
   notificationTitle: { color: colors.ink, fontSize: 13, fontWeight: "700" },
   notificationStatus: { color: colors.textMuted, fontSize: 11 },
-  notificationButton: { minHeight: 44, minWidth: 76, justifyContent: "center", alignItems: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: radii.control, backgroundColor: colors.violet },
+  notificationButton: { minHeight: 44, minWidth: 76, justifyContent: "center", alignItems: "center", paddingHorizontal: 16, borderRadius: radii.control, backgroundColor: colors.violet },
   notificationButtonText: { color: colors.white, fontSize: 12, fontWeight: "700" },
   quietHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border },
   quietToggle: { minWidth: 52, height: 32, alignItems: "center", justifyContent: "center", borderRadius: radii.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
