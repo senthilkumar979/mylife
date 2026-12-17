@@ -112,7 +112,7 @@ export async function updateQuickCaptureStatus(
 
 function validateLocalDate(value: string | null | undefined, field: string): void {
   if (value == null) return;
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value) ||
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) ||
       Number.isNaN(Date.parse(`${value}T00:00:00Z`))) {
     throw new Error(`${field} must use YYYY-MM-DD format.`);
   }
@@ -192,7 +192,7 @@ export async function addRoutineSchedule(
   routineId: string,
   input: RoutineScheduleInput
 ): Promise<RoutineSchedule> {
-  if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(input.localTime)) {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.localTime)) {
     throw new Error("Reminder time must use 24-hour HH:mm format.");
   }
   const id = await createId(db);
