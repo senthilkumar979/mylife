@@ -9,7 +9,6 @@ import {
   View
 } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
-import { SurfaceCard } from "../components/SurfaceCard";
 import { colors, radii, spacing } from "../design/tokens";
 import {
   addRoutineSchedule,
