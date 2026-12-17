@@ -10,6 +10,8 @@ import {
   View
 } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
+import { SurfaceCard } from "../components/SurfaceCard";
+import { colors, spacing } from "../design/tokens";
 import {
   createQuickCapture,
   listQuickCaptures,
@@ -93,13 +95,13 @@ export function HomeScreen() {
       <Text style={styles.title}>Quick capture</Text>
       <Text style={styles.subtitle}>Save it now. Organise it when you have time.</Text>
 
-      <View style={styles.composer}>
+      <SurfaceCard style={styles.composer} accent={colors.violet}>
         <TextInput
           accessibilityLabel="Capture content"
           multiline
           maxLength={5000}
           placeholder="What's on your mind?"
-          placeholderTextColor="#9698AA"
+          placeholderTextColor={colors.textMuted}
           value={content}
           onChangeText={setContent}
           style={styles.input}
@@ -113,6 +115,7 @@ export function HomeScreen() {
               <Pressable
                 key={type.value}
                 accessibilityRole="button"
+                accessibilityLabel={`Capture type: ${type.label}`}
                 accessibilityState={{ selected }}
                 onPress={() => setSelectedType(type.value)}
                 style={[styles.typeChip, selected && styles.typeChipSelected]}
@@ -133,7 +136,7 @@ export function HomeScreen() {
         >
           <Text style={styles.saveButtonText}>{saving ? "Saving…" : "Save capture"}</Text>
         </Pressable>
-      </View>
+      </SurfaceCard>
 
       <View style={styles.listHeader}>
         <Text style={styles.sectionTitle}>{statusLabel}</Text>
@@ -179,15 +182,15 @@ export function HomeScreen() {
               <Text style={styles.captureContent}>{item.content}</Text>
               <View style={styles.itemActions}>
                 {viewStatus === "inbox" ? (
-                  <Pressable onPress={() => void changeStatus(item, "processed")}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Mark ${item.type} as processed`} hitSlop={8} onPress={() => void changeStatus(item, "processed")}>
                     <Text style={styles.actionText}>Mark processed</Text>
                   </Pressable>
                 ) : (
-                  <Pressable onPress={() => void changeStatus(item, "inbox")}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Move capture back to inbox" hitSlop={8} onPress={() => void changeStatus(item, "inbox")}>
                     <Text style={styles.actionText}>Move to inbox</Text>
                   </Pressable>
                 )}
-                <Pressable onPress={() => void changeStatus(item, "archived")}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Archive capture" hitSlop={8} onPress={() => void changeStatus(item, "archived")}>
                   <Text style={styles.archiveText}>Archive</Text>
                 </Pressable>
               </View>
@@ -200,37 +203,37 @@ export function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingHorizontal: 22, paddingTop: 22, backgroundColor: "#F5F5FA" },
-  eyebrow: { color: "#8067E8", fontSize: 10, fontWeight: "800", letterSpacing: 2 },
-  title: { color: "#20233D", fontSize: 31, fontWeight: "800", marginTop: 8, letterSpacing: -0.6 },
-  subtitle: { color: "#777A91", fontSize: 14, marginTop: 6 },
-  composer: { backgroundColor: "#FFFFFF", borderRadius: 22, padding: 17, marginTop: 22, borderWidth: 1, borderColor: "#ECECF3" },
-  input: { minHeight: 88, maxHeight: 160, color: "#20233D", fontSize: 16, lineHeight: 23, padding: 2 },
+  container: { flex: 1, paddingHorizontal: spacing.page, paddingTop: 22, backgroundColor: colors.canvas },
+  eyebrow: { color: colors.violet, fontSize: 10, fontWeight: "800", letterSpacing: 2 },
+  title: { color: colors.ink, fontSize: 31, fontWeight: "800", marginTop: 8, letterSpacing: -0.6 },
+  subtitle: { color: colors.textMuted, fontSize: 14, marginTop: 6 },
+  composer: { backgroundColor: colors.white, borderRadius: 22, padding: 17, marginTop: 22, borderWidth: 1, borderColor: colors.border },
+  input: { minHeight: 88, maxHeight: 160, color: colors.ink, fontSize: 16, lineHeight: 23, padding: 2 },
   typeRow: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 12 },
-  typeChip: { borderRadius: 20, backgroundColor: "#F0EFF8", paddingHorizontal: 11, paddingVertical: 8 },
-  typeChipSelected: { backgroundColor: "#F0ECFF" },
-  typeText: { color: "#777A91", fontSize: 12, fontWeight: "600" },
+  typeChip: { borderRadius: 20, backgroundColor: colors.surfaceMuted, paddingHorizontal: 11, paddingVertical: 8 },
+  typeChipSelected: { backgroundColor: colors.violetSoft },
+  typeText: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
   typeTextSelected: { color: "#7057D6" },
-  saveButton: { backgroundColor: "#8067E8", borderRadius: 12, alignItems: "center", paddingVertical: 13, marginTop: 14 },
+  saveButton: { backgroundColor: colors.violet, borderRadius: 12, alignItems: "center", paddingVertical: 13, marginTop: 14 },
   saveButtonDisabled: { opacity: 0.45 },
-  saveButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
+  saveButtonText: { color: colors.white, fontSize: 14, fontWeight: "700" },
   listHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 26, marginBottom: 12 },
-  sectionTitle: { color: "#20233D", fontSize: 19, fontWeight: "700" },
+  sectionTitle: { color: colors.ink, fontSize: 19, fontWeight: "700" },
   filterRow: { flexDirection: "row", gap: 6 },
-  filterChip: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 16, backgroundColor: "#F0EFF8" },
-  filterChipSelected: { backgroundColor: "#F0ECFF" },
-  filterText: { color: "#777A91", fontSize: 11, fontWeight: "600" },
+  filterChip: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 16, backgroundColor: colors.surfaceMuted },
+  filterChipSelected: { backgroundColor: colors.violetSoft },
+  filterText: { color: colors.textMuted, fontSize: 11, fontWeight: "600" },
   filterTextSelected: { color: "#7057D6" },
   list: { gap: 10, paddingBottom: 28 },
-  captureCard: { backgroundColor: "#FFFFFF", borderRadius: 14, padding: 15 },
+  captureCard: { backgroundColor: colors.white, borderRadius: 14, padding: 15 },
   captureMeta: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  captureType: { color: "#8067E8", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
-  captureDate: { color: "#9698AA", fontSize: 11 },
+  captureType: { color: colors.violet, fontSize: 10, fontWeight: "800", letterSpacing: 1 },
+  captureDate: { color: colors.textMuted, fontSize: 11 },
   captureContent: { color: "#343957", fontSize: 14, lineHeight: 21, marginTop: 10 },
   itemActions: { flexDirection: "row", gap: 20, marginTop: 14 },
-  actionText: { color: "#8067E8", fontSize: 12, fontWeight: "700" },
-  archiveText: { color: "#777A91", fontSize: 12, fontWeight: "600" },
-  empty: { color: "#777A91", textAlign: "center", paddingVertical: 30, fontSize: 13 },
-  error: { color: "#C74755", fontSize: 12, marginTop: 8 },
+  actionText: { color: colors.violet, fontSize: 12, fontWeight: "700" },
+  archiveText: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
+  empty: { color: colors.textMuted, textAlign: "center", paddingVertical: 30, fontSize: 13 },
+  error: { color: colors.danger, fontSize: 12, marginTop: 8 },
   loader: { marginTop: 24 }
 });
