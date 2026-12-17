@@ -8,6 +8,7 @@ struct TodayWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: name, provider: WidgetsTimelineProvider(name: name)) { entry in
       WidgetsEntryView(entry: entry)
+        .widgetURL(URL(string: "mylife://today"))
     }
     .configurationDisplayName("MyLife Today")
     .description("A quick view of your routines, next reminder and capture inbox.")
@@ -21,6 +22,7 @@ struct RoutineWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: name, provider: WidgetsTimelineProvider(name: name)) { entry in
       WidgetsEntryView(entry: entry)
+        .widgetURL(URL(string: "mylife://routines"))
     }
     .configurationDisplayName("MyLife Routines")
     .description("Today's routine progress and active routines.")
@@ -34,6 +36,7 @@ struct CaptureWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: name, provider: WidgetsTimelineProvider(name: name)) { entry in
       WidgetsEntryView(entry: entry)
+        .widgetURL(URL(string: "mylife://capture"))
     }
     .configurationDisplayName("MyLife Capture")
     .description("Your quick capture inbox count and latest item.")

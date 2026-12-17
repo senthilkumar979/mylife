@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AppState } from "react-native";
+import { AppState, Linking } from "react-native";
 import { SafeAreaView, StatusBar, StyleSheet } from "react-native";
 import { SQLiteProvider, useSQLiteContext } from "expo-sqlite";
 import * as Notifications from "expo-notifications";
@@ -30,6 +30,12 @@ Notifications.setNotificationHandler({
   })
 });
 
+const WIDGET_ROUTES: Record<string, AppTab> = {
+  today: "home",
+  routines: "routines",
+  capture: "capture"
+};
+
 function MainApp() {
   const db = useSQLiteContext();
   const [tab, setTab] = useState<AppTab>("home");
@@ -47,6 +53,32 @@ function MainApp() {
     });
     return () => subscription.remove();
   }, [db]);
+
+  useEffect(() => {
+    const navigateFromUrl = (url: string) => {
+      const prefix = "mylife://";
+      if (!url.startsWith(prefix)) return;
+
+      const route = url.slice(prefix.length).split(/[/?#]/, 1)[0].toLowerCase();
+      const destination = WIDGET_ROUTES[route];
+      if (destination) setTab(destination);
+    };
+
+    const subscription = Linking.addEventListener("url", ({ url }) => {
+      navigateFromUrl(url);
+    });
+
+    void Linking.getInitialURL()
+      .then(url => {
+        if (url) navigateFromUrl(url);
+      })
+      .catch(error => {
+        console.warn("[MyLife] Unable to resolve launch URL:", error);
+      });
+
+    return () => subscription.remove();
+  }, []);
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="dark-content" />
