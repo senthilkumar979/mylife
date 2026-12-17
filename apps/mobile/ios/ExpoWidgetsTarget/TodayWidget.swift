@@ -11,6 +11,6 @@ struct TodayWidget: Widget {
     }
     .configurationDisplayName("MyLife Today")
     .description("A quick view of your routines, next reminder and capture inbox.")
-    .supportedFamilies([.systemSmall, .systemMedium])
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
   }
 }
