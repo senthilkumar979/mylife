@@ -71,7 +71,11 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
           routine_id TEXT NOT NULL
             REFERENCES routines(id) ON DELETE CASCADE,
           local_time TEXT NOT NULL
-            CHECK (length(local_time) = 5 AND local_time GLOB '[0-2][0-9]:[0-5][0-9]'),
+            CHECK (
+              length(local_time) = 5
+              AND local_time GLOB '[0-2][0-9]:[0-5][0-9]'
+              AND substr(local_time, 1, 2) BETWEEN '00' AND '23'
+            ),
           weekdays_mask INTEGER NOT NULL DEFAULT 127
             CHECK (weekdays_mask >= 1 AND weekdays_mask <= 127),
           created_at TEXT NOT NULL,
