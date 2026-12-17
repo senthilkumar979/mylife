@@ -23,8 +23,14 @@
 - PersonalMilestone: title, description, category, target date, optional progress/target/unit, status and completion date.
 - Attachment: relative path, MIME type, filename, size, checksum and creation timestamp.
 
-## Reading Tracker v1 scope\n\nThe first implementation stores book title, author, optional total pages, current page, genre, language, ISBN, status, rating and start/completion dates. Reading sessions store local session date, page range, pages read, optional duration and note. Book journal entries support notes, quotes, lessons, observations, characters and summaries with optional page references.\n\n## Derived values
-Routine streaks, reading totals, expense aggregates, task counts, Year in Review and widget snapshots should be derived from source records and be safely rebuildable.\n\nRoutine streaks count consecutive local calendar dates on which the routine meets its daily target. If today is not complete yet, the current streak is anchored to yesterday so the streak does not reset at midnight before the user has had the day to complete it. Start/end dates bound the calculation. Since completion records do not snapshot the daily target, historical streaks are evaluated against the routine's current daily target; changing that target can therefore change historical streak results.
+## Reading Tracker v1 scope
+
+The first implementation stores book title, author, optional total pages, current page, genre, language, ISBN, status, rating and start/completion dates. Reading sessions store local session date, page range, pages read, optional duration and note. Book journal entries support notes, quotes, lessons, observations, characters and summaries with optional page references.
+
+## Derived values
+Routine streaks, reading totals, expense aggregates, task counts, Year in Review and widget snapshots should be derived from source records and be safely rebuildable.
+
+Routine streaks count consecutive local calendar dates on which the routine meets its daily target. If today is not complete yet, the current streak is anchored to yesterday so the streak does not reset at midnight before the user has had the day to complete it. Start/end dates bound the calculation. Since completion records do not snapshot the daily target, historical streaks are evaluated against the routine's current daily target; changing that target can therefore change historical streak results.
 
 ## Relationships
 Routine → RoutineCompletion; Book → ReadingSession and BookJournalEntry; ExpenseCategory → ExpenseTransaction and Budget; WisdomEntry may reference Book; QuickCapture may reference Book or QuickTask; Attachment may be referenced by Book cover or receipt.
