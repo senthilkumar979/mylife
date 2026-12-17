@@ -309,6 +309,22 @@ export async function updateRoutine(
   );
 }
 
+export async function updateRoutineSchedule(
+  db: SQLiteDatabase,
+  scheduleId: string,
+  input: RoutineScheduleInput
+): Promise<void> {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.localTime)) {
+    throw new Error("Reminder time must use 24-hour HH:mm format.");
+  }
+  const weekdaysMask = weekdaysToMask(input.weekdays);
+  const result = await db.runAsync(
+    "UPDATE routine_schedules SET local_time = ?, weekdays_mask = ? WHERE id = ?",
+    input.localTime, weekdaysMask, scheduleId
+  );
+  if (result.changes === 0) throw new Error("Reminder schedule not found.");
+}
+
 export async function deleteRoutineSchedule(
   db: SQLiteDatabase,
   scheduleId: string
