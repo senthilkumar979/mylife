@@ -157,157 +157,206 @@ public class MylifeSodiumModule: Module {
     }
 
     AsyncFunction("encryptFileSecretstream") { (keyBase64: String, inputPath: String, outputPath: String, aadBase64: String, chunkSize: Int) -> [String: Any] in
-      guard let keyData = Data(base64Encoded: keyBase64), keyData.count == 32 else {
+      guard let decodedKey = Data(base64Encoded: keyBase64), decodedKey.count == 32 else {
         throw Exception(name: "InvalidKey", description: "Key must be 32-byte base64")
       }
-      guard let input = try? Data(contentsOf: URL(fileURLWithPath: inputPath)) else {
-        throw Exception(name: "ReadFailed", description: "Unable to read input file")
-      }
+      let inputURL = URL(fileURLWithPath: inputPath)
+      let outputURL = URL(fileURLWithPath: outputPath)
       let aad = Data(base64Encoded: aadBase64) ?? Data()
       let size = max(16 * 1024, min(chunkSize, 1024 * 1024))
+      guard FileManager.default.createFile(atPath: outputPath, contents: nil) else {
+        throw Exception(name: "WriteFailed", description: "Unable to create ciphertext file")
+      }
+      let input: FileHandle
+      let output: FileHandle
+      do {
+        input = try FileHandle(forReadingFrom: inputURL)
+        output = try FileHandle(forWritingTo: outputURL)
+      } catch {
+        try? FileManager.default.removeItem(at: outputURL)
+        throw Exception(name: "FileOpenFailed", description: "Unable to open backup files")
+      }
+      defer {
+        try? input.close()
+        try? output.close()
+      }
+
+      var key = [UInt8](decodedKey)
+      defer { key.withUnsafeMutableBufferPointer { sodium_memzero($0.baseAddress, $0.count) } }
       var state = crypto_secretstream_xchacha20poly1305_state()
+      defer { withUnsafeMutableBytes(of: &state) { sodium_memzero($0.baseAddress, $0.count) } }
       var header = [UInt8](repeating: 0, count: Int(crypto_secretstream_xchacha20poly1305_headerbytes()))
-      let initResult = keyData.withUnsafeBytes { keyPtr -> Int32 in
-        guard let keyAddress = keyPtr.bindMemory(to: UInt8.self).baseAddress else {
-          return -1
-        }
+      let initResult = key.withUnsafeBufferPointer { keyPtr -> Int32 in
+        guard let keyAddress = keyPtr.baseAddress else { return -1 }
         return crypto_secretstream_xchacha20poly1305_init_push(&state, &header, keyAddress)
       }
-      if initResult != 0 {
+      guard initResult == 0 else {
+        try? FileManager.default.removeItem(at: outputURL)
         throw Exception(name: "InitPushFailed", description: "Unable to init Secretstream push")
       }
-      var out = Data()
-      out.append(Data(header))
-      var offset = 0
-      var chunks = 0
-      while offset < input.count {
-        let end = min(offset + size, input.count)
-        let slice = Array(input[offset..<end])
-        let isFinal = end >= input.count
-        var cipher = [UInt8](repeating: 0, count: slice.count + Int(crypto_secretstream_xchacha20poly1305_abytes()))
-        var cipherLength: UInt64 = 0
-        let tag = isFinal ? crypto_secretstream_xchacha20poly1305_tag_final() : crypto_secretstream_xchacha20poly1305_tag_message()
-        let pushResult = slice.withUnsafeBufferPointer { slicePtr -> Int32 in
-          aad.withUnsafeBytes { aadPtr -> Int32 in
-            let aadAddress = aadPtr.bindMemory(to: UInt8.self).baseAddress
-            return crypto_secretstream_xchacha20poly1305_push(
-              &state,
-              &cipher,
-              &cipherLength,
-              slicePtr.baseAddress,
-              UInt64(slice.count),
-              aadAddress,
-              UInt64(aad.count),
-              tag
-            )
-          }
-        }
-        if pushResult != 0 {
-          throw Exception(name: "EncryptFailed", description: "Chunk encrypt failed")
-        }
-        var length = UInt32(cipherLength).bigEndian
-        withUnsafeBytes(of: &length) { out.append(contentsOf: $0) }
-        out.append(Data(cipher.prefix(Int(cipherLength))))
-        chunks += 1
-        offset = end
-      }
+
+      var bytesWritten = 0
+      var chunkCount = 0
       do {
-        try out.write(to: URL(fileURLWithPath: outputPath), options: .atomic)
+        try output.write(contentsOf: Data(header))
+        bytesWritten += header.count
+        var current = try input.read(upToCount: size) ?? Data()
+        if current.isEmpty {
+          // A zero-byte final message gives empty files an authenticated terminator.
+          current = Data()
+        }
+        var hasProcessedEmptyInput = false
+        while !current.isEmpty || !hasProcessedEmptyInput {
+          let next = try input.read(upToCount: size) ?? Data()
+          let isFinal = next.isEmpty
+          var cipher = [UInt8](repeating: 0, count: current.count + Int(crypto_secretstream_xchacha20poly1305_abytes()))
+          var cipherLength: UInt64 = 0
+          let tag = isFinal ? crypto_secretstream_xchacha20poly1305_tag_final() : crypto_secretstream_xchacha20poly1305_tag_message()
+          let pushResult = current.withUnsafeBytes { plainPtr -> Int32 in
+            aad.withUnsafeBytes { aadPtr -> Int32 in
+              return crypto_secretstream_xchacha20poly1305_push(
+                &state,
+                &cipher,
+                &cipherLength,
+                plainPtr.bindMemory(to: UInt8.self).baseAddress,
+                UInt64(current.count),
+                aadPtr.bindMemory(to: UInt8.self).baseAddress,
+                UInt64(aad.count),
+                tag
+              )
+            }
+          }
+          guard pushResult == 0 else {
+            throw Exception(name: "EncryptFailed", description: "Chunk encrypt failed")
+          }
+          var frameLength = UInt32(cipherLength).bigEndian
+          var frame = Data()
+          withUnsafeBytes(of: &frameLength) { frame.append(contentsOf: $0) }
+          frame.append(contentsOf: cipher.prefix(Int(cipherLength)))
+          try output.write(contentsOf: frame)
+          bytesWritten += frame.count
+          chunkCount += 1
+          hasProcessedEmptyInput = true
+          current = next
+          if isFinal { break }
+        }
+        try output.synchronize()
       } catch {
-        throw Exception(name: "WriteFailed", description: "Unable to write ciphertext file")
+        try? FileManager.default.removeItem(at: outputURL)
+        throw Exception(name: "EncryptWriteFailed", description: "Unable to stream encrypted backup")
       }
       return [
         "headerBase64": Data(header).base64EncodedString(),
-        "chunkCount": chunks,
-        "bytesWritten": out.count
+        "chunkCount": chunkCount,
+        "bytesWritten": bytesWritten
       ]
     }
 
     AsyncFunction("decryptFileSecretstream") { (keyBase64: String, inputPath: String, outputPath: String, aadBase64: String) -> [String: Any] in
-      guard let keyData = Data(base64Encoded: keyBase64), keyData.count == 32 else {
+      guard let decodedKey = Data(base64Encoded: keyBase64), decodedKey.count == 32 else {
         throw Exception(name: "InvalidKey", description: "Key must be 32-byte base64")
       }
-      guard let input = try? Data(contentsOf: URL(fileURLWithPath: inputPath)) else {
-        throw Exception(name: "ReadFailed", description: "Unable to read ciphertext file")
-      }
+      let inputURL = URL(fileURLWithPath: inputPath)
+      let outputURL = URL(fileURLWithPath: outputPath)
       let aad = Data(base64Encoded: aadBase64) ?? Data()
       let headerBytes = Int(crypto_secretstream_xchacha20poly1305_headerbytes())
-      guard input.count > headerBytes + 4 else {
-        throw Exception(name: "Truncated", description: "Ciphertext file too short")
+      let overhead = Int(crypto_secretstream_xchacha20poly1305_abytes())
+      let maxFrameBytes = 1024 * 1024 + overhead
+      let input: FileHandle
+      do {
+        input = try FileHandle(forReadingFrom: inputURL)
+      } catch {
+        throw Exception(name: "ReadFailed", description: "Unable to open ciphertext file")
       }
-      let header = Array(input[0..<headerBytes])
+      defer { try? input.close() }
+
+      let outputCreated = FileManager.default.createFile(atPath: outputPath, contents: nil)
+      guard outputCreated, let output = try? FileHandle(forWritingTo: outputURL) else {
+        throw Exception(name: "WriteFailed", description: "Unable to create plaintext staging file")
+      }
+      defer { try? output.close() }
+
+      var key = [UInt8](decodedKey)
+      defer { key.withUnsafeMutableBufferPointer { sodium_memzero($0.baseAddress, $0.count) } }
       var state = crypto_secretstream_xchacha20poly1305_state()
-      let initResult = keyData.withUnsafeBytes { keyPtr -> Int32 in
-        header.withUnsafeBufferPointer { headerPtr -> Int32 in
-          guard
-            let headerAddress = headerPtr.baseAddress,
-            let keyAddress = keyPtr.bindMemory(to: UInt8.self).baseAddress
-          else {
-            return -1
-          }
+      defer { withUnsafeMutableBytes(of: &state) { sodium_memzero($0.baseAddress, $0.count) } }
+      guard let headerData = try? input.read(upToCount: headerBytes), let headerData, headerData.count == headerBytes else {
+        try? FileManager.default.removeItem(at: outputURL)
+        throw Exception(name: "Truncated", description: "Ciphertext stream header is incomplete")
+      }
+      let initResult = key.withUnsafeBufferPointer { keyPtr -> Int32 in
+        guard let keyAddress = keyPtr.baseAddress else { return -1 }
+        return headerData.withUnsafeBytes { headerPtr -> Int32 in
+          guard let headerAddress = headerPtr.bindMemory(to: UInt8.self).baseAddress else { return -1 }
           return crypto_secretstream_xchacha20poly1305_init_pull(&state, headerAddress, keyAddress)
         }
       }
-      if initResult != 0 {
+      guard initResult == 0 else {
+        try? FileManager.default.removeItem(at: outputURL)
         throw Exception(name: "InitPullFailed", description: "Unable to init Secretstream pull")
       }
-      var offset = headerBytes
-      var plain = Data()
-      var sawFinal = false
+
       var chunks = 0
+      var bytesWritten = 0
+      var sawFinal = false
       let finalTag = crypto_secretstream_xchacha20poly1305_tag_final()
-      while offset < input.count {
-        guard offset + 4 <= input.count else {
-          throw Exception(name: "Truncated", description: "Missing chunk length")
-        }
-        let length = Int(input[offset..<offset + 4].withUnsafeBytes { $0.load(as: UInt32.self).bigEndian })
-        offset += 4
-        guard length > 0, offset + length <= input.count else {
-          throw Exception(name: "Truncated", description: "Incomplete ciphertext chunk")
-        }
-        let cipher = Array(input[offset..<offset + length])
-        offset += length
-        let maxPlain = max(0, cipher.count - Int(crypto_secretstream_xchacha20poly1305_abytes()))
-        var message = [UInt8](repeating: 0, count: maxPlain)
-        var messageLength: UInt64 = 0
-        var tag: UInt8 = 0
-        let pullResult = cipher.withUnsafeBufferPointer { cipherPtr -> Int32 in
-          aad.withUnsafeBytes { aadPtr -> Int32 in
-            let aadAddress = aadPtr.bindMemory(to: UInt8.self).baseAddress
-            return crypto_secretstream_xchacha20poly1305_pull(
-              &state,
-              &message,
-              &messageLength,
-              &tag,
-              cipherPtr.baseAddress,
-              UInt64(cipher.count),
-              aadAddress,
-              UInt64(aad.count)
-            )
+      do {
+        while true {
+          let lengthData = try input.read(upToCount: 4) ?? Data()
+          if lengthData.isEmpty { break }
+          guard lengthData.count == 4 else {
+            throw Exception(name: "Truncated", description: "Missing chunk length")
+          }
+          let b = [UInt8](lengthData)
+          let frameLength = (Int(b[0]) << 24) | (Int(b[1]) << 16) | (Int(b[2]) << 8) | Int(b[3])
+          guard frameLength >= overhead, frameLength <= maxFrameBytes else {
+            throw Exception(name: "InvalidFrame", description: "Ciphertext chunk length is outside supported bounds")
+          }
+          guard let cipher = try input.read(upToCount: frameLength), cipher.count == frameLength else {
+            throw Exception(name: "Truncated", description: "Incomplete ciphertext chunk")
+          }
+          let maxPlain = frameLength - overhead
+          var message = [UInt8](repeating: 0, count: maxPlain)
+          var messageLength: UInt64 = 0
+          var tag: UInt8 = 0
+          let pullResult = cipher.withUnsafeBytes { cipherPtr -> Int32 in
+            aad.withUnsafeBytes { aadPtr -> Int32 in
+              return crypto_secretstream_xchacha20poly1305_pull(
+                &state,
+                &message,
+                &messageLength,
+                &tag,
+                cipherPtr.bindMemory(to: UInt8.self).baseAddress,
+                UInt64(cipher.count),
+                aadPtr.bindMemory(to: UInt8.self).baseAddress,
+                UInt64(aad.count)
+              )
+            }
+          }
+          guard pullResult == 0 else {
+            throw Exception(name: "DecryptFailed", description: "Authentication failed")
+          }
+          try output.write(contentsOf: Data(message.prefix(Int(messageLength))))
+          bytesWritten += Int(messageLength)
+          chunks += 1
+          if tag == finalTag {
+            sawFinal = true
+            break
           }
         }
-        if pullResult != 0 {
-          throw Exception(name: "DecryptFailed", description: "Authentication failed")
+        guard sawFinal else {
+          throw Exception(name: "MissingFinal", description: "Stream ended without FINAL tag")
         }
-        plain.append(Data(message.prefix(Int(messageLength))))
-        chunks += 1
-        if tag == finalTag {
-          sawFinal = true
-          break
+        let trailing = try input.read(upToCount: 1) ?? Data()
+        guard trailing.isEmpty else {
+          throw Exception(name: "TrailingBytes", description: "Unexpected bytes after FINAL chunk")
         }
-      }
-      guard sawFinal else {
-        throw Exception(name: "MissingFinal", description: "Stream ended without FINAL tag")
-      }
-      guard offset == input.count else {
-        throw Exception(name: "TrailingBytes", description: "Unexpected bytes after FINAL chunk")
-      }
-      do {
-        try plain.write(to: URL(fileURLWithPath: outputPath), options: .atomic)
+        try output.synchronize()
       } catch {
-        throw Exception(name: "WriteFailed", description: "Unable to write plaintext file")
+        try? FileManager.default.removeItem(at: outputURL)
+        throw Exception(name: "DecryptStreamFailed", description: "Unable to authenticate and stream the backup")
       }
-      return ["chunkCount": chunks, "bytesWritten": plain.count]
+      return ["chunkCount": chunks, "bytesWritten": bytesWritten]
     }
   }
 }
