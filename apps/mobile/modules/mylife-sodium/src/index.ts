@@ -68,3 +68,22 @@ export async function packBackupContainer(headerBase64: string, encryptedPayload
 export async function unpackBackupContainer(containerPath: string, encryptedPayloadPath: string): Promise<string> {
   return MylifeSodiumModule.unpackBackupContainer(containerPath, encryptedPayloadPath);
 }
+
+export async function sha256File(inputPath: string): Promise<{ sizeBytes: number; sha256: string }> {
+  return MylifeSodiumModule.sha256File(inputPath);
+}
+export async function packBackupPayloadV3(
+  manifestBase64: string,
+  databasePath: string,
+  attachmentsJson: string,
+  outputPath: string
+): Promise<void> {
+  return MylifeSodiumModule.packBackupPayloadV3(manifestBase64, databasePath, attachmentsJson, outputPath);
+}
+export async function extractBackupPayloadV3(
+  inputPath: string,
+  databasePath: string,
+  attachmentsDirectory: string
+): Promise<string> {
+  return MylifeSodiumModule.extractBackupPayloadV3(inputPath, databasePath, attachmentsDirectory);
+}
