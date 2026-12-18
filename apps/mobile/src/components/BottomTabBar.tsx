@@ -16,6 +16,7 @@ export type AppTab =
   | "milestones"
   | "more"
   | "backup"
+  | "dataPortability"
   | "backupPoc"
   | "cryptoPoc";
 

@@ -16,6 +16,7 @@ import { MilestonesScreen } from "./src/screens/MilestonesScreen";
 import { MoreScreen } from "./src/screens/MoreScreen";
 import { BackupSnapshotPocScreen } from "./src/screens/BackupSnapshotPocScreen";
 import { BackupScreen } from "./src/screens/BackupScreen";
+import { DataPortabilityScreen } from "./src/screens/DataPortabilityScreen";
 import { CryptoPocScreen } from "./src/screens/CryptoPocScreen";
 import { ThemeProvider, useTheme } from "./src/design/theme";
 import "./src/widgets/registerTodayWidget";
@@ -118,6 +119,7 @@ function MainApp() {
       {tab === "yearReview" ? <YearInReviewScreen onBack={() => setTab("home")} /> : null}
       {tab === "milestones" ? <MilestonesScreen onBack={() => setTab("home")} /> : null}
       {tab === "backup" ? <BackupScreen onBack={() => setTab("more")} /> : null}
+      {tab === "dataPortability" ? <DataPortabilityScreen onBack={() => setTab("more")} /> : null}
       {tab === "backupPoc" && __DEV__ ? <BackupSnapshotPocScreen onBack={() => setTab("more")} /> : null}
       {tab === "cryptoPoc" && __DEV__ ? <CryptoPocScreen onBack={() => setTab("more")} /> : null}
       {tab !== "home" ? <BottomTabBar selected={tab === "routines" || tab === "capture" ? tab : "more"} onSelect={setTab} /> : null}
