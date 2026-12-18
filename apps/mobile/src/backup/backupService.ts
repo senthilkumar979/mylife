@@ -33,7 +33,8 @@ import { DATABASE_VERSION } from "../database/migrations";
 const DB_NAME = "mylife.db";
 const SNAPSHOT_NAME = "mylife-backup-snapshot.db";
 const RESTORE_NAME = "mylife-restore-verified.db";
-const SAFETY_NAME = "mylife-pre-restore-safety.db";\nconst VERIFY_NAME = "mylife-backup-verified.db";
+const SAFETY_NAME = "mylife-pre-restore-safety.db";
+const VERIFY_NAME = "mylife-backup-verified.db";
 
 function requireCacheDir(): string {
   if (!FileSystem.cacheDirectory) throw new Error("Temporary file storage is unavailable");
