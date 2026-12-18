@@ -1,6 +1,6 @@
 # MyLife Backup and Restore Design
 
-**Status (2026-12-18):** Partial prototype implemented. v2 binary container is merged. Draft v3 adds referenced book covers and SHA-256 checksums for the database and each cover, with bounded-memory native packing/extraction. Atomic activation, robust rollback, retention, scheduling and full device verification remain incomplete. Physical-device validation is pending.  
+**Status (2026-12-18):** v2 binary container and v3 attachment-aware encrypted backups are implemented. Daily backup attempts via Expo BackgroundTask (24-hour minimum interval) plus app launch/foreground fallback, history and seven-successful-backup retention are implemented in the current feature branch. iOS decides if and when background work runs; this is not a guaranteed schedule. Automatic backups are stored in the app's local Documents directory; iCloud Drive sync is not automatic or confirmed. Physical-device validation of full restore rollback, native v3 build, and the complete retention lifecycle remains required.  
 **Scope:** iOS v1 local-first data protection  
 **Principle:** A backup is successful only after a complete archive has been written and independently verified.
 
@@ -30,10 +30,10 @@
 - Treat app sandbox data as the working copy only. App deletion can remove it.
 
 ### Backup destination
-- User selects a destination in Files / iCloud Drive.
-- The implementation must use iOS-supported document-provider and security-scoped access patterns.
-- Do not assume a stored path remains permanently accessible. Revalidate access and surface permission failures.
-- iCloud Drive upload/synchronisation may be delayed or unavailable. A locally written archive is not proof that it has reached iCloud servers.
+- Automatic daily archives are kept in the app's local Documents/MyLifeBackups directory. This is app-sandbox storage, not a user-selected iCloud Drive destination.
+- The user can share a retained archive through the iOS share sheet and save it to Files / iCloud Drive.
+- Persistent iCloud Drive folder access, security-scoped bookmarks and proof of cloud upload remain deferred.
+- App deletion can remove local archives; users must export important copies to Files / iCloud Drive.
 
 ### Export
 - Provide a portable export that can be saved to Files and explicitly imported by a future web app using a file picker.

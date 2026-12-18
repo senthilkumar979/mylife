@@ -92,7 +92,8 @@
         }
       ],
       "expo-secure-store",
-      "expo-font"
+      "expo-font",
+      "expo-background-task"
     ],
     "android": {
       "package": "in.mentorbridge.mylife"

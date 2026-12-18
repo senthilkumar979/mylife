@@ -42,11 +42,12 @@ Small, medium and large variants only where each size adds value. Widgets must b
 - Safe, WAL-aware consistent snapshots.
 - Archive database, attachments, manifest and checksums.
 - Verify before reporting success.
-- Keep seven latest successful daily backups.
-- Prune only after a newer backup verifies.
+- Keep seven latest successful daily backups in app-local Documents storage.
+- Prune only after a newer archive has been verified and persisted.
 - Manual backup and restore; safety backup before restore.
-- Daily background attempt is best-effort; check on app launch.
-- Distinguish local file creation from iCloud Drive sync availability.
+- Register a best-effort iOS background backup task with a 24-hour minimum interval and check again on app launch/foreground when a passphrase is available in iOS Keychain; iOS controls actual execution.
+- Show backup history and allow retained archives to be shared to Files / iCloud Drive.
+- Distinguish local file creation from iCloud Drive sync availability; persistent iCloud folder bookmarks remain deferred.
 
 ## Future web app
 The future web app is not part of v1. It will initially import a user-selected, versioned JSON export and display it read-only. Do not assume browser access to arbitrary iCloud Drive folders.

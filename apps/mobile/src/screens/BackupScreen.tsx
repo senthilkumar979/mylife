@@ -1,7 +1,9 @@
 import { useEffect, useState, useMemo } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSQLiteContext } from "expo-sqlite";
 import { createEncryptedBackup, pickBackupFile, restoreEncryptedBackup, shareBackup } from "../backup/backupService";
 import { forgetPassphrase, getRememberedPassphrase, rememberPassphrase } from "../backup/passphraseStore";
+import { getLastDailyBackupSuccess, listDailyBackups, runDailyBackupNow, shareDailyBackup, type DailyBackupRecord } from "../backup/dailyBackupService";
 import { useTheme } from "../design/theme";
 import type { ThemeColors } from "../design/tokens";
 
@@ -9,6 +11,7 @@ type Props = { onBack: () => void };
 const APP_VERSION = "0.1.0";
 
 export function BackupScreen({ onBack }: Props) {
+  const db = useSQLiteContext();
   const { colors, radii, spacing } = useTheme();
   const styles = useMemo(() => createStyles(colors, radii, spacing), [colors, radii, spacing]);
   const [passphrase, setPassphrase] = useState("");
@@ -16,6 +19,17 @@ export function BackupScreen({ onBack }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dailyBackups, setDailyBackups] = useState<DailyBackupRecord[]>([]);
+  const [lastDailySuccess, setLastDailySuccess] = useState<string | null>(null);
+
+  const refreshDailyHistory = async () => {
+    const [records, lastSuccess] = await Promise.all([
+      listDailyBackups(db),
+      getLastDailyBackupSuccess(db)
+    ]);
+    setDailyBackups(records);
+    setLastDailySuccess(lastSuccess);
+  };
 
   useEffect(() => {
     void getRememberedPassphrase().then(value => {
@@ -24,7 +38,10 @@ export function BackupScreen({ onBack }: Props) {
         setRemember(true);
       }
     });
-  }, []);
+    void refreshDailyHistory().catch(loadError => {
+      setError(loadError instanceof Error ? loadError.message : String(loadError));
+    });
+  }, [db]);
 
   const persistPreference = async () => {
     if (remember) await rememberPassphrase(passphrase);
@@ -83,6 +100,31 @@ export function BackupScreen({ onBack }: Props) {
     void runRestore();
   };
 
+  const onRunDailyBackup = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await persistPreference();
+      const record = await runDailyBackupNow(db);
+      setMessage(`Daily backup saved on this device · ${record.local_date}`);
+      await refreshDailyHistory();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onShareDailyBackup = async (record: DailyBackupRecord) => {
+    try {
+      await shareDailyBackup(record);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -129,9 +171,36 @@ export function BackupScreen({ onBack }: Props) {
           <Text style={styles.secondaryText}>Restore from file…</Text>
         </Pressable>
 
+        <View style={styles.dailySection}>
+          <Text style={styles.sectionTitle}>Automatic daily backups</Text>
+          <Text style={styles.dailyCopy}>
+            MyLife requests an iOS background backup window at a 24-hour minimum interval and also checks on app launch. Keep “Remember passphrase” enabled. iOS decides when (or whether) background work runs; this is not an exact-time guarantee.
+          </Text>
+          <Text style={styles.dailyStatus}>
+            Last successful backup: {lastDailySuccess ? new Date(lastDailySuccess).toLocaleString() : "Not yet created"}
+          </Text>
+          <Pressable disabled={busy || !remember || !passphrase.trim()} onPress={onRunDailyBackup} accessibilityRole="button" style={[styles.secondary, (busy || !remember || !passphrase.trim()) && styles.disabled]}>
+            <Text style={styles.secondaryText}>Run daily backup now</Text>
+          </Pressable>
+          <Text style={styles.historyTitle}>Backup history · keeps the latest 7</Text>
+          {dailyBackups.length === 0 ? (
+            <Text style={styles.dailyCopy}>No automatic backups yet. The first one is created after the next eligible app launch, or use Run daily backup now.</Text>
+          ) : dailyBackups.map(record => (
+            <View key={record.id} style={styles.historyRow}>
+              <View style={styles.historyCopy}>
+                <Text style={styles.historyDate}>{new Date(record.created_at).toLocaleString()}</Text>
+                <Text style={styles.historyMeta}>{(record.size_bytes / (1024 * 1024)).toFixed(2)} MB · On this device</Text>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Share backup from ${record.local_date}`} onPress={() => void onShareDailyBackup(record)} style={styles.shareAction}>
+                <Text style={styles.shareText}>Share</Text>
+              </Pressable>
+            </View>
+          ))}
+        </View>
+
         {message ? <Text style={styles.message}>{message}</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Text style={styles.footnote}>Restore replaces the on-device database after integrity checks. A safety copy is kept as mylife-pre-restore-safety.db, with previous book covers in mylife-pre-restore-book-covers/.</Text>
+        <Text style={styles.footnote}>Automatic backups are stored in the app’s local Documents folder and are not confirmed as synced to iCloud. Use Share to save a copy to Files / iCloud Drive. Restore replaces the on-device database after integrity checks. A safety copy is kept as mylife-pre-restore-safety.db, with previous book covers in mylife-pre-restore-book-covers/.</Text>
       </ScrollView>
     </View>
   );
@@ -165,6 +234,17 @@ function createStyles(colors: ThemeColors, radii: typeof import("../design/token
   secondary: { borderRadius: radii.control, minHeight: 50, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   secondaryText: { color: colors.ink, fontSize: 14, fontWeight: "700" },
   disabled: { opacity: 0.6 },
+  dailySection: { marginTop: 10, padding: 16, gap: 11, borderRadius: radii.card, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  sectionTitle: { color: colors.ink, fontSize: 16, fontWeight: "800" },
+  dailyCopy: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
+  dailyStatus: { color: colors.inkSoft, fontSize: 12, fontWeight: "700" },
+  historyTitle: { color: colors.ink, fontSize: 13, fontWeight: "800", marginTop: 4 },
+  historyRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  historyCopy: { flex: 1, gap: 3 },
+  historyDate: { color: colors.ink, fontSize: 12, fontWeight: "700" },
+  historyMeta: { color: colors.textMuted, fontSize: 11 },
+  shareAction: { minHeight: 40, minWidth: 56, alignItems: "center", justifyContent: "center" },
+  shareText: { color: colors.violet, fontSize: 12, fontWeight: "800" },
   message: { color: colors.emerald, fontSize: 12, lineHeight: 18 },
   error: { color: colors.danger, fontSize: 12, lineHeight: 18 },
   footnote: { color: colors.textMuted, fontSize: 11, lineHeight: 16 }

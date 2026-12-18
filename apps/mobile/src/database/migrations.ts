@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-export const DATABASE_VERSION = 12;
+export const DATABASE_VERSION = 13;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   const result = await db.getFirstAsync<{ user_version: number }>(
@@ -362,6 +362,27 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
 
         INSERT OR REPLACE INTO app_meta (key, value)
         VALUES ('database_version', '12');
+      `);
+    }
+
+    if (currentVersion < 13) {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS backup_history (
+          id TEXT PRIMARY KEY NOT NULL,
+          created_at TEXT NOT NULL,
+          local_date TEXT NOT NULL,
+          file_name TEXT NOT NULL UNIQUE,
+          size_bytes INTEGER NOT NULL CHECK (size_bytes > 0),
+          kind TEXT NOT NULL CHECK (kind IN ('daily'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_backup_history_created
+          ON backup_history(kind, created_at DESC);
+        CREATE TABLE IF NOT EXISTS backup_state (
+          key TEXT PRIMARY KEY NOT NULL,
+          value TEXT NOT NULL
+        );
+        INSERT OR REPLACE INTO app_meta (key, value)
+        VALUES ('database_version', '13');
       `);
     }
 
