@@ -10,14 +10,17 @@ import type { ThemeColors } from "../design/tokens";
 type Props = { onBack: () => void };
 const APP_VERSION = "0.1.0";
 
-export function BackupScreen({ onBack }: Props) {\n  const db = useSQLiteContext();
+export function BackupScreen({ onBack }: Props) {
+  const db = useSQLiteContext();
   const { colors, radii, spacing } = useTheme();
   const styles = useMemo(() => createStyles(colors, radii, spacing), [colors, radii, spacing]);
   const [passphrase, setPassphrase] = useState("");
   const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);\n  const [dailyBackups, setDailyBackups] = useState<DailyBackupRecord[]>([]);\n  const [lastDailySuccess, setLastDailySuccess] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [dailyBackups, setDailyBackups] = useState<DailyBackupRecord[]>([]);
+  const [lastDailySuccess, setLastDailySuccess] = useState<string | null>(null);
 
   const refreshDailyHistory = async () => {
     const [records, lastSuccess] = await Promise.all([
