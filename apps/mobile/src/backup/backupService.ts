@@ -343,25 +343,36 @@ async function activateVerifiedRestore(
         throw new Error("Activated database failed post-restore validation");
       }
     } catch (activationError) {
+      const rollbackFailures: string[] = [];
       if (databaseActivationStarted) {
-        await SQLite.backupDatabaseAsync({
-          sourceDatabase: safety,
-          sourceDatabaseName: "main",
-          destDatabase: live,
-          destDatabaseName: "main"
-        });
+        try {
+          await SQLite.backupDatabaseAsync({
+            sourceDatabase: safety,
+            sourceDatabaseName: "main",
+            destDatabase: live,
+            destDatabaseName: "main"
+          });
+        } catch (rollbackError) {
+          rollbackFailures.push(`database rollback: ${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}`);
+        }
       }
       if (movedStagedAttachments) {
-        await FileSystem.deleteAsync(activeAttachments, { idempotent: true });
+        try {
+          await FileSystem.deleteAsync(activeAttachments, { idempotent: true });
+        } catch (rollbackError) {
+          rollbackFailures.push(`staged attachment cleanup: ${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}`);
+        }
       }
       if (movedPreviousAttachments) {
-        await FileSystem.moveAsync({ from: safetyAttachments, to: activeAttachments });
+        try {
+          await FileSystem.moveAsync({ from: safetyAttachments, to: activeAttachments });
+        } catch (rollbackError) {
+          rollbackFailures.push(`previous attachment restore: ${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}`);
+        }
       }
-      throw new Error(
-        activationError instanceof Error
-          ? `Restore activation failed; rollback was attempted: ${activationError.message}`
-          : "Restore activation failed; rollback was attempted"
-      );
+      const originalMessage = activationError instanceof Error ? activationError.message : String(activationError);
+      const rollbackMessage = rollbackFailures.length > 0 ? ` Rollback issues: ${rollbackFailures.join("; ")}.` : " Previous data rollback completed.";
+      throw new Error(`Restore activation failed: ${originalMessage}.${rollbackMessage}`);
     }
   } finally {
     await safety.closeAsync();
