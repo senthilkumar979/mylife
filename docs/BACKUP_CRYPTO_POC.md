@@ -22,9 +22,9 @@ Gate 1 (SQLite WAL snapshot) is **user-approved without physical iPhone evidence
 
 ## Gate 3 — Archive format (0.3)
 
-- Portable backup file: JSON envelope with magic `MYLIFEBAK`, versioned `manifest`, and base64 Secretstream ciphertext
+- Legacy v1 backup: JSON envelope with magic `MYLIFEBAK`, versioned `manifest`, and base64 Secretstream ciphertext (import compatibility only).\n- Draft v2 backup: binary `.mylife` container with a bounded cleartext KDF/crypto header and Secretstream ciphertext; the full manifest is inside the encrypted stream.
 - Manifest includes schema version, app version, createdAt, Argon2id parameters, Secretstream construction id
-- Compression: `none` for v1 (payload is the SQLite snapshot bytes). `fflate` not adopted yet.
+- Compression: `none` in v1 and draft v2; compression/archive dependencies have not been approved.
 - v1 canonical AAD remains supported for legacy JSON restore. v2 canonical AAD authenticates the exact versioned binary envelope header.
 - Malformed / incomplete archives are rejected by magic, manifest validation, decrypt authentication, and staging `PRAGMA integrity_check`
 
@@ -51,7 +51,7 @@ Reinstall / device restore: Keychain items with this-device-only accessibility d
 
 ## Known implementation gaps (must not be treated as completed gates)
 
-- Native Secretstream file encryption/decryption now reads and writes bounded chunks through `FileHandle`; this removes the native whole-file `Data(contentsOf:)` buffers. The change is not yet compiled or device-tested.
+- Native Secretstream and v2 container framing use bounded `FileHandle` reads/writes. The newly added v2 framing methods are not yet compiled or device-tested.
 - New v2 create/restore paths no longer materialize the full database or ciphertext as a JavaScript string/base64 value. Native file framing and Secretstream process bounded chunks. Legacy v1 JSON import still uses whole-file JSON/base64 reads by design for backward compatibility.
 - Restore now verifies SQLite integrity, foreign-key relationships and manifest/schema consistency; it creates a WAL-aware safety copy and attempts activation/rollback with SQLite's backup API. This is safer than raw file replacement, but it is not an atomic transaction across the app's active database connections and still requires interruption/concurrency testing.
 - The payload contains only the SQLite database; referenced attachments are not included.
