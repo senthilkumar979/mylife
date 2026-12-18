@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
 import { createPersonalMilestone, deletePersonalMilestone, listPersonalMilestones, setPersonalMilestoneStatus, updatePersonalMilestone, type MilestoneCategory, type PersonalMilestone, type PersonalMilestoneInput } from "../database/repository";
-import { colors, radii, spacing } from "../design/tokens";
+import { useTheme } from "../design/theme";
+import type { ThemeColors } from "../design/tokens";
+import { radii, spacing } from "../design/tokens";
 
 const categories: { value: MilestoneCategory; label: string }[] = [
   { value: "personal", label: "Personal" }, { value: "family", label: "Family" },
@@ -22,6 +24,8 @@ function daysUntil(date: string): number {
 }
 
 export function MilestonesScreen({ onBack }: Props) {
+  const { colors, radii, spacing } = useTheme();
+  const styles = useMemo(() => createStyles(colors, radii, spacing), [colors, radii, spacing]);
   const db = useSQLiteContext();
   const [items, setItems] = useState<PersonalMilestone[]>([]);
   const [filter, setFilter] = useState<"active" | "paused" | "completed" | "all">("active");
@@ -120,7 +124,8 @@ export function MilestonesScreen({ onBack }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, radii: typeof import("../design/tokens").radii, spacing: typeof import("../design/tokens").spacing) {
+  return StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: spacing.page, paddingTop: 16, paddingBottom: 28, gap: 12 },
   back: { color: colors.violet, fontSize: 13, fontWeight: "800", paddingVertical: 5 },
@@ -130,11 +135,11 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: colors.violet, borderRadius: 12, alignItems: "center", paddingVertical: 12, paddingHorizontal: 15 },
   primaryText: { color: colors.white, fontSize: 12, fontWeight: "800" },
   disabled: { opacity: 0.5 },
-  form: { backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 10 },
+  form: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 10 },
   sectionTitle: { color: colors.ink, fontSize: 14, fontWeight: "800" },
   field: { gap: 5 },
   fieldLabel: { color: colors.textMuted, fontSize: 9, fontWeight: "800", letterSpacing: 0.7 },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10, color: colors.ink, fontSize: 12, backgroundColor: colors.white },
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10, color: colors.ink, fontSize: 12, backgroundColor: colors.surface },
   multiline: { minHeight: 65, textAlignVertical: "top" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   chip: { backgroundColor: colors.surfaceMuted, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radii.pill },
@@ -147,9 +152,9 @@ const styles = StyleSheet.create({
   filterText: { color: colors.inkSoft, fontSize: 10, fontWeight: "700" },
   loader: { marginVertical: 10 },
   error: { color: colors.danger, fontSize: 11 },
-  empty: { backgroundColor: colors.white, borderRadius: 15, padding: 17, gap: 5 },
+  empty: { backgroundColor: colors.surface, borderRadius: 15, padding: 17, gap: 5 },
   emptyText: { color: colors.textMuted, fontSize: 11, lineHeight: 17 },
-  card: { backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 15, gap: 9 },
+  card: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 15, gap: 9 },
   cardTop: { flexDirection: "row", justifyContent: "space-between" },
   category: { color: colors.violet, fontSize: 9, fontWeight: "900", letterSpacing: 0.9 },
   status: { color: colors.textMuted, fontSize: 9, fontWeight: "800" },
@@ -165,3 +170,5 @@ const styles = StyleSheet.create({
   action: { color: colors.violet, fontSize: 10, fontWeight: "800" },
   delete: { color: colors.danger, fontSize: 10, fontWeight: "700" }
 });
+}
+

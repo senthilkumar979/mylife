@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
-import { colors } from "../design/tokens";
+import { View } from "react-native";
+import { useTheme } from "../design/theme";
+import { AppText } from "./AppText";
 
 type Props = {
   completionDates: string[];
@@ -21,33 +22,35 @@ function dayKeys(days: number): string[] {
 }
 
 export function RoutineHistoryStrip({ completionDates, adherence, marks }: Props) {
+  const { colors } = useTheme();
   const completed = new Set(completionDates);
   const markByDate = Object.fromEntries(marks.map(entry => [entry.local_date, entry.mark]));
   const keys = dayKeys(adherence.windowDays);
 
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.caption}>
+    <View style={{ gap: 8, marginTop: 8 }}>
+      <AppText variant="caption" tone="muted" weight="700">
         Last {adherence.windowDays} days · {adherence.completedDays} complete · {adherence.restDays} rest · {adherence.skippedDays} skipped
-      </Text>
-      <View style={styles.row}>
+      </AppText>
+      <View style={{ flexDirection: "row", gap: 4 }}>
         {keys.map(date => {
           const mark = markByDate[date];
-          const tone = completed.has(date) ? styles.done : mark === "rest" ? styles.rest : mark === "skipped" ? styles.skipped : styles.empty;
-          return <View key={date} style={[styles.cell, tone]} accessibilityLabel={`${date} ${completed.has(date) ? "completed" : mark ?? "empty"}`} />;
+          const backgroundColor = completed.has(date)
+            ? colors.emerald
+            : mark === "rest"
+              ? colors.amber
+              : mark === "skipped"
+                ? colors.coral
+                : colors.surfaceMuted;
+          return (
+            <View
+              key={date}
+              style={{ flex: 1, height: 10, borderRadius: 3, backgroundColor }}
+              accessibilityLabel={`${date} ${completed.has(date) ? "completed" : mark ?? "empty"}`}
+            />
+          );
         })}
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { gap: 8, marginTop: 8 },
-  caption: { color: colors.textMuted, fontSize: 10, fontWeight: "700" },
-  row: { flexDirection: "row", gap: 4 },
-  cell: { flex: 1, height: 10, borderRadius: 3 },
-  done: { backgroundColor: colors.emerald },
-  rest: { backgroundColor: colors.amber },
-  skipped: { backgroundColor: colors.coral },
-  empty: { backgroundColor: colors.surfaceMuted }
-});

@@ -11,6 +11,9 @@ importers:
       '@expo/ui':
         specifier: ~58.2.0
         version: 58.2.0(@babel/core@7.29.20)(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.20)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+      '@expo/vector-icons':
+        specifier: ^15.1.1
+        version: 15.1.1(expo-font@58.0.12(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.20)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.20)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
       expo:
         specifier: ~58.1.4
         version: 58.1.4(@babel/core@7.29.20)(@expo/dom-webview@58.0.2)(expo-widgets@58.0.34)(react-native@0.88.2(@babel/core@7.29.20)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
@@ -20,6 +23,12 @@ importers:
       expo-file-system:
         specifier: ~58.0.18
         version: 58.0.18(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.20)(@types/react@19.3.4)(react@19.3.0))
+      expo-font:
+        specifier: ~58.0.12
+        version: 58.0.12(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.20)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+      expo-haptics:
+        specifier: ~58.0.8
+        version: 58.0.8(expo@58.1.4)
       expo-image-picker:
         specifier: ~58.0.10
         version: 58.0.10(expo@58.1.4)
@@ -609,6 +618,13 @@ packages:
       react-native-worklets:
         optional: true
 
+  '@expo/vector-icons@15.1.1':
+    resolution: {integrity: sha512-Iu2VkcoI5vygbtYngm7jb4ifxElNVXQYdDrYkT7UCEIiKLeWnQY0wf2ZhHZ+Wro6Sc5TaumpKUOqDRpLi5rkvw==}
+    peerDependencies:
+      expo-font: '>=14.0.4'
+      react: '*'
+      react-native: '*'
+
   '@expo/ws-tunnel@2.1.2':
     resolution: {integrity: sha512-rL1m6Foo2nsgjT2FTXGJv29ctNopCfNxiP1TRntI4ZJt2+CVAi4S91+9eRHyoBdp/0sAM9XGFEt5poVaiHPziQ==}
     peerDependencies:
@@ -1186,6 +1202,11 @@ packages:
       expo: '*'
       react: '*'
       react-native: '*'
+
+  expo-haptics@58.0.8:
+    resolution: {integrity: sha512-hxW9LoJQhAJ4hRlGx0DZ10ncs2NFqC/0nfKSnGy1PcpH6e8dJ4/oJO9eOcAG/vFg8k5oonbZkWL7RK9G3729Tg==}
+    peerDependencies:
+      expo: '*'
 
   expo-image-loader@58.0.3:
     resolution: {integrity: sha512-zlHudxC8OObyqCHmvdxJqURI7886KJ0cUJyn7R/a8FOD9fP837xKDN+u4SIt7XsSSVPNXzMd4Y7mN0pmup8NGA==}
@@ -3027,6 +3048,12 @@ snapshots:
     optionalDependencies:
       '@babel/core': 7.29.20
 
+  '@expo/vector-icons@15.1.1(expo-font@58.0.12(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.20)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.20)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)':
+    dependencies:
+      expo-font: 58.0.12(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.20)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+      react: 19.3.0
+      react-native: 0.88.2(@babel/core@7.29.20)(@types/react@19.3.4)(react@19.3.0)
+
   '@expo/ws-tunnel@2.1.2(typescript@6.0.3)(ws@8.23.3)':
     dependencies:
       2g: 1.0.1(typescript@6.0.3)
@@ -3608,6 +3635,10 @@ snapshots:
       expo: 58.1.4(@babel/core@7.29.20)(@expo/dom-webview@58.0.2)(expo-widgets@58.0.34)(react-native@0.88.2(@babel/core@7.29.20)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.20)(@types/react@19.3.4)(react@19.3.0)
+
+  expo-haptics@58.0.8(expo@58.1.4):
+    dependencies:
+      expo: 58.1.4(@babel/core@7.29.20)(@expo/dom-webview@58.0.2)(expo-widgets@58.0.34)(react-native@0.88.2(@babel/core@7.29.20)(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
 
   expo-image-loader@58.0.3(expo@58.1.4):
     dependencies:

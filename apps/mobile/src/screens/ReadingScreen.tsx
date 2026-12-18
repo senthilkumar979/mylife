@@ -1,16 +1,20 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { ActivityIndicator, Alert, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
 import * as ImagePicker from "expo-image-picker";
 import { deleteBookCover, getBookCoverUri, saveBookCover } from "../attachments/bookCovers";
 import { SurfaceCard } from "../components/SurfaceCard";
-import { colors, radii, spacing } from "../design/tokens";
+import { useTheme } from "../design/theme";
+import type { ThemeColors } from "../design/tokens";
+import { radii, spacing } from "../design/tokens";
 import {
   addBookJournalEntry, createBook, deleteBook, deleteBookJournalEntry, getReadingGoalProgress, getReadingInsights, listBooks, listBookJournalEntries, listReadingSessions, recordReadingSession, deleteReadingSession, setBookCoverPath, setReadingWeeklyTarget, updateBook, updateBookJournalEntry, updateReadingSession,
   type Book, type BookJournalEntry, type BookJournalType, type BookStatus, type ReadingGoalProgress, type ReadingInsights, type ReadingSession
 } from "../database/repository";
 
 export function ReadingScreen() {
+  const { colors, radii, spacing } = useTheme();
+  const styles = useMemo(() => createStyles(colors, radii, spacing), [colors, radii, spacing]);
   const db = useSQLiteContext();
   const [books, setBooks] = useState<Book[]>([]);
   const [insights, setInsights] = useState<ReadingInsights | null>(null);
@@ -584,7 +588,8 @@ export function ReadingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, radii: typeof import("../design/tokens").radii, spacing: typeof import("../design/tokens").spacing) {
+  return StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: spacing.page, paddingTop: 22, paddingBottom: 30 },
   eyebrow: { color: colors.violet, fontSize: 9, fontWeight: "800", letterSpacing: 1.8 },
@@ -618,7 +623,7 @@ const styles = StyleSheet.create({
   addButton: { backgroundColor: colors.violetSoft, borderRadius: radii.pill, paddingHorizontal: 13, paddingVertical: 9 },
   addButtonText: { color: colors.violet, fontSize: 12, fontWeight: "800" },
   formCard: { padding: 14, marginBottom: 15, gap: 9 },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, color: colors.ink, fontSize: 13, backgroundColor: colors.white },
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, color: colors.ink, fontSize: 13, backgroundColor: colors.surface },
   primaryButton: { backgroundColor: colors.violet, borderRadius: 11, alignItems: "center", paddingVertical: 12, marginTop: 3 },
   primaryButtonText: { color: colors.white, fontSize: 12, fontWeight: "800" },
   disabled: { opacity: 0.45 },
@@ -642,7 +647,7 @@ const styles = StyleSheet.create({
   coverEditorActions: { flex: 1, gap: 8 },
   coverAction: { alignSelf: "flex-start", backgroundColor: colors.violetSoft, paddingHorizontal: 12, paddingVertical: 9, borderRadius: radii.pill },
   coverHint: { color: colors.textMuted, fontSize: 9, lineHeight: 14 },
-  bookCard: { backgroundColor: colors.white, borderRadius: 15, padding: 14, borderWidth: 1, borderColor: colors.border },
+  bookCard: { backgroundColor: colors.surface, borderRadius: 15, padding: 14, borderWidth: 1, borderColor: colors.border },
   bookCardSelected: { borderColor: colors.violet, borderWidth: 1.5 },
   bookTop: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
   bookInfo: { flex: 1 },
@@ -668,7 +673,7 @@ const styles = StyleSheet.create({
   typeText: { color: colors.textMuted, fontSize: 10, fontWeight: "700", textTransform: "capitalize" },
   typeTextSelected: { color: colors.violet },
   journalInput: { minHeight: 90, textAlignVertical: "top" },
-  sessionCard: { backgroundColor: colors.white, borderRadius: 11, padding: 12, marginBottom: 8 },
+  sessionCard: { backgroundColor: colors.surface, borderRadius: 11, padding: 12, marginBottom: 8 },
   sessionEditForm: { gap: 8, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
   sessionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   sessionCopy: { gap: 3 },
@@ -676,10 +681,12 @@ const styles = StyleSheet.create({
   sessionPages: { color: colors.textMuted, fontSize: 10 },
   sessionDuration: { color: colors.violet, fontSize: 10, fontWeight: "800" },
   emptySessions: { color: colors.textMuted, fontSize: 11, marginBottom: 10 },
-  journalEntry: { backgroundColor: colors.white, borderRadius: 13, padding: 13, marginBottom: 8 },
+  journalEntry: { backgroundColor: colors.surface, borderRadius: 13, padding: 13, marginBottom: 8 },
   journalMeta: { flexDirection: "row", justifyContent: "space-between" },
   journalActions: { flexDirection: "row", justifyContent: "flex-end", gap: 18, marginTop: 10 },
   journalType: { color: colors.violet, fontSize: 9, fontWeight: "800", letterSpacing: 1 },
   pageReference: { color: colors.textMuted, fontSize: 9, fontWeight: "700" },
   journalText: { color: colors.inkSoft, fontSize: 12, lineHeight: 18, marginTop: 7 }
 });
+}
+

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { AppState, Linking } from "react-native";
-import { SafeAreaView, StatusBar, StyleSheet } from "react-native";
+import { AppState, Linking, SafeAreaView, StatusBar } from "react-native";
 import { SQLiteProvider, useSQLiteContext } from "expo-sqlite";
 import * as Notifications from "expo-notifications";
 import { migrateDbIfNeeded } from "./src/database/migrations";
@@ -18,7 +17,7 @@ import { MoreScreen } from "./src/screens/MoreScreen";
 import { BackupSnapshotPocScreen } from "./src/screens/BackupSnapshotPocScreen";
 import { BackupScreen } from "./src/screens/BackupScreen";
 import { CryptoPocScreen } from "./src/screens/CryptoPocScreen";
-import { colors } from "./src/design/tokens";
+import { ThemeProvider, useTheme } from "./src/design/theme";
 import "./src/widgets/registerTodayWidget";
 import "./src/widgets/registerRoutineWidget";
 import "./src/widgets/registerCaptureWidget";
@@ -82,9 +81,11 @@ function MainApp() {
     return () => subscription.remove();
   }, []);
 
+  const { colors, scheme } = useTheme();
+
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" />
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
+      <StatusBar barStyle={scheme === "dark" ? "light-content" : "dark-content"} />
       {tab === "home" ? <DashboardScreen onNavigate={setTab} /> : null}
       {tab === "more" ? <MoreScreen onNavigate={setTab} /> : null}
       {tab === "routines" ? <RoutineScreen /> : null}
@@ -105,12 +106,10 @@ function MainApp() {
 
 export default function App() {
   return (
-    <SQLiteProvider databaseName="mylife.db" onInit={migrateDbIfNeeded}>
-      <MainApp />
-    </SQLiteProvider>
+    <ThemeProvider>
+      <SQLiteProvider databaseName="mylife.db" onInit={migrateDbIfNeeded}>
+        <MainApp />
+      </SQLiteProvider>
+    </ThemeProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: colors.canvas }
-});

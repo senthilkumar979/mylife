@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import * as FileSystem from "expo-file-system/legacy";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import {
@@ -13,7 +13,9 @@ import {
   OPSLIMIT_INTERACTIVE
 } from "../../modules/mylife-sodium/src";
 import { encodeUtf8Base64 } from "../backup/format";
-import { colors, radii, spacing } from "../design/tokens";
+import { useTheme } from "../design/theme";
+import type { ThemeColors } from "../design/tokens";
+import { radii, spacing } from "../design/tokens";
 
 type Props = { onBack: () => void };
 type Check = { label: string; passed: boolean; detail: string };
@@ -121,6 +123,8 @@ async function runCryptoPoc(): Promise<Check[]> {
 }
 
 export function CryptoPocScreen({ onBack }: Props) {
+  const { colors, radii, spacing } = useTheme();
+  const styles = useMemo(() => createStyles(colors, radii, spacing), [colors, radii, spacing]);
   const [running, setRunning] = useState(false);
   const [checks, setChecks] = useState<Check[] | null>(null);
   const passed = checks?.filter(check => check.passed).length ?? 0;
@@ -168,7 +172,8 @@ export function CryptoPocScreen({ onBack }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, radii: typeof import("../design/tokens").radii, spacing: typeof import("../design/tokens").spacing) {
+  return StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: spacing.page, paddingTop: 14, paddingBottom: 36, gap: 12 },
   back: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
@@ -179,7 +184,7 @@ const styles = StyleSheet.create({
   runButton: { backgroundColor: colors.violet, borderRadius: radii.control, minHeight: 50, alignItems: "center", justifyContent: "center" },
   disabled: { opacity: 0.6 },
   runText: { color: colors.white, fontSize: 14, fontWeight: "800" },
-  report: { backgroundColor: colors.white, borderRadius: radii.card, borderWidth: 1, borderColor: colors.border, padding: 15, gap: 10 },
+  report: { backgroundColor: colors.surface, borderRadius: radii.card, borderWidth: 1, borderColor: colors.border, padding: 15, gap: 10 },
   score: { color: colors.ink, fontSize: 13, fontWeight: "800" },
   check: { flexDirection: "row", gap: 10 },
   mark: { width: 18, fontSize: 16, fontWeight: "900" },
@@ -189,3 +194,5 @@ const styles = StyleSheet.create({
   good: { color: colors.emerald },
   bad: { color: colors.danger }
 });
+}
+
