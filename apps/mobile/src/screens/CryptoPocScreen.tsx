@@ -86,6 +86,37 @@ async function runCryptoPoc(): Promise<Check[]> {
         detail: `${fileEncrypted.chunkCount} chunks · ${fileEncrypted.bytesWritten} encrypted bytes`
       });
 
+      const wrongFileKey = await deriveKeyArgon2id("wrong passphrase", salt, OPSLIMIT_INTERACTIVE, MEMLIMIT_INTERACTIVE);
+      try {
+        await decryptFileSecretstream(wrongFileKey, cipherPath, outputPath, aad);
+        checks.push({ label: "Wrong passphrase rejected for file stream", passed: false, detail: "decrypt unexpectedly succeeded" });
+      } catch {
+        const failedOutput = await FileSystem.getInfoAsync(outputUri);
+        checks.push({
+          label: "Wrong passphrase rejected for file stream",
+          passed: !failedOutput.exists,
+          detail: failedOutput.exists ? "failed decrypt left a plaintext staging file" : "authentication failed; plaintext staging removed"
+        });
+      }
+
+      const validCipher = await FileSystem.readAsStringAsync(cipherUri, { encoding: FileSystem.EncodingType.Base64 });
+      const mutationIndex = Math.max(12, Math.floor(validCipher.length * 0.75));
+      const originalChar = validCipher[mutationIndex];
+      const replacementChar = originalChar === "A" ? "B" : "A";
+      const corruptedCipher = validCipher.slice(0, mutationIndex) + replacementChar + validCipher.slice(mutationIndex + 1);
+      await FileSystem.writeAsStringAsync(cipherUri, corruptedCipher, { encoding: FileSystem.EncodingType.Base64 });
+      try {
+        await decryptFileSecretstream(key, cipherPath, outputPath, aad);
+        checks.push({ label: "Corrupted file ciphertext rejected", passed: false, detail: "decrypt unexpectedly succeeded" });
+      } catch {
+        const failedOutput = await FileSystem.getInfoAsync(outputUri);
+        checks.push({
+          label: "Corrupted file ciphertext rejected",
+          passed: !failedOutput.exists,
+          detail: failedOutput.exists ? "failed decrypt left a plaintext staging file" : "tampering rejected; plaintext staging removed"
+        });
+      }
+
       await FileSystem.writeAsStringAsync(inputUri, "");
       await encryptFileSecretstream(key, inputPath, cipherPath, aad, 64 * 1024);
       await decryptFileSecretstream(key, cipherPath, outputPath, aad);
