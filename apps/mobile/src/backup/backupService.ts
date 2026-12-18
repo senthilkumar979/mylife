@@ -33,7 +33,7 @@ import { DATABASE_VERSION } from "../database/migrations";
 const DB_NAME = "mylife.db";
 const SNAPSHOT_NAME = "mylife-backup-snapshot.db";
 const RESTORE_NAME = "mylife-restore-verified.db";
-const SAFETY_NAME = "mylife-pre-restore-safety.db";
+const SAFETY_NAME = "mylife-pre-restore-safety.db";\nconst VERIFY_NAME = "mylife-backup-verified.db";
 
 function requireCacheDir(): string {
   if (!FileSystem.cacheDirectory) throw new Error("Temporary file storage is unavailable");
@@ -116,6 +116,34 @@ export async function createEncryptedBackup(passphrase: string, appVersion: stri
     await prependBytesToFile(encodeBackupPayloadPrefix(manifest), snapshotPath, payloadPath);
     await encryptFileSecretstream(keyBase64, payloadPath, encryptedPath, aadBase64, CHUNK_SIZE);
     await packBackupContainer(encodeUtf8Base64(headerJson), encryptedPath, outputPath);
+
+    // Re-open the completed archive and authenticate/decrypt it before reporting
+    // success. This verifies the actual container on disk, not just temp output.
+    const verifyEncryptedPath = `${cachePath}mylife-backup-verify-encrypted.tmp`;
+    const verifyPayloadPath = `${cachePath}mylife-backup-verify-plaintext.tmp`;
+    const verifyDbPath = `${dbDirectory()}${VERIFY_NAME}`;
+    try {
+      const verifyHeader = await unpackBackupContainer(outputPath, verifyEncryptedPath);
+      if (verifyHeader !== encodeUtf8Base64(headerJson)) throw new Error("Backup container header verification failed");
+      await decryptFileSecretstream(keyBase64, verifyEncryptedPath, verifyPayloadPath, aadBase64);
+      const verifyManifestBase64 = await extractBackupPayload(verifyPayloadPath, verifyDbPath);
+      const verifyManifest = validateManifest(JSON.parse(decodeUtf8Base64(verifyManifestBase64)));
+      if (JSON.stringify(verifyManifest) !== JSON.stringify(manifest)) throw new Error("Backup manifest verification failed");
+      const verifyDb = await SQLite.openDatabaseAsync(VERIFY_NAME);
+      try {
+        const integrity = await verifyDb.getFirstAsync<{ integrity_check: string }>("PRAGMA integrity_check");
+        const version = await verifyDb.getFirstAsync<{ user_version: number }>("PRAGMA user_version");
+        if (integrity?.integrity_check !== "ok" || version?.user_version !== manifest.schemaVersion) {
+          throw new Error("Completed backup failed database verification");
+        }
+      } finally {
+        await verifyDb.closeAsync();
+      }
+    } finally {
+      await removeFile(verifyEncryptedPath);
+      await removeFile(verifyPayloadPath);
+      await removeFile(verifyDbPath);
+    }
     return { uri: `file://${outputPath}`, manifest };
   } finally {
     await removeFile(payloadPath);
