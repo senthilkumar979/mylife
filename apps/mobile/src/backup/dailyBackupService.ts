@@ -126,6 +126,7 @@ export function runDailyBackupIfDue(db: SQLiteDatabase): Promise<DailyBackupResu
   })().finally(() => {
     inFlight = null;
   });
+  return inFlight;
 }
 
 /** User-triggered retry; bypasses the once-per-day guard but still uses the Keychain passphrase. */
