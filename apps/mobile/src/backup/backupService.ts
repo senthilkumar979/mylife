@@ -143,6 +143,7 @@ export async function createEncryptedBackup(passphrase: string, appVersion: stri
   const verifyAttachmentsPath = `${cachePath}mylife-backup-verify-attachments`;
   const createdAt = new Date().toISOString();
   const outputPath = `${cachePath}mylife-backup-${createdAt.replace(/[:.]/g, "-")}.mylife`;
+  let archiveVerified = false;
 
   try {
     const referencedAttachments = await collectReferencedAttachments(SNAPSHOT_NAME);
@@ -218,8 +219,10 @@ export async function createEncryptedBackup(passphrase: string, appVersion: stri
         throw new Error(`Completed backup is missing attachment: ${attachment.path}`);
       }
     }
+    archiveVerified = true;
     return { uri: `file://${outputPath}`, manifest };
   } finally {
+    if (!archiveVerified) await removeFile(outputPath);
     await removeFile(snapshotPath);
     await removeFile(payloadPath);
     await removeFile(encryptedPath);
