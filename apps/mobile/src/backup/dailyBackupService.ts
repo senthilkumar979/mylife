@@ -33,7 +33,8 @@ function backupDirectory(): string {
 
 async function ensureBackupDirectory(): Promise<string> {
   const directory = backupDirectory();
-  await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
+  const info = await FileSystem.getInfoAsync(directory);
+  if (!info.exists) await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
   return directory;
 }
 
@@ -60,7 +61,7 @@ async function createDailyBackup(db: SQLiteDatabase, passphrase: string): Promis
   const localDate = localDateKey(createdAt);
   const fileName = `mylife-daily-${localDate}-${createdAt.getTime()}.mylife`;
   const destination = `${directory}${fileName}`;
-  let destinationVerified = false;
+  let recordPersisted = false;
 
   try {
     await FileSystem.copyAsync({ from: uri, to: destination });
@@ -68,7 +69,7 @@ async function createDailyBackup(db: SQLiteDatabase, passphrase: string): Promis
     if (!info.exists || !("size" in info) || typeof info.size !== "number" || info.size <= 0) {
       throw new Error("The completed daily backup could not be verified in persistent storage");
     }
-    destinationVerified = true;
+
     const record: DailyBackupRecord = {
       id: fileName,
       created_at: manifest.createdAt,
@@ -83,7 +84,7 @@ async function createDailyBackup(db: SQLiteDatabase, passphrase: string): Promis
     await pruneOldBackups(db);
     return record;
   } catch (error) {
-    if (!destinationVerified) await FileSystem.deleteAsync(destination, { idempotent: true }).catch(() => undefined);
+    if (!recordPersisted) await FileSystem.deleteAsync(destination, { idempotent: true }).catch(() => undefined);
     throw error;
   } finally {
     await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
