@@ -22,6 +22,7 @@ import "./src/widgets/registerTodayWidget";
 import "./src/widgets/registerRoutineWidget";
 import "./src/widgets/registerCaptureWidget";
 import { syncTodayWidget } from "./src/widgets/syncTodayWidget";
+import { runDailyBackupIfDue } from "./src/backup/dailyBackupService";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -52,6 +53,20 @@ function MainApp() {
     sync();
     const subscription = AppState.addEventListener("change", state => {
       if (state === "active") sync();
+    });
+    return () => subscription.remove();
+  }, [db]);
+
+  useEffect(() => {
+    const attemptDailyBackup = () => {
+      void runDailyBackupIfDue(db).catch(error => {
+        console.warn("[MyLife] Automatic daily backup failed:", error);
+      });
+    };
+
+    attemptDailyBackup();
+    const subscription = AppState.addEventListener("change", state => {
+      if (state === "active") attemptDailyBackup();
     });
     return () => subscription.remove();
   }, [db]);
