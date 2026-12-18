@@ -10,7 +10,7 @@ import type { ThemeColors } from "../design/tokens";
 type Props = { onBack: () => void };
 const APP_VERSION = "0.1.0";
 
-export function BackupScreen({ onBack }: Props) {
+export function BackupScreen({ onBack }: Props) {\n  const db = useSQLiteContext();
   const { colors, radii, spacing } = useTheme();
   const styles = useMemo(() => createStyles(colors, radii, spacing), [colors, radii, spacing]);
   const [passphrase, setPassphrase] = useState("");
