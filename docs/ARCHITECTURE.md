@@ -27,9 +27,11 @@ Prototype a compact, read-only snapshot in the App Group container first. This a
 4. Generate manifest and checksums.
 5. Create archive in temporary storage.
 6. Re-open and verify archive, checksums and database.
-7. Move verified archive into destination.
-8. Record success.
-9. Only then prune expired backups.
+7. Copy the verified archive into app-local Documents/MyLifeBackups.
+8. Verify the persisted file exists and has the expected non-zero size.
+9. Record success in SQLite backup history.
+10. Only then prune beyond the seven most recent successful daily archives.
+11. Expose history entries for sharing to Files / iCloud Drive; do not claim cloud sync.
 
 Never blindly copy a live SQLite database file while WAL is active.
 
