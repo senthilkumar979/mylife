@@ -1,7 +1,9 @@
 import * as FileSystem from "expo-file-system/legacy";
 import type { SQLiteDatabase } from "expo-sqlite";
-import { createEncryptedBackup, shareBackup } from "./backupService";
-import { getRememberedPassphrase } from "./passphraseStore";
+import { createEncryptedBackupUnlocked, shareBackup } from "./backupService";
+import { tryWithBackupLock } from "./backupLock";
+import { localDateKeyFromDate, selectExpiredBackupIds } from "./format";
+import { readRememberedPassphrase } from "./passphraseStore";
 
 const APP_VERSION = "0.1.0";
 const BACKUP_DIRECTORY = "MyLifeBackups";
@@ -18,13 +20,9 @@ export type DailyBackupRecord = {
 export type DailyBackupResult =
   | { status: "created"; record: DailyBackupRecord }
   | { status: "already-attempted" }
-  | { status: "passphrase-not-saved" };
-
-let inFlight: Promise<DailyBackupResult> | null = null;
-
-function localDateKey(date = new Date()): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
+  | { status: "passphrase-not-saved" }
+  | { status: "passphrase-unavailable"; reason: string }
+  | { status: "busy" };
 
 function backupDirectory(): string {
   if (!FileSystem.documentDirectory) throw new Error("Persistent backup storage is unavailable");
@@ -38,11 +36,33 @@ async function ensureBackupDirectory(): Promise<string> {
   return directory;
 }
 
-async function pruneOldBackups(db: SQLiteDatabase): Promise<void> {
+async function setBackupState(db: SQLiteDatabase, key: string, value: string): Promise<void> {
+  await db.runAsync(
+    "INSERT INTO backup_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    key,
+    value
+  );
+}
+
+async function getBackupState(db: SQLiteDatabase, key: string): Promise<string | null> {
+  const row = await db.getFirstAsync<{ value: string }>(
+    "SELECT value FROM backup_state WHERE key = ?",
+    key
+  );
+  return row?.value ?? null;
+}
+
+async function clearBackupState(db: SQLiteDatabase, key: string): Promise<void> {
+  await db.runAsync("DELETE FROM backup_state WHERE key = ?", key);
+}
+
+/** Prune by seven distinct successful local_date slots (newest file kept per day). */
+export async function pruneOldBackups(db: SQLiteDatabase): Promise<void> {
   const rows = await db.getAllAsync<DailyBackupRecord>(
     "SELECT id, created_at, local_date, file_name, size_bytes FROM backup_history WHERE kind = 'daily' ORDER BY created_at DESC"
   );
-  for (const expired of rows.slice(RETENTION_COUNT)) {
+  const expiredIds = new Set(selectExpiredBackupIds(rows, RETENTION_COUNT));
+  for (const expired of rows.filter(row => expiredIds.has(row.id))) {
     const uri = `${backupDirectory()}${expired.file_name}`;
     try {
       await FileSystem.deleteAsync(uri, { idempotent: true });
@@ -55,9 +75,10 @@ async function pruneOldBackups(db: SQLiteDatabase): Promise<void> {
 }
 
 async function createDailyBackup(db: SQLiteDatabase, passphrase: string): Promise<DailyBackupRecord> {
-  const { uri, manifest } = await createEncryptedBackup(passphrase, APP_VERSION);
+  // Lock is already held by runDailyBackupIfDue / runDailyBackupNow.
+  const { uri, manifest } = await createEncryptedBackupUnlocked(passphrase, APP_VERSION);
   const createdAt = new Date(manifest.createdAt);
-  const localDate = localDateKey(createdAt);
+  const localDate = manifest.createdLocalDate ?? localDateKeyFromDate(createdAt);
   const fileName = `mylife-daily-${localDate}-${createdAt.getTime()}.mylife`;
   let destination: string | null = null;
   let recordPersisted = false;
@@ -94,51 +115,76 @@ async function createDailyBackup(db: SQLiteDatabase, passphrase: string): Promis
     await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
   }
 }
-/** Best-effort once-per-local-day attempt. iOS does not guarantee background execution. */
+
+async function recordSuccess(db: SQLiteDatabase, record: DailyBackupRecord): Promise<void> {
+  await setBackupState(db, "last_success_at", record.created_at);
+  await setBackupState(db, "last_success_local_date", record.local_date);
+  await clearBackupState(db, "last_error");
+}
+
+async function recordFailure(db: SQLiteDatabase, error: unknown): Promise<void> {
+  const message = error instanceof Error ? error.message : String(error);
+  await setBackupState(db, "last_error", message.slice(0, 500));
+}
+
 async function performDailyBackup(db: SQLiteDatabase, passphrase: string): Promise<DailyBackupRecord> {
-  const record = await createDailyBackup(db, passphrase);
-  await db.runAsync(
-    "INSERT INTO backup_state (key, value) VALUES ('last_success_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-    record.created_at
-  );
-  return record;
+  try {
+    const record = await createDailyBackup(db, passphrase);
+    await recordSuccess(db, record);
+    return record;
+  } catch (error) {
+    await recordFailure(db, error);
+    throw error;
+  }
 }
 
-/** Best-effort once-per-local-day attempt. iOS does not guarantee background execution. */
-export function runDailyBackupIfDue(db: SQLiteDatabase): Promise<DailyBackupResult> {
-  if (inFlight) return inFlight;
-  inFlight = (async () => {
-    const passphrase = await getRememberedPassphrase();
-    if (!passphrase) return { status: "passphrase-not-saved" } as const;
-
-    const today = localDateKey();
-    const state = await db.getFirstAsync<{ value: string }>(
-      "SELECT value FROM backup_state WHERE key = 'last_attempt_local_date'"
-    );
-    if (state?.value === today) return { status: "already-attempted" } as const;
-
-    await db.runAsync(
-      "INSERT INTO backup_state (key, value) VALUES ('last_attempt_local_date', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-      today
-    );
-    const record = await performDailyBackup(db, passphrase);
-    return { status: "created", record } as const;
-  })().finally(() => {
-    inFlight = null;
-  });
-  return inFlight;
+async function hasSucceededToday(db: SQLiteDatabase, today: string): Promise<boolean> {
+  const successDate = await getBackupState(db, "last_success_local_date");
+  if (successDate === today) return true;
+  // Migrate older installs that only stamped last_success_at.
+  const successAt = await getBackupState(db, "last_success_at");
+  if (!successAt) return false;
+  const parsed = Date.parse(successAt);
+  if (!Number.isFinite(parsed)) return false;
+  return localDateKeyFromDate(new Date(parsed)) === today;
 }
 
-/** User-triggered retry; bypasses the once-per-day guard but still uses the Keychain passphrase. */
+/** Best-effort once-per-successful-local-day run. iOS does not guarantee background execution. */
+export async function runDailyBackupIfDue(db: SQLiteDatabase): Promise<DailyBackupResult> {
+  try {
+    return await tryWithBackupLock(async () => {
+      const passphraseResult = await readRememberedPassphrase();
+      if (passphraseResult.status === "missing") return { status: "passphrase-not-saved" } as const;
+      if (passphraseResult.status === "unavailable") {
+        return { status: "passphrase-unavailable", reason: passphraseResult.reason } as const;
+      }
+
+      const today = localDateKeyFromDate();
+      if (await hasSucceededToday(db, today)) return { status: "already-attempted" } as const;
+
+      const record = await performDailyBackup(db, passphraseResult.passphrase);
+      return { status: "created", record } as const;
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("already in progress")) {
+      return { status: "busy" } as const;
+    }
+    throw error;
+  }
+}
+
+/** User-triggered retry; bypasses the once-per-day success guard but still uses the Keychain passphrase. */
 export async function runDailyBackupNow(db: SQLiteDatabase): Promise<DailyBackupRecord> {
-  const passphrase = await getRememberedPassphrase();
-  if (!passphrase) throw new Error("Save your passphrase in the Remember option before running an automatic backup.");
-  const record = await performDailyBackup(db, passphrase);
-  await db.runAsync(
-    "INSERT INTO backup_state (key, value) VALUES ('last_attempt_local_date', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-    localDateKey()
-  );
-  return record;
+  return tryWithBackupLock(async () => {
+    const passphraseResult = await readRememberedPassphrase();
+    if (passphraseResult.status === "missing") {
+      throw new Error("Save your passphrase in the Remember option before running an automatic backup.");
+    }
+    if (passphraseResult.status === "unavailable") {
+      throw new Error(`Remembered passphrase is unavailable: ${passphraseResult.reason}`);
+    }
+    return performDailyBackup(db, passphraseResult.passphrase);
+  });
 }
 
 export async function listDailyBackups(db: SQLiteDatabase): Promise<DailyBackupRecord[]> {
@@ -155,10 +201,11 @@ export async function listDailyBackups(db: SQLiteDatabase): Promise<DailyBackupR
 }
 
 export async function getLastDailyBackupSuccess(db: SQLiteDatabase): Promise<string | null> {
-  const row = await db.getFirstAsync<{ value: string }>(
-    "SELECT value FROM backup_state WHERE key = 'last_success_at'"
-  );
-  return row?.value ?? null;
+  return getBackupState(db, "last_success_at");
+}
+
+export async function getLastDailyBackupError(db: SQLiteDatabase): Promise<string | null> {
+  return getBackupState(db, "last_error");
 }
 
 export async function shareDailyBackup(record: DailyBackupRecord): Promise<void> {

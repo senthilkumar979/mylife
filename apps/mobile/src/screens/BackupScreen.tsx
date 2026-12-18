@@ -3,12 +3,20 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, Text
 import { useSQLiteContext } from "expo-sqlite";
 import { createEncryptedBackup, pickBackupFile, restoreEncryptedBackup, shareBackup } from "../backup/backupService";
 import { forgetPassphrase, getRememberedPassphrase, rememberPassphrase } from "../backup/passphraseStore";
-import { getLastDailyBackupSuccess, listDailyBackups, runDailyBackupNow, shareDailyBackup, type DailyBackupRecord } from "../backup/dailyBackupService";
+import {
+  getLastDailyBackupError,
+  getLastDailyBackupSuccess,
+  listDailyBackups,
+  runDailyBackupNow,
+  shareDailyBackup,
+  type DailyBackupRecord
+} from "../backup/dailyBackupService";
 import { useTheme } from "../design/theme";
 import type { ThemeColors } from "../design/tokens";
 
 type Props = { onBack: () => void };
 const APP_VERSION = "0.1.0";
+const RETENTION_DAYS = 7;
 
 export function BackupScreen({ onBack }: Props) {
   const db = useSQLiteContext();
@@ -21,14 +29,17 @@ export function BackupScreen({ onBack }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [dailyBackups, setDailyBackups] = useState<DailyBackupRecord[]>([]);
   const [lastDailySuccess, setLastDailySuccess] = useState<string | null>(null);
+  const [lastDailyError, setLastDailyError] = useState<string | null>(null);
 
   const refreshDailyHistory = async () => {
-    const [records, lastSuccess] = await Promise.all([
+    const [records, lastSuccess, lastError] = await Promise.all([
       listDailyBackups(db),
-      getLastDailyBackupSuccess(db)
+      getLastDailyBackupSuccess(db),
+      getLastDailyBackupError(db)
     ]);
     setDailyBackups(records);
     setLastDailySuccess(lastSuccess);
+    setLastDailyError(lastError);
   };
 
   useEffect(() => {
@@ -112,6 +123,7 @@ export function BackupScreen({ onBack }: Props) {
       await refreshDailyHistory();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+      await refreshDailyHistory().catch(() => undefined);
     } finally {
       setBusy(false);
     }
@@ -124,6 +136,9 @@ export function BackupScreen({ onBack }: Props) {
       setError(err instanceof Error ? err.message : String(err));
     }
   };
+
+  const retainedDayCount = new Set(dailyBackups.map(record => record.local_date)).size;
+  const retryAvailable = Boolean(lastDailyError) && remember && passphrase.trim().length > 0;
 
   return (
     <View style={styles.screen}>
@@ -155,7 +170,9 @@ export function BackupScreen({ onBack }: Props) {
           style={styles.rememberRow}
         >
           <Text style={styles.checkbox}>{remember ? "☑" : "☐"}</Text>
-          <Text style={styles.rememberText}>Remember passphrase in iOS Keychain (this device only)</Text>
+          <Text style={styles.rememberText}>
+            Remember passphrase in iOS Keychain (this device only). Available after the first unlock following reboot, including while locked — required for background backups.
+          </Text>
         </Pressable>
 
         {remember ? (
@@ -179,10 +196,19 @@ export function BackupScreen({ onBack }: Props) {
           <Text style={styles.dailyStatus}>
             Last successful backup: {lastDailySuccess ? new Date(lastDailySuccess).toLocaleString() : "Not yet created"}
           </Text>
+          <Text style={styles.dailyStatus}>
+            Retained successful days: {retainedDayCount} of {RETENTION_DAYS}
+          </Text>
+          {lastDailyError ? (
+            <Text style={styles.failureStatus}>
+              Last automatic failure: {lastDailyError}
+              {retryAvailable ? " · Retry available today." : ""}
+            </Text>
+          ) : null}
           <Pressable disabled={busy || !remember || !passphrase.trim()} onPress={onRunDailyBackup} accessibilityRole="button" style={[styles.secondary, (busy || !remember || !passphrase.trim()) && styles.disabled]}>
             <Text style={styles.secondaryText}>Run daily backup now</Text>
           </Pressable>
-          <Text style={styles.historyTitle}>Backup history · keeps the latest 7</Text>
+          <Text style={styles.historyTitle}>Backup history · keeps {RETENTION_DAYS} successful days</Text>
           {dailyBackups.length === 0 ? (
             <Text style={styles.dailyCopy}>No automatic backups yet. The first one is created after the next eligible app launch, or use Run daily backup now.</Text>
           ) : dailyBackups.map(record => (
@@ -200,7 +226,7 @@ export function BackupScreen({ onBack }: Props) {
 
         {message ? <Text style={styles.message}>{message}</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Text style={styles.footnote}>Automatic backups are stored in the app’s local Documents folder and are not confirmed as synced to iCloud. Use Share to save a copy to Files / iCloud Drive. Restore replaces the on-device database after integrity checks. A safety copy is kept as mylife-pre-restore-safety.db, with previous book covers in mylife-pre-restore-book-covers/.</Text>
+        <Text style={styles.footnote}>Automatic backups are stored in the app’s local Documents folder and are not confirmed as synced to iCloud. Use Share to save a copy to Files / iCloud Drive. Restore replaces the on-device database after integrity checks. A safety copy is kept as mylife-pre-restore-safety.db, with previous book covers in mylife-pre-restore-book-covers/. Restart the app after a successful restore. Process interruption mid-activation remains a physical-device follow-up risk.</Text>
       </ScrollView>
     </View>
   );
@@ -238,6 +264,7 @@ function createStyles(colors: ThemeColors, radii: typeof import("../design/token
   sectionTitle: { color: colors.ink, fontSize: 16, fontWeight: "800" },
   dailyCopy: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
   dailyStatus: { color: colors.inkSoft, fontSize: 12, fontWeight: "700" },
+  failureStatus: { color: colors.danger, fontSize: 12, lineHeight: 18, fontWeight: "600" },
   historyTitle: { color: colors.ink, fontSize: 13, fontWeight: "800", marginTop: 4 },
   historyRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   historyCopy: { flex: 1, gap: 3 },
@@ -250,4 +277,3 @@ function createStyles(colors: ThemeColors, radii: typeof import("../design/token
   footnote: { color: colors.textMuted, fontSize: 11, lineHeight: 16 }
 });
 }
-
