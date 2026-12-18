@@ -1,9 +1,12 @@
 import { useState } from "react";
+import * as FileSystem from "expo-file-system/legacy";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import {
   decryptSecretstream,
+  decryptFileSecretstream,
   deriveKeyArgon2id,
   encryptSecretstream,
+  encryptFileSecretstream,
   generateSaltBase64,
   getSodiumVersion,
   MEMLIMIT_INTERACTIVE,
@@ -56,6 +59,48 @@ async function runCryptoPoc(): Promise<Check[]> {
         passed: true,
         detail: error instanceof Error ? error.message : String(error)
       });
+    }
+
+    const cache = FileSystem.cacheDirectory;
+    if (!cache) throw new Error("Temporary storage is unavailable");
+    const inputPath = `${cache}mylife-stream-poc-input.bin`.replace("file://", "");
+    const cipherPath = `${cache}mylife-stream-poc-cipher.bin`.replace("file://", "");
+    const outputPath = `${cache}mylife-stream-poc-output.bin`.replace("file://", "");
+    const largeFixture = "mylife-stream-fixture-".repeat(30_000);
+    const inputUri = `file://${inputPath}`;
+    const cipherUri = `file://${cipherPath}`;
+    const outputUri = `file://${outputPath}`;
+    try {
+      await FileSystem.writeAsStringAsync(inputUri, largeFixture);
+      const fileEncrypted = await encryptFileSecretstream(key, inputPath, cipherPath, aad, 64 * 1024);
+      const fileDecrypted = await decryptFileSecretstream(key, cipherPath, outputPath, aad);
+      const restoredFixture = await FileSystem.readAsStringAsync(outputUri);
+      checks.push({
+        label: "Bounded file-stream round trip",
+        passed: restoredFixture === largeFixture && fileEncrypted.chunkCount > 1 && fileDecrypted.chunkCount === fileEncrypted.chunkCount,
+        detail: `${fileEncrypted.chunkCount} chunks · ${fileEncrypted.bytesWritten} encrypted bytes`
+      });
+
+      await FileSystem.writeAsStringAsync(inputUri, "");
+      await encryptFileSecretstream(key, inputPath, cipherPath, aad, 64 * 1024);
+      await decryptFileSecretstream(key, cipherPath, outputPath, aad);
+      const emptyRestored = await FileSystem.readAsStringAsync(outputUri);
+      checks.push({ label: "Empty file final-tag round trip", passed: emptyRestored === "", detail: "empty stream authenticated" });
+
+      const encodedCipher = await FileSystem.readAsStringAsync(cipherUri, { encoding: FileSystem.EncodingType.Base64 });
+      await FileSystem.writeAsStringAsync(cipherUri, encodedCipher.slice(0, Math.max(0, encodedCipher.length - 12)), {
+        encoding: FileSystem.EncodingType.Base64
+      });
+      try {
+        await decryptFileSecretstream(key, cipherPath, outputPath, aad);
+        checks.push({ label: "Truncated file stream rejected", passed: false, detail: "decrypt unexpectedly succeeded" });
+      } catch (error) {
+        checks.push({ label: "Truncated file stream rejected", passed: true, detail: error instanceof Error ? error.message : String(error) });
+      }
+    } finally {
+      await FileSystem.deleteAsync(inputUri, { idempotent: true });
+      await FileSystem.deleteAsync(cipherUri, { idempotent: true });
+      await FileSystem.deleteAsync(outputUri, { idempotent: true });
     }
 
     const wrongKey = await deriveKeyArgon2id("wrong passphrase", salt, OPSLIMIT_INTERACTIVE, MEMLIMIT_INTERACTIVE);
