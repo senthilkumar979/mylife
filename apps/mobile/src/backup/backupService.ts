@@ -237,13 +237,32 @@ export async function pickBackupFile(): Promise<string> {
   return result.assets[0].uri;
 }
 
-async function activateVerifiedRestore(plainPath: string, manifest: BackupManifest): Promise<void> {
+async function activateVerifiedRestore(
+  plainPath: string,
+  manifest: BackupManifest,
+  attachmentsStagingDirectory?: string
+): Promise<void> {
   if (manifest.schemaVersion > DATABASE_VERSION) {
     throw new Error(`Backup schema ${manifest.schemaVersion} is newer than this app (${DATABASE_VERSION})`);
   }
   const checked = await SQLite.openDatabaseAsync(RESTORE_NAME);
   const live = await SQLite.openDatabaseAsync(DB_NAME);
   const safety = await SQLite.openDatabaseAsync(SAFETY_NAME);
+  let movedPreviousAttachments = false;
+  let movedStagedAttachments = false;
+  let hadPreviousAttachments = false;
+  let databaseActivationStarted = false;
+  const documentDirectory = FileSystem.documentDirectory;
+  if (attachmentsStagingDirectory && !documentDirectory) {
+    await safety.closeAsync();
+    await live.closeAsync();
+    await checked.closeAsync();
+    throw new Error("Persistent attachment storage is unavailable");
+  }
+  const activeAttachments = documentDirectory ? `${documentDirectory}book-covers/` : "";
+  const safetyAttachments = documentDirectory ? `${documentDirectory}mylife-pre-restore-book-covers/` : "";
+  const stagedAttachments = attachmentsStagingDirectory ? `${attachmentsStagingDirectory}/book-covers/` : "";
+
   try {
     const integrity = await checked.getFirstAsync<{ integrity_check: string }>("PRAGMA integrity_check");
     if (integrity?.integrity_check !== "ok") throw new Error("Restored database failed integrity_check");
@@ -258,6 +277,18 @@ async function activateVerifiedRestore(plainPath: string, manifest: BackupManife
       throw new Error("Backup manifest schema version does not match the restored database");
     }
 
+    if (attachmentsStagingDirectory) {
+      await assertAttachmentReferences(checked, manifest.attachments);
+      await FileSystem.makeDirectoryAsync(stagedAttachments, { intermediates: true });
+      for (const attachment of manifest.attachments ?? []) {
+        const stagedUri = `${attachmentsStagingDirectory}/${attachment.path}`;
+        const info = await FileSystem.getInfoAsync(stagedUri);
+        if (!info.exists || !("size" in info) || info.size !== attachment.sizeBytes) {
+          throw new Error(`Restored attachment is missing or has an invalid size: ${attachment.path}`);
+        }
+      }
+    }
+
     await SQLite.backupDatabaseAsync({
       sourceDatabase: live,
       sourceDatabaseName: "main",
@@ -270,6 +301,19 @@ async function activateVerifiedRestore(plainPath: string, manifest: BackupManife
     }
 
     try {
+      if (attachmentsStagingDirectory) {
+        const activeInfo = await FileSystem.getInfoAsync(activeAttachments);
+        hadPreviousAttachments = activeInfo.exists;
+        await FileSystem.deleteAsync(`file://${safetyAttachments}`, { idempotent: true });
+        if (hadPreviousAttachments) {
+          await FileSystem.moveAsync({ from: activeAttachments, to: safetyAttachments });
+          movedPreviousAttachments = true;
+        }
+        await FileSystem.moveAsync({ from: stagedAttachments, to: activeAttachments });
+        movedStagedAttachments = true;
+      }
+
+      databaseActivationStarted = true;
       await SQLite.backupDatabaseAsync({
         sourceDatabase: checked,
         sourceDatabaseName: "main",
@@ -284,16 +328,24 @@ async function activateVerifiedRestore(plainPath: string, manifest: BackupManife
         throw new Error("Activated database failed post-restore validation");
       }
     } catch (activationError) {
-      await SQLite.backupDatabaseAsync({
-        sourceDatabase: safety,
-        sourceDatabaseName: "main",
-        destDatabase: live,
-        destDatabaseName: "main"
-      });
+      if (databaseActivationStarted) {
+        await SQLite.backupDatabaseAsync({
+          sourceDatabase: safety,
+          sourceDatabaseName: "main",
+          destDatabase: live,
+          destDatabaseName: "main"
+        });
+      }
+      if (movedStagedAttachments) {
+        await FileSystem.deleteAsync(`file://${activeAttachments}`, { idempotent: true });
+      }
+      if (movedPreviousAttachments) {
+        await FileSystem.moveAsync({ from: safetyAttachments, to: activeAttachments });
+      }
       throw new Error(
         activationError instanceof Error
-          ? `Restore activation failed; the previous database was restored: ${activationError.message}`
-          : "Restore activation failed; the previous database was restored"
+          ? `Restore activation failed; rollback was attempted: ${activationError.message}`
+          : "Restore activation failed; rollback was attempted"
       );
     }
   } finally {
@@ -301,7 +353,6 @@ async function activateVerifiedRestore(plainPath: string, manifest: BackupManife
     await live.closeAsync();
     await checked.closeAsync();
   }
-  void plainPath;
 }
 
 async function restoreLegacyJsonBackup(fileUri: string, passphrase: string): Promise<BackupManifest> {
