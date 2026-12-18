@@ -131,7 +131,7 @@ export function BackupScreen({ onBack }: Props) {
 
         {message ? <Text style={styles.message}>{message}</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Text style={styles.footnote}>Restore replaces the on-device database after integrity checks. A safety copy is kept as mylife-pre-restore-safety.db.</Text>
+        <Text style={styles.footnote}>Restore replaces the on-device database after integrity checks. A safety copy is kept as mylife-pre-restore-safety.db, with previous book covers in mylife-pre-restore-book-covers/.</Text>
       </ScrollView>
     </View>
   );
