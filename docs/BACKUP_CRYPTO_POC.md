@@ -60,6 +60,7 @@ Reinstall / device restore: Keychain items with this-device-only accessibility d
 
 ## Remaining physical-device checklist
 
+- [ ] Run the expanded Crypto POC on a physical iPhone, including multi-chunk file round trip, empty stream and truncated-stream rejection
 - [ ] Crypto POC fixtures on a physical iPhone
 - [ ] Create + share encrypted backup on device Files / iCloud
 - [ ] Restore round-trip with confirmation + safety DB present
