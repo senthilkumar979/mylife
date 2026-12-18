@@ -245,4 +245,8 @@ The backup archive is an app recovery format. The portable export is a separatel
 3. **Archive and crypto libraries:** select and test maintained ZIP/compression, checksum, native Secretstream binding, and browser Secretstream implementation compatible with the Expo runtime and future web importer. Benchmark one-shot only as a fallback comparison.
 
 The encryption approach is approved as a design decision, but it is not implemented or runtime-validated. This document does not claim that backup or restore is implemented.
-\n\n### Current v2 prototype boundary\n\nThe current v2 prototype encrypts the manifest and SQLite snapshot in one Secretstream payload. A small cleartext envelope header carries only format version and bounded Argon2id/crypto parameters needed to derive the key; those fields are authenticated as AAD. The native module frames and copies files in bounded chunks. The implementation is still database-only: it does not yet package attachments, compression, checksums, or a separately versioned portable JSON interchange export.\n
+
+
+### Current v2 prototype boundary
+
+The current v2 prototype encrypts the manifest and SQLite snapshot in one Secretstream payload. A small cleartext envelope header carries only format version and bounded Argon2id/crypto parameters needed to derive the key; those fields are authenticated as AAD. The native module frames and copies files in bounded chunks. The implementation is still database-only: it does not yet package attachments, compression, checksums, or a separately versioned portable JSON interchange export.
