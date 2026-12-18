@@ -610,8 +610,27 @@ public class MylifeSodiumModule: Module {
             let databaseSize = databaseInfo["sizeBytes"] as? NSNumber,
             let databaseHash = databaseInfo["sha256"] as? String,
             let manifestAttachments = manifest["attachments"] as? [[String: Any]],
-            manifestAttachments.count <= 1000 else {
+            manifestAttachments.count <= 1000,
+            databaseSize.uint64Value <= UInt64(Int.max),
+            databaseHash.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil else {
         throw Exception(name: "InvalidPayload", description: "Backup manifest is invalid")
+      }
+      var seenAttachmentPaths = Set<String>()
+      var totalAttachmentBytes: UInt64 = 0
+      for item in manifestAttachments {
+        guard let relativePath = item["path"] as? String,
+              let sizeNumber = item["sizeBytes"] as? NSNumber,
+              let digest = item["sha256"] as? String,
+              relativePath.range(of: "^book-covers/[A-Fa-f0-9]{32}/cover-[0-9]+-[0-9]+\\.(jpg|png|webp|heic)$", options: .regularExpression) != nil,
+              sizeNumber.uint64Value <= 12 * 1024 * 1024,
+              digest.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil,
+              seenAttachmentPaths.insert(relativePath).inserted else {
+          throw Exception(name: "InvalidAttachment", description: "Backup attachment manifest is invalid")
+        }
+        totalAttachmentBytes += sizeNumber.uint64Value
+        guard totalAttachmentBytes <= 512 * 1024 * 1024 else {
+          throw Exception(name: "AttachmentLimitExceeded", description: "Backup attachments exceed the supported total size")
+        }
       }
 
       let databaseURL = URL(fileURLWithPath: databasePath)
