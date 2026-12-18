@@ -521,7 +521,7 @@ public class MylifeSodiumModule: Module {
             let suppliedAttachments = try? JSONSerialization.jsonObject(with: suppliedAttachmentsData) as? [[String: String]],
             manifestAttachments.count == suppliedAttachments.count,
             manifestAttachments.count <= 1000,
-            databaseSize.uint64Value <= UInt64(Int.max),
+            databaseSize.uint64Value > 0,\n            databaseSize.uint64Value <= UInt64(Int.max),
             databaseHash.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil else {
         throw Exception(name: "InvalidPayloadManifest", description: "Backup manifest or attachment list is invalid")
       }
@@ -533,7 +533,7 @@ public class MylifeSodiumModule: Module {
               let expectedSize = item["sizeBytes"] as? NSNumber,
               let expectedHash = item["sha256"] as? String,
               relativePath.range(of: "^book-covers/[A-Fa-f0-9]{32}/cover-[0-9]+-[0-9]+\\.(jpg|png|webp|heic)$", options: .regularExpression) != nil,
-              expectedSize.uint64Value <= 12 * 1024 * 1024,
+              expectedSize.uint64Value > 0,\n              expectedSize.uint64Value <= 12 * 1024 * 1024,
               expectedHash.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil,
               seenPaths.insert(relativePath).inserted else {
           throw Exception(name: "InvalidAttachment", description: "Backup attachment manifest is invalid")
@@ -645,7 +645,7 @@ public class MylifeSodiumModule: Module {
               let sizeNumber = item["sizeBytes"] as? NSNumber,
               let digest = item["sha256"] as? String,
               relativePath.range(of: "^book-covers/[A-Fa-f0-9]{32}/cover-[0-9]+-[0-9]+\\.(jpg|png|webp|heic)$", options: .regularExpression) != nil,
-              sizeNumber.uint64Value <= 12 * 1024 * 1024,
+              sizeNumber.uint64Value > 0,\n                sizeNumber.uint64Value <= 12 * 1024 * 1024,
               digest.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil,
               seenAttachmentPaths.insert(relativePath).inserted else {
           throw Exception(name: "InvalidAttachment", description: "Backup attachment manifest is invalid")
