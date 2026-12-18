@@ -23,7 +23,8 @@ Gate 1 (SQLite WAL snapshot) is **user-approved without physical iPhone evidence
 ## Gate 3 — Archive format (0.3)
 
 - Legacy v1 backup: JSON envelope with magic `MYLIFEBAK`, versioned `manifest`, and base64 Secretstream ciphertext (import compatibility only).
-- Draft v2 backup: binary `.mylife` container with a bounded cleartext KDF/crypto header and Secretstream ciphertext; the full database-only manifest is inside the encrypted stream.\n- Draft v3 backup: retains the v2 outer container and adds a checksummed database plus referenced book-cover files inside the encrypted payload.
+- Draft v2 backup: binary `.mylife` container with a bounded cleartext KDF/crypto header and Secretstream ciphertext; the full database-only manifest is inside the encrypted stream.
+- Draft v3 backup: retains the v2 outer container and adds a checksummed database plus referenced book-cover files inside the encrypted payload.
 - Manifest includes schema version, app version, createdAt, Argon2id parameters, Secretstream construction id
 - Compression: `none` in v1 and draft v2; compression/archive dependencies have not been approved.
 - v1 canonical AAD remains supported for legacy JSON restore. v2 canonical AAD authenticates the exact versioned binary envelope header.
@@ -46,7 +47,7 @@ Reinstall / device restore: Keychain items with this-device-only accessibility d
 
 ## Production backup / restore (0.6)
 
-- Create (draft v2): WAL-safe `backupDatabaseAsync` snapshot → native bounded-memory manifest framing → Secretstream file encrypt → native binary container framing → share `.mylife` archive. v1 JSON remains import-only.
+- Create (draft v3): WAL-safe SQLite snapshot → referenced book-cover inventory and SHA-256 metadata → native bounded-memory payload framing → Secretstream file encryption → binary `.mylife` container → archive read-back and checksum verification. v1 JSON and v2 binary restore remain supported.
 - Restore: pick file → confirm overwrite → validate manifest/KDF bounds → derive key → decrypt to staging → integrity + foreign-key + schema checks → SQLite backup API safety copy → SQLite backup API activation with rollback attempt. **This is not yet proven atomic across active app connections or process interruption**; it must not be described as production-safe.
 - Entry point: More → Backup & restore
 
@@ -55,7 +56,7 @@ Reinstall / device restore: Keychain items with this-device-only accessibility d
 - Native Secretstream and v2 container framing use bounded `FileHandle` reads/writes. The newly added v2 framing methods are not yet compiled or device-tested.
 - New v2 create/restore paths no longer materialize the full database or ciphertext as a JavaScript string/base64 value. Native file framing and Secretstream process bounded chunks. Legacy v1 JSON import still uses whole-file JSON/base64 reads by design for backward compatibility.
 - Restore now verifies SQLite integrity, foreign-key relationships and manifest/schema consistency; it creates a WAL-aware safety copy and attempts activation/rollback with SQLite's backup API. This is safer than raw file replacement, but it is not an atomic transaction across the app's active database connections and still requires interruption/concurrency testing.
-- The payload contains only the SQLite database; referenced attachments are not included.
+- Draft v3 includes the SQLite snapshot and all referenced `books.cover_path` book covers. Every included file has a byte count and SHA-256 digest verified during pack and extract.
 - No independent checksum manifest, seven-successful-backup retention, daily background attempt, or app-launch recovery check is implemented.
 - Manifest validation now checks required v1 fields, exact supported algorithms, salt length, schema/date metadata, and bounds Argon2id parameters before key derivation; regression tests and device verification remain required.
 
@@ -69,10 +70,19 @@ Reinstall / device restore: Keychain items with this-device-only accessibility d
 - [ ] Wrong passphrase / tampered file rejection UX
 
 
-## Draft v2 binary container work (not device-validated)
+## Draft v2/v3 binary container work (not device-validated)
 
 - Outer framing: 9-byte `MYLIFEBAK` magic, 4-byte big-endian header length, bounded JSON envelope header, then the Secretstream file bytes. Header length is capped at 16 KiB before parsing.
 - Encrypted payload framing: 4-byte big-endian manifest length, manifest JSON, then the raw SQLite snapshot. Manifest length is capped at 64 KiB.
 - Header KDF/crypto metadata is authenticated as Secretstream AAD; the full manifest remains encrypted.
 - Native prepend/extract/pack/unpack operations copy in 1 MiB chunks and do not load the database or archive into JavaScript memory.
-- v1 JSON import remains supported. v2 is not production-ready until Swift compiles and device fixtures pass.
+- v1 JSON and v2 binary restore remain supported. v3 attachment payload framing is not production-ready until Swift compiles and device fixtures pass.
+
+
+## Draft v3 attachment payload
+
+- The encrypted payload starts with a length-prefixed manifest, then a 64-bit length and bytes for the SQLite snapshot, followed by each referenced book cover in manifest order.
+- The manifest contains the database SHA-256/size and an ordered attachment list with relative path, SHA-256 and size.
+- SHA-256 is computed and checked incrementally in native code while packing and extracting; no complete database or attachment is loaded into JavaScript memory.
+- Limits: 1,000 attachments, 12 MiB per attachment, 512 MiB total attachment bytes. Only book-cover relative paths matching the app's generated path convention are accepted.
+- v1 JSON and v2 binary formats remain importable. v3 has no compression and does not yet include any future attachment types beyond book covers.
