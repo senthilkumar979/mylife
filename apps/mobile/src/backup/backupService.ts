@@ -10,7 +10,6 @@ import {
   canonicalLegacyAad,
   createEnvelopeHeader,
   decodeUtf8Base64,
-  encodeBackupPayloadPrefix,
   encodeUtf8Base64,
   validateEnvelopeHeader,
   validateManifest,
@@ -21,20 +20,24 @@ import {
   encryptFileSecretstream,
   decryptFileSecretstream,
   generateSaltBase64,
-  prependBytesToFile,
   extractBackupPayload,
+  sha256File,
+  packBackupPayloadV3,
+  extractBackupPayloadV3,
   packBackupContainer,
   unpackBackupContainer,
   MEMLIMIT_INTERACTIVE,
   OPSLIMIT_INTERACTIVE
 } from "../../modules/mylife-sodium/src";
 import { DATABASE_VERSION } from "../database/migrations";
+import { getBookCoverUri } from "../attachments/bookCovers";
 
 const DB_NAME = "mylife.db";
 const SNAPSHOT_NAME = "mylife-backup-snapshot.db";
 const RESTORE_NAME = "mylife-restore-verified.db";
 const SAFETY_NAME = "mylife-pre-restore-safety.db";
 const VERIFY_NAME = "mylife-backup-verified.db";
+const RESTORE_ATTACHMENTS_NAME = "mylife-restore-attachments";
 
 function requireCacheDir(): string {
   if (!FileSystem.cacheDirectory) throw new Error("Temporary file storage is unavailable");
@@ -53,6 +56,45 @@ function pathFromUri(uri: string): string {
 
 async function removeFile(path: string): Promise<void> {
   await FileSystem.deleteAsync(`file://${path}`, { idempotent: true });
+}
+
+
+type AttachmentSource = { path: string; absolutePath: string };
+
+async function collectReferencedAttachments(databasePath: string): Promise<AttachmentSource[]> {
+  const db = await SQLite.openDatabaseAsync(databasePath);
+  try {
+    const rows = await db.getAllAsync<{ cover_path: string }>(
+      "SELECT DISTINCT cover_path FROM books WHERE cover_path IS NOT NULL AND trim(cover_path) <> '' ORDER BY cover_path"
+    );
+    const attachments: AttachmentSource[] = [];
+    for (const row of rows) {
+      const uri = getBookCoverUri(row.cover_path);
+      if (!uri) throw new Error(`Book cover path is invalid: ${row.cover_path}`);
+      const info = await FileSystem.getInfoAsync(uri);
+      if (!info.exists || !("size" in info) || typeof info.size !== "number" || info.size <= 0) {
+        throw new Error(`A referenced book cover is missing: ${row.cover_path}`);
+      }
+      attachments.push({ path: row.cover_path, absolutePath: pathFromUri(uri) });
+    }
+    return attachments;
+  } finally {
+    await db.closeAsync();
+  }
+}
+
+async function assertAttachmentReferences(
+  db: SQLite.SQLiteDatabase,
+  attachments: BackupManifest["attachments"]
+): Promise<void> {
+  const rows = await db.getAllAsync<{ cover_path: string }>(
+    "SELECT DISTINCT cover_path FROM books WHERE cover_path IS NOT NULL AND trim(cover_path) <> '' ORDER BY cover_path"
+  );
+  const actual = rows.map(row => row.cover_path);
+  const expected = (attachments ?? []).map(item => item.path).sort();
+  if (actual.length !== expected.length || actual.some((path, index) => path !== expected[index])) {
+    throw new Error("Backup attachment list does not match the database references");
+  }
 }
 
 async function createWalSnapshot(): Promise<string> {
@@ -79,76 +121,100 @@ async function createWalSnapshot(): Promise<string> {
 export async function createEncryptedBackup(passphrase: string, appVersion: string): Promise<{ uri: string; manifest: BackupManifest }> {
   if (!passphrase.trim()) throw new Error("Passphrase is required");
   const cache = requireCacheDir();
-  const snapshotPath = await createWalSnapshot();
-  const saltBase64 = await generateSaltBase64();
-  const manifest: BackupManifest = {
-    formatVersion: BACKUP_FORMAT_VERSION,
-    createdAt: new Date().toISOString(),
-    appVersion,
-    schemaVersion: DATABASE_VERSION,
-    databaseFileName: DB_NAME,
-    payloadEncoding: "raw-sqlite",
-    compression: "none",
-    kdf: {
-      algorithm: "argon2id",
-      saltBase64,
-      opsLimit: OPSLIMIT_INTERACTIVE,
-      memLimit: MEMLIMIT_INTERACTIVE,
-      keyBytes: 32
-    },
-    crypto: {
-      construction: "crypto_secretstream_xchacha20poly1305",
-      aadProfile: "envelope-header-v1"
-    }
-  };
-
   const cachePath = pathFromUri(cache);
+  const snapshotPath = await createWalSnapshot();
   const payloadPath = `${cachePath}mylife-backup-plaintext-payload.tmp`;
   const encryptedPath = `${cachePath}mylife-backup-encrypted-payload.tmp`;
-  const outputPath = `${cachePath}mylife-backup-${manifest.createdAt.replace(/[:.]/g, "-")}.mylife`;
-  const header = createEnvelopeHeader(manifest);
-  const headerJson = JSON.stringify(header);
-  const aadBase64 = encodeUtf8Base64(canonicalAad(header));
-  const keyBase64 = await deriveKeyArgon2id(passphrase, saltBase64, OPSLIMIT_INTERACTIVE, MEMLIMIT_INTERACTIVE);
+  const verifyEncryptedPath = `${cachePath}mylife-backup-verify-encrypted.tmp`;
+  const verifyPayloadPath = `${cachePath}mylife-backup-verify-plaintext.tmp`;
+  const verifyDbPath = `${dbDirectory()}${VERIFY_NAME}`;
+  const verifyAttachmentsPath = `${cachePath}mylife-backup-verify-attachments`;
+  const createdAt = new Date().toISOString();
+  const outputPath = `${cachePath}mylife-backup-${createdAt.replace(/[:.]/g, "-")}.mylife`;
 
   try {
-    // The manifest is inside the authenticated encrypted stream. Native file
-    // operations prepend/copy bounded chunks; JS never reads the database bytes.
-    await prependBytesToFile(encodeBackupPayloadPrefix(manifest), snapshotPath, payloadPath);
+    const referencedAttachments = await collectReferencedAttachments(snapshotPath);
+    const databaseIntegrity = await sha256File(snapshotPath);
+    const attachmentMetadata = [];
+    for (const attachment of referencedAttachments) {
+      const integrity = await sha256File(attachment.absolutePath);
+      attachmentMetadata.push({ path: attachment.path, ...integrity });
+    }
+
+    const saltBase64 = await generateSaltBase64();
+    const manifest: BackupManifest = {
+      formatVersion: BACKUP_FORMAT_VERSION,
+      createdAt,
+      appVersion,
+      schemaVersion: DATABASE_VERSION,
+      databaseFileName: DB_NAME,
+      payloadEncoding: "raw-sqlite",
+      compression: "none",
+      kdf: {
+        algorithm: "argon2id",
+        saltBase64,
+        opsLimit: OPSLIMIT_INTERACTIVE,
+        memLimit: MEMLIMIT_INTERACTIVE,
+        keyBytes: 32
+      },
+      crypto: {
+        construction: "crypto_secretstream_xchacha20poly1305",
+        aadProfile: "envelope-header-v1"
+      },
+      database: databaseIntegrity,
+      attachments: attachmentMetadata
+    };
+    validateManifest(manifest);
+
+    const header = createEnvelopeHeader(manifest);
+    const headerJson = JSON.stringify(header);
+    const aadBase64 = encodeUtf8Base64(canonicalAad(header));
+    const keyBase64 = await deriveKeyArgon2id(passphrase, saltBase64, OPSLIMIT_INTERACTIVE, MEMLIMIT_INTERACTIVE);
+
+    await packBackupPayloadV3(
+      encodeUtf8Base64(JSON.stringify(manifest)),
+      snapshotPath,
+      JSON.stringify(referencedAttachments),
+      payloadPath
+    );
     await encryptFileSecretstream(keyBase64, payloadPath, encryptedPath, aadBase64, CHUNK_SIZE);
     await packBackupContainer(encodeUtf8Base64(headerJson), encryptedPath, outputPath);
 
-    // Re-open the completed archive and authenticate/decrypt it before reporting
-    // success. This verifies the actual container on disk, not just temp output.
-    const verifyEncryptedPath = `${cachePath}mylife-backup-verify-encrypted.tmp`;
-    const verifyPayloadPath = `${cachePath}mylife-backup-verify-plaintext.tmp`;
-    const verifyDbPath = `${dbDirectory()}${VERIFY_NAME}`;
+    // Authenticate the actual on-disk archive, then verify every extracted file.
+    const verifyHeader = await unpackBackupContainer(outputPath, verifyEncryptedPath);
+    if (verifyHeader !== encodeUtf8Base64(headerJson)) throw new Error("Backup container header verification failed");
+    await decryptFileSecretstream(keyBase64, verifyEncryptedPath, verifyPayloadPath, aadBase64);
+    const verifyManifestBase64 = await extractBackupPayloadV3(verifyPayloadPath, verifyDbPath, verifyAttachmentsPath);
+    const verifyManifest = validateManifest(JSON.parse(decodeUtf8Base64(verifyManifestBase64)));
+    if (JSON.stringify(verifyManifest) !== JSON.stringify(manifest)) throw new Error("Backup manifest verification failed");
+
+    const verifyDb = await SQLite.openDatabaseAsync(VERIFY_NAME);
     try {
-      const verifyHeader = await unpackBackupContainer(outputPath, verifyEncryptedPath);
-      if (verifyHeader !== encodeUtf8Base64(headerJson)) throw new Error("Backup container header verification failed");
-      await decryptFileSecretstream(keyBase64, verifyEncryptedPath, verifyPayloadPath, aadBase64);
-      const verifyManifestBase64 = await extractBackupPayload(verifyPayloadPath, verifyDbPath);
-      const verifyManifest = validateManifest(JSON.parse(decodeUtf8Base64(verifyManifestBase64)));
-      if (JSON.stringify(verifyManifest) !== JSON.stringify(manifest)) throw new Error("Backup manifest verification failed");
-      const verifyDb = await SQLite.openDatabaseAsync(VERIFY_NAME);
-      try {
-        const integrity = await verifyDb.getFirstAsync<{ integrity_check: string }>("PRAGMA integrity_check");
-        const version = await verifyDb.getFirstAsync<{ user_version: number }>("PRAGMA user_version");
-        if (integrity?.integrity_check !== "ok" || version?.user_version !== manifest.schemaVersion) {
-          throw new Error("Completed backup failed database verification");
-        }
-      } finally {
-        await verifyDb.closeAsync();
+      const integrity = await verifyDb.getFirstAsync<{ integrity_check: string }>("PRAGMA integrity_check");
+      const version = await verifyDb.getFirstAsync<{ user_version: number }>("PRAGMA user_version");
+      if (integrity?.integrity_check !== "ok" || version?.user_version !== manifest.schemaVersion) {
+        throw new Error("Completed backup failed database verification");
       }
+      await assertAttachmentReferences(verifyDb, manifest.attachments);
     } finally {
-      await removeFile(verifyEncryptedPath);
-      await removeFile(verifyPayloadPath);
-      await removeFile(verifyDbPath);
+      await verifyDb.closeAsync();
+    }
+    for (const attachment of manifest.attachments ?? []) {
+      const extracted = `${verifyAttachmentsPath}/${attachment.path}`;
+      const info = await FileSystem.getInfoAsync(`file://${extracted}`);
+      if (!info.exists || !("size" in info) || info.size !== attachment.sizeBytes) {
+        throw new Error(`Completed backup is missing attachment: ${attachment.path}`);
+      }
     }
     return { uri: `file://${outputPath}`, manifest };
   } finally {
+    await removeFile(snapshotPath);
     await removeFile(payloadPath);
     await removeFile(encryptedPath);
+    await removeFile(verifyEncryptedPath);
+    await removeFile(verifyPayloadPath);
+    await removeFile(verifyDbPath);
+    await FileSystem.deleteAsync(`file://${verifyAttachmentsPath}`, { idempotent: true });
   }
 }
 
