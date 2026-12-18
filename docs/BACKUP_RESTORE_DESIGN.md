@@ -1,6 +1,6 @@
 # MyLife Backup and Restore Design
 
-**Status (2026-12-18):** Partial prototype implemented. Draft v2 adds a binary container with encrypted manifest and bounded-memory native framing; current payload still contains only the SQLite snapshot. Attachments, checksums, atomic activation, robust rollback, retention, scheduling and full verification remain incomplete. Physical-device validation is pending.  
+**Status (2026-12-18):** Partial prototype implemented. v2 binary container is merged. Draft v3 adds referenced book covers and SHA-256 checksums for the database and each cover, with bounded-memory native packing/extraction. Atomic activation, robust rollback, retention, scheduling and full device verification remain incomplete. Physical-device validation is pending.  
 **Scope:** iOS v1 local-first data protection  
 **Principle:** A backup is successful only after a complete archive has been written and independently verified.
 
@@ -249,4 +249,4 @@ The encryption approach is approved as a design decision, but it is not implemen
 
 ### Current v2 prototype boundary
 
-The current v2 prototype encrypts the manifest and SQLite snapshot in one Secretstream payload. A small cleartext envelope header carries only format version and bounded Argon2id/crypto parameters needed to derive the key; those fields are authenticated as AAD. The native module frames and copies files in bounded chunks. The implementation is still database-only: it does not yet package attachments, compression, checksums, or a separately versioned portable JSON interchange export.
+The v2 format encrypts the manifest and SQLite snapshot in one Secretstream payload. Draft v3 extends the encrypted payload with a database SHA-256/size record and ordered book-cover attachments, each with a SHA-256/size record. A small cleartext envelope header carries only format version and bounded Argon2id/crypto parameters needed to derive the key; those fields are authenticated as AAD. Native packing/extraction streams bounded chunks. v3 currently covers only the attachment type present in v1 (`books.cover_path`); additional attachment classes require an explicit schema/format extension.
