@@ -22,7 +22,8 @@ Gate 1 (SQLite WAL snapshot) is **user-approved without physical iPhone evidence
 
 ## Gate 3 — Archive format (0.3)
 
-- Legacy v1 backup: JSON envelope with magic `MYLIFEBAK`, versioned `manifest`, and base64 Secretstream ciphertext (import compatibility only).\n- Draft v2 backup: binary `.mylife` container with a bounded cleartext KDF/crypto header and Secretstream ciphertext; the full manifest is inside the encrypted stream.
+- Legacy v1 backup: JSON envelope with magic `MYLIFEBAK`, versioned `manifest`, and base64 Secretstream ciphertext (import compatibility only).
+- Draft v2 backup: binary `.mylife` container with a bounded cleartext KDF/crypto header and Secretstream ciphertext; the full manifest is inside the encrypted stream.
 - Manifest includes schema version, app version, createdAt, Argon2id parameters, Secretstream construction id
 - Compression: `none` in v1 and draft v2; compression/archive dependencies have not been approved.
 - v1 canonical AAD remains supported for legacy JSON restore. v2 canonical AAD authenticates the exact versioned binary envelope header.
@@ -66,4 +67,12 @@ Reinstall / device restore: Keychain items with this-device-only accessibility d
 - [ ] Restore round-trip with confirmation + safety DB present
 - [ ] Remember / Forget passphrase across app relaunches
 - [ ] Wrong passphrase / tampered file rejection UX
-\n\n## Draft v2 binary container work (not device-validated)\n\n- Outer framing: 9-byte `MYLIFEBAK` magic, 4-byte big-endian header length, bounded JSON envelope header, then the Secretstream file bytes. Header length is capped at 16 KiB before parsing.\n- Encrypted payload framing: 4-byte big-endian manifest length, manifest JSON, then the raw SQLite snapshot. Manifest length is capped at 64 KiB.\n- Header KDF/crypto metadata is authenticated as Secretstream AAD; the full manifest remains encrypted.\n- Native prepend/extract/pack/unpack operations copy in 1 MiB chunks and do not load the database or archive into JavaScript memory.\n- v1 JSON import remains supported. v2 is not production-ready until Swift compiles and device fixtures pass.\n
+
+
+## Draft v2 binary container work (not device-validated)
+
+- Outer framing: 9-byte `MYLIFEBAK` magic, 4-byte big-endian header length, bounded JSON envelope header, then the Secretstream file bytes. Header length is capped at 16 KiB before parsing.
+- Encrypted payload framing: 4-byte big-endian manifest length, manifest JSON, then the raw SQLite snapshot. Manifest length is capped at 64 KiB.
+- Header KDF/crypto metadata is authenticated as Secretstream AAD; the full manifest remains encrypted.
+- Native prepend/extract/pack/unpack operations copy in 1 MiB chunks and do not load the database or archive into JavaScript memory.
+- v1 JSON import remains supported. v2 is not production-ready until Swift compiles and device fixtures pass.
