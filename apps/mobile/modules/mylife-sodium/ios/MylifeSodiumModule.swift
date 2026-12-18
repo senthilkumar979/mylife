@@ -485,6 +485,8 @@ public class MylifeSodiumModule: Module {
       }
       return header.base64EncodedString()
 
+    }
+
     AsyncFunction("sha256File") { (inputPath: String) -> [String: Any] in
       let url = URL(fileURLWithPath: inputPath)
       guard let input = try? FileHandle(forReadingFrom: url) else {
@@ -740,7 +742,6 @@ public class MylifeSodiumModule: Module {
         throw Exception(name: "PayloadExtractFailed", description: "Backup payload failed integrity or framing validation")
       }
       return manifestData.base64EncodedString()
-    }
     }
   }
 }
