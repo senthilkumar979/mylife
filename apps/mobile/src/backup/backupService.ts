@@ -257,10 +257,14 @@ async function restoreLegacyJsonBackup(fileUri: string, passphrase: string): Pro
   await removeFile(plainPath);
   const aadBase64 = encodeUtf8Base64(canonicalLegacyAad(manifest));
   const keyBase64 = await deriveKeyArgon2id(passphrase, manifest.kdf.saltBase64, manifest.kdf.opsLimit, manifest.kdf.memLimit);
-  await decryptFileSecretstream(keyBase64, cipherPath, plainPath, aadBase64);
-  await activateVerifiedRestore(plainPath, manifest);
-  await removeFile(cipherPath);
-  return manifest;
+  try {
+    await decryptFileSecretstream(keyBase64, cipherPath, plainPath, aadBase64);
+    await activateVerifiedRestore(plainPath, manifest);
+    return manifest;
+  } finally {
+    await removeFile(cipherPath);
+    await removeFile(plainPath);
+  }
 }
 
 export async function restoreEncryptedBackup(fileUri: string, passphrase: string): Promise<BackupManifest> {
