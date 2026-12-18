@@ -46,8 +46,17 @@ Reinstall / device restore: Keychain items with this-device-only accessibility d
 ## Production backup / restore (0.6)
 
 - Create: WAL-safe `backupDatabaseAsync` snapshot → Secretstream file encrypt → share JSON backup
-- Restore: pick file → confirm overwrite → derive key → decrypt → `PRAGMA integrity_check` on staging → safety copy of live DB → atomic file replace
+- Restore: pick file → confirm overwrite → validate manifest/KDF bounds → derive key → decrypt to staging → `PRAGMA integrity_check` → copy live DB to a safety file → replace live DB. **The current replacement is not atomic or rollback-safe**; it must not be described as production-safe. It also does not coordinate/close all active SQLite connections.
 - Entry point: More → Backup & restore
+
+## Known implementation gaps (must not be treated as completed gates)
+
+- File encryption/decryption currently uses whole-file `Data(contentsOf:)` and accumulates the complete output in memory; bounded-memory streaming is not yet implemented.
+- The JSON envelope is read and written as a whole string and base64 payload; this also scales memory with backup size.
+- Restore replacement is not atomic and does not prove all active DB connections are closed.
+- The payload contains only the SQLite database; referenced attachments are not included.
+- No independent checksum manifest, seven-successful-backup retention, daily background attempt, or app-launch recovery check is implemented.
+- Manifest validation now rejects malformed metadata and excessive Argon2id parameters before key derivation; regression tests and device verification remain required.
 
 ## Remaining physical-device checklist
 
