@@ -1,5 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radii } from "../design/tokens";
+import { Pressable, StyleSheet, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useTheme } from "../design/theme";
+import { useHaptics } from "../design/useHaptics";
+import { AppText } from "./AppText";
 
 export type AppTab =
   | "home"
@@ -21,16 +24,25 @@ type Props = {
   onSelect: (tab: AppTab) => void;
 };
 
-const tabs: { id: AppTab; label: string; glyph: string }[] = [
-  { id: "home", label: "Today", glyph: "⌂" },
-  { id: "routines", label: "Routines", glyph: "◷" },
-  { id: "capture", label: "Capture", glyph: "+" },
-  { id: "more", label: "More", glyph: "•••" }
+const tabs: { id: AppTab; label: string; icon: keyof typeof Ionicons.glyphMap; iconActive: keyof typeof Ionicons.glyphMap }[] = [
+  { id: "home", label: "Today", icon: "home-outline", iconActive: "home" },
+  { id: "routines", label: "Routines", icon: "time-outline", iconActive: "time" },
+  { id: "capture", label: "Capture", icon: "add-circle-outline", iconActive: "add-circle" },
+  { id: "more", label: "More", icon: "ellipsis-horizontal", iconActive: "ellipsis-horizontal" }
 ];
 
 export function BottomTabBar({ selected, onSelect }: Props) {
+  const { colors, radii } = useTheme();
+  const haptics = useHaptics();
+
   return (
-    <View accessibilityRole="tablist" style={styles.container}>
+    <View
+      accessibilityRole="tablist"
+      style={[
+        styles.container,
+        { backgroundColor: colors.surface, borderTopColor: colors.border }
+      ]}
+    >
       {tabs.map(tab => {
         const active = selected === tab.id;
         return (
@@ -39,13 +51,28 @@ export function BottomTabBar({ selected, onSelect }: Props) {
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={tab.label}
-            onPress={() => onSelect(tab.id)}
+            onPress={() => {
+              haptics.selection();
+              onSelect(tab.id);
+            }}
             style={styles.tab}
           >
-            <View style={[styles.glyphWrap, active && styles.glyphWrapActive]}>
-              <Text style={[styles.glyph, active && styles.glyphActive]}>{tab.glyph}</Text>
+            <View
+              style={[
+                styles.glyphWrap,
+                { borderRadius: radii.pill },
+                active ? { backgroundColor: colors.violetSoft } : null
+              ]}
+            >
+              <Ionicons
+                name={active ? tab.iconActive : tab.icon}
+                size={22}
+                color={active ? colors.violet : colors.textMuted}
+              />
             </View>
-            <Text style={[styles.label, active && styles.labelActive]}>{tab.label}</Text>
+            <AppText variant="caption" tone={active ? "default" : "muted"} weight={active ? "800" : "600"}>
+              {tab.label}
+            </AppText>
           </Pressable>
         );
       })}
@@ -60,15 +87,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingTop: 9,
     paddingBottom: 5,
-    backgroundColor: colors.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border
+    borderTopWidth: StyleSheet.hairlineWidth
   },
-  tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3, minHeight: 48 },
-  glyphWrap: { minWidth: 48, height: 28, borderRadius: radii.pill, alignItems: "center", justifyContent: "center" },
-  glyphWrapActive: { backgroundColor: colors.violetSoft },
-  glyph: { color: colors.textMuted, fontSize: 21, lineHeight: 25, fontWeight: "600" },
-  glyphActive: { color: colors.violet },
-  label: { color: colors.textMuted, fontSize: 10, fontWeight: "600" },
-  labelActive: { color: colors.ink, fontWeight: "800" }
+  tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3, minHeight: 52 },
+  glyphWrap: { minWidth: 48, minHeight: 32, alignItems: "center", justifyContent: "center" }
 });

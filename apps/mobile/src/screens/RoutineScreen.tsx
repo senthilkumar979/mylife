@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import {
   ActivityIndicator,
   ScrollView,
@@ -10,7 +10,9 @@ import {
 } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
 import { areRoutineNotificationsEnabled, disableRoutineNotifications, enableRoutineNotifications, getQuietHours, saveQuietHours, syncRoutineNotifications, type QuietHours } from "../notifications/routineNotifications";
-import { colors, radii, spacing } from "../design/tokens";
+import { useTheme } from "../design/theme";
+import type { ThemeColors } from "../design/tokens";
+import { radii, spacing } from "../design/tokens";
 import {
   addRoutineSchedule,
   createRoutine,
@@ -56,6 +58,8 @@ function localDateKey() {
 }
 
 export function RoutineScreen() {
+  const { colors, radii, spacing } = useTheme();
+  const styles = useMemo(() => createStyles(colors, radii, spacing), [colors, radii, spacing]);
   const db = useSQLiteContext();
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [schedules, setSchedules] = useState<Record<string, RoutineSchedule[]>>({});
@@ -467,17 +471,18 @@ export function RoutineScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, radii: typeof import("../design/tokens").radii, spacing: typeof import("../design/tokens").spacing) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.canvas },
   pageContent: { paddingHorizontal: spacing.page, paddingTop: 16, paddingBottom: 32 },
-  hero: { backgroundColor: colors.ink, borderRadius: radii.card, padding: 22, overflow: "hidden", marginBottom: 22 },
-  heroEyebrow: { color: "#C8C5F5", fontSize: 10, fontWeight: "800", letterSpacing: 1.8 },
+  hero: { backgroundColor: colors.hero, borderRadius: radii.card, padding: 22, overflow: "hidden", marginBottom: 22 },
+  heroEyebrow: { color: colors.heroMuted, fontSize: 10, fontWeight: "800", letterSpacing: 1.8 },
   heroTitle: { color: colors.white, fontSize: 27, fontWeight: "800", marginTop: 10, letterSpacing: -0.5 },
-  heroSubtitle: { color: "#C4C5D8", fontSize: 13, marginTop: 5 },
+  heroSubtitle: { color: colors.heroSubtle, fontSize: 13, marginTop: 5 },
   heroFooter: { flexDirection: "row", alignItems: "center", gap: 24, marginTop: 22 },
   heroMetric: { color: colors.white, fontSize: 24, fontWeight: "800" },
-  heroMetricLabel: { color: "#B7B8CF", fontSize: 9, fontWeight: "700", letterSpacing: 1, marginTop: 3 },
-  heroDivider: { width: 1, height: 34, backgroundColor: "#555873" },
+  heroMetricLabel: { color: colors.onHeroMuted, fontSize: 9, fontWeight: "700", letterSpacing: 1, marginTop: 3 },
+  heroDivider: { width: 1, height: 34, backgroundColor: colors.heroDivider },
   heroOrb: { position: "absolute", width: 150, height: 150, borderRadius: 75, backgroundColor: colors.violet, opacity: 0.25, right: -48, top: -55 },
   sectionIntro: { marginBottom: 16 },
   notificationPanel: { marginTop: 14, padding: 12, borderRadius: radii.control, backgroundColor: colors.violetSoft, gap: 12 },
@@ -494,13 +499,13 @@ const styles = StyleSheet.create({
   quietToggleTextActive: { color: colors.white },
   quietFields: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   quietField: { flex: 1, gap: 4 },
-  quietInput: { borderWidth: 1, borderColor: colors.border, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 8, color: colors.ink, fontSize: 13, backgroundColor: colors.white },
-  saveQuietButton: { minHeight: 38, justifyContent: "center", paddingHorizontal: 13, borderRadius: 9, backgroundColor: colors.ink },
+  quietInput: { borderWidth: 1, borderColor: colors.border, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 8, color: colors.ink, fontSize: 13, backgroundColor: colors.surface },
+  saveQuietButton: { minHeight: 38, justifyContent: "center", paddingHorizontal: 13, borderRadius: 9, backgroundColor: colors.brand },
   saveQuietText: { color: colors.white, fontSize: 11, fontWeight: "700" },
   quietHint: { color: colors.textMuted, fontSize: 10, lineHeight: 14 },
   title: { color: colors.ink, fontSize: 25, fontWeight: "800", letterSpacing: -0.4 },
   subtitle: { color: colors.textMuted, fontSize: 13, marginTop: 4 },
-  form: { backgroundColor: colors.white, padding: 17, borderRadius: radii.card, gap: 12, borderWidth: 1, borderColor: colors.border },
+  form: { backgroundColor: colors.surface, padding: 17, borderRadius: radii.card, gap: 12, borderWidth: 1, borderColor: colors.border },
   formHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 2 },
   templateRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   templateChip: { backgroundColor: colors.violetSoft, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 7 },
@@ -509,11 +514,11 @@ const styles = StyleSheet.create({
   formTitle: { color: colors.ink, fontSize: 17, fontWeight: "800" },
   formIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: colors.violetSoft, alignItems: "center", justifyContent: "center" },
   formIconText: { color: colors.violet, fontSize: 21, fontWeight: "700" },
-  input: { borderWidth: 1, borderColor: "#E7E7F0", borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10, color: colors.ink, fontSize: 14 },
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10, color: colors.ink, fontSize: 14 },
   inlineFields: { flexDirection: "row", gap: 10 },
   field: { flex: 1, gap: 5 },
   fieldLabel: { color: colors.textMuted, fontSize: 11, fontWeight: "600" },
-  smallInput: { borderWidth: 1, borderColor: "#E7E7F0", borderRadius: 9, paddingHorizontal: 10, paddingVertical: 8, color: colors.ink, fontSize: 14 },
+  smallInput: { borderWidth: 1, borderColor: colors.border, borderRadius: 9, paddingHorizontal: 10, paddingVertical: 8, color: colors.ink, fontSize: 14 },
   daysRow: { flexDirection: "row", justifyContent: "space-between" },
   day: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surfaceMuted, alignItems: "center", justifyContent: "center" },
   daySelected: { backgroundColor: colors.violet },
@@ -529,7 +534,7 @@ const styles = StyleSheet.create({
   sectionTitle: { color: colors.ink, fontSize: 18, fontWeight: "700" },
   link: { color: colors.violet, fontSize: 12, fontWeight: "700" },
   list: { gap: 10, paddingBottom: 28 },
-  routineCard: { backgroundColor: colors.white, borderRadius: radii.card, padding: spacing.card, gap: 8 },
+  routineCard: { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.card, gap: 8 },
   inactiveCard: { opacity: 0.65 },
   cardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   cardTitleWrap: { flex: 1, gap: 3 },
@@ -556,3 +561,5 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, fontSize: 12, marginBottom: 6 },
   loader: { marginTop: 20 }
 });
+}
+

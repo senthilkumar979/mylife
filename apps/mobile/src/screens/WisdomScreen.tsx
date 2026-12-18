@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
-import { colors, radii, spacing } from "../design/tokens";
+import { useTheme } from "../design/theme";
+import type { ThemeColors } from "../design/tokens";
+import { radii, spacing } from "../design/tokens";
 import { createWisdomItem, deleteWisdomItem, listBooks, listWisdomItems, setWisdomFavorite, updateWisdomItem, type Book, type WisdomItem, type WisdomItemInput, type WisdomKind } from "../database/repository";
 
 const kinds: { value: WisdomKind; label: string }[] = [
@@ -14,6 +16,8 @@ type DraftTextKey = "content" | "sourceTitle" | "sourceAuthor" | "language" | "t
 const emptyDraft: Draft = { kind: "quote", content: "", sourceTitle: "", sourceAuthor: "", language: "en", translation: "", explanation: "", bookId: null };
 
 export function WisdomScreen() {
+  const { colors, radii, spacing } = useTheme();
+  const styles = useMemo(() => createStyles(colors, radii, spacing), [colors, radii, spacing]);
   const db = useSQLiteContext();
   const [items, setItems] = useState<WisdomItem[]>([]);
   const [books, setBooks] = useState<Book[]>([]);
@@ -139,7 +143,8 @@ export function WisdomScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, radii: typeof import("../design/tokens").radii, spacing: typeof import("../design/tokens").spacing) {
+  return StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: spacing.page, paddingTop: 22, paddingBottom: 28, gap: 12 },
   eyebrow: { color: colors.violet, fontSize: 9, fontWeight: "800", letterSpacing: 1.7 },
@@ -148,7 +153,7 @@ const styles = StyleSheet.create({
   primaryButton: { backgroundColor: colors.violet, borderRadius: 12, alignItems: "center", paddingVertical: 12, paddingHorizontal: 15 },
   primaryButtonText: { color: colors.white, fontSize: 12, fontWeight: "800" },
   disabled: { opacity: 0.5 },
-  formCard: { backgroundColor: colors.white, borderRadius: 17, padding: 14, gap: 10, borderWidth: 1, borderColor: colors.border },
+  formCard: { backgroundColor: colors.surface, borderRadius: 17, padding: 14, gap: 10, borderWidth: 1, borderColor: colors.border },
   sectionTitle: { color: colors.ink, fontSize: 14, fontWeight: "800" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   chip: { backgroundColor: colors.surfaceMuted, paddingHorizontal: 11, paddingVertical: 8, borderRadius: radii.pill },
@@ -157,19 +162,19 @@ const styles = StyleSheet.create({
   chipTextSelected: { color: colors.violet },
   field: { gap: 5 },
   fieldLabel: { color: colors.textMuted, fontSize: 9, fontWeight: "800", letterSpacing: 0.7 },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10, color: colors.ink, fontSize: 12, backgroundColor: colors.white },
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10, color: colors.ink, fontSize: 12, backgroundColor: colors.surface },
   multiline: { minHeight: 75, textAlignVertical: "top" },
   cancel: { color: colors.textMuted, textAlign: "center", paddingVertical: 6, fontSize: 11, fontWeight: "700" },
-  search: { borderWidth: 1, borderColor: colors.border, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 10, color: colors.ink, backgroundColor: colors.white, fontSize: 12 },
+  search: { borderWidth: 1, borderColor: colors.border, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 10, color: colors.ink, backgroundColor: colors.surface, fontSize: 12 },
   filterRow: { flexDirection: "row", gap: 7 },
   filterChip: { backgroundColor: colors.surfaceMuted, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radii.pill },
   filterSelected: { backgroundColor: colors.violetSoft },
   filterText: { color: colors.inkSoft, fontSize: 10, fontWeight: "700" },
   loader: { marginVertical: 12 },
   error: { color: colors.danger, fontSize: 11 },
-  empty: { backgroundColor: colors.white, borderRadius: 15, padding: 18, gap: 5 },
+  empty: { backgroundColor: colors.surface, borderRadius: 15, padding: 18, gap: 5 },
   emptyCopy: { color: colors.textMuted, fontSize: 11, lineHeight: 17 },
-  itemCard: { backgroundColor: colors.white, borderRadius: 16, padding: 15, borderWidth: 1, borderColor: colors.border, gap: 9 },
+  itemCard: { backgroundColor: colors.surface, borderRadius: 16, padding: 15, borderWidth: 1, borderColor: colors.border, gap: 9 },
   itemHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   kind: { color: colors.violet, fontSize: 9, fontWeight: "800", letterSpacing: 1 },
   star: { color: colors.amber, fontSize: 22 },
@@ -181,3 +186,5 @@ const styles = StyleSheet.create({
   action: { color: colors.violet, fontSize: 11, fontWeight: "800" },
   delete: { color: colors.danger, fontSize: 11, fontWeight: "700" }
 });
+}
+

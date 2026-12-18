@@ -45,8 +45,8 @@ The initial token module is `apps/mobile/src/design/tokens.ts`. Screen-level sty
 
 ## Current implementation status
 
-- Initial tokens, reusable surface/navigation components, a Today dashboard, and first visual refreshes for Routine and Quick Capture are implemented.
-- Routine and Quick Capture core colour usage has been aligned with semantic tokens; common card and form patterns still need further extraction.
-- This is an initial visual direction, not a finished design system.
-- Dark appearance, typography scale, spacing/radius tokens adoption, shared components, haptics, motion, VoiceOver audit and physical-device visual QA remain open.
-- No screen is considered design-approved until reviewed on an actual iPhone at standard and larger text sizes.
+- Semantic **light and dark** palettes, typography scale, and extended spacing live in `apps/mobile/src/design/tokens.ts`.
+- `ThemeProvider` / `useTheme()` follow the system appearance; `StatusBar` adapts with the scheme.
+- Shared primitives: `AppText`, `PrimaryButton`, `TextField`, theme-aware `SurfaceCard`, `SectionHeading`, `BottomTabBar` (Ionicons), plus `useHaptics` (respects Reduce Motion).
+- Product screens consume themed styles; hardcoded light-only hero hex values are replaced with semantic hero tokens.
+- Physical-iPhone design approval (Dynamic Type XXL, VoiceOver pass, haptic feel) remains open. Widget visual parity is a separate track.

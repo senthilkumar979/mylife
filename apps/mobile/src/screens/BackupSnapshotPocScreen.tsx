@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import * as SQLite from "expo-sqlite";
 import type { SQLiteDatabase } from "expo-sqlite";
-import { colors, radii, spacing } from "../design/tokens";
+import { useTheme } from "../design/theme";
+import type { ThemeColors } from "../design/tokens";
+import { radii, spacing } from "../design/tokens";
 
 type Props = { onBack: () => void };
 type Check = { label: string; passed: boolean; detail: string };
@@ -110,6 +112,8 @@ async function runSnapshotPoc(): Promise<Report> {
 }
 
 export function BackupSnapshotPocScreen({ onBack }: Props) {
+  const { colors, radii, spacing } = useTheme();
+  const styles = useMemo(() => createStyles(colors, radii, spacing), [colors, radii, spacing]);
   const [running, setRunning] = useState(false);
   const [report, setReport] = useState<Report | null>(null);
   const passed = report?.checks.filter(check => check.passed).length ?? 0;
@@ -166,7 +170,8 @@ export function BackupSnapshotPocScreen({ onBack }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, radii: typeof import("../design/tokens").radii, spacing: typeof import("../design/tokens").spacing) {
+  return StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: spacing.page, paddingTop: 14, paddingBottom: 36, gap: 12 },
   back: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
@@ -180,7 +185,7 @@ const styles = StyleSheet.create({
   runButton: { backgroundColor: colors.violet, borderRadius: radii.control, minHeight: 50, alignItems: "center", justifyContent: "center" },
   disabled: { opacity: 0.6 },
   runText: { color: colors.white, fontSize: 14, fontWeight: "800" },
-  report: { backgroundColor: colors.white, borderRadius: radii.card, borderWidth: 1, borderColor: colors.border, padding: 15, gap: 12 },
+  report: { backgroundColor: colors.surface, borderRadius: radii.card, borderWidth: 1, borderColor: colors.border, padding: 15, gap: 12 },
   reportHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   sectionTitle: { color: colors.ink, fontSize: 17, fontWeight: "800" },
   score: { fontSize: 13, fontWeight: "800" },
@@ -195,3 +200,5 @@ const styles = StyleSheet.create({
   caveat: { color: colors.inkSoft, fontSize: 11, lineHeight: 16, backgroundColor: colors.surfaceMuted, padding: 10, borderRadius: 10 },
   footer: { color: colors.textMuted, fontSize: 10, textAlign: "center", marginTop: 8 }
 });
+}
+

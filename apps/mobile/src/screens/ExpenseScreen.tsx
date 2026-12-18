@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import { SurfaceCard } from "../components/SurfaceCard";
-import { colors, spacing } from "../design/tokens";
+import { useTheme } from "../design/theme";
+import type { ThemeColors } from "../design/tokens";
+import { spacing } from "../design/tokens";
 import {
   createExpenseTransaction, updateExpenseTransaction, deleteExpenseTransaction, createExpenseCategory, archiveExpenseCategory, listExpenseCategories, listExpenseTransactions, listExpenseTransactionsForExport, getExpensePeriodSummary, getExpenseCategorySummary, upsertExpenseBudget, listExpenseBudgets, deleteExpenseBudget,
   type ExpenseCategory, type ExpenseCurrency, type ExpenseTransaction, type ExpenseType, type ExpensePeriodSummary, type ExpenseCategorySummary, type ExpenseBudget
@@ -66,6 +68,8 @@ function formatMoney(minor: number, currency: ExpenseCurrency) {
 }
 
 export function ExpenseScreen() {
+  const { colors, radii, spacing } = useTheme();
+  const styles = useMemo(() => createStyles(colors, radii, spacing), [colors, radii, spacing]);
   const db = useSQLiteContext();
   const [type, setType] = useState<ExpenseType>("expense");
   const [selectedMonth, setSelectedMonth] = useState(localDateKey().slice(0, 7));
@@ -448,7 +452,8 @@ export function ExpenseScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, radii: typeof import("../design/tokens").radii, spacing: typeof import("../design/tokens").spacing) {
+  return StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: spacing.page, paddingTop: 22, paddingBottom: 28 },
   eyebrow: { color: colors.violet, fontSize: 9, fontWeight: "800", letterSpacing: 1.7 },
@@ -457,7 +462,7 @@ const styles = StyleSheet.create({
   formCard: { padding: 15, gap: 9 },
   segmentRow: { flexDirection: "row", backgroundColor: colors.surfaceMuted, borderRadius: 12, padding: 4, marginBottom: 5 },
   segment: { flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: 9 },
-  segmentSelected: { backgroundColor: colors.white },
+  segmentSelected: { backgroundColor: colors.surface },
   segmentText: { color: colors.textMuted, fontSize: 12, fontWeight: "700" },
   segmentTextSelected: { color: colors.ink },
   fieldLabel: { color: colors.textMuted, fontSize: 9, fontWeight: "800", letterSpacing: 0.9, marginTop: 4 },
@@ -473,8 +478,8 @@ const styles = StyleSheet.create({
   categoryChipSelected: { backgroundColor: colors.emeraldSoft },
   categoryText: { color: colors.textMuted, fontSize: 10, fontWeight: "700" },
   categoryTextSelected: { color: colors.emerald },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10, color: colors.ink, fontSize: 12, backgroundColor: colors.white },
-  saveButton: { backgroundColor: colors.ink, borderRadius: 11, alignItems: "center", paddingVertical: 13, marginTop: 5 },
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10, color: colors.ink, fontSize: 12, backgroundColor: colors.surface },
+  saveButton: { backgroundColor: colors.brand, borderRadius: 11, alignItems: "center", paddingVertical: 13, marginTop: 5 },
   saveButtonText: { color: colors.white, fontSize: 12, fontWeight: "800" },
   cancelEdit: { alignItems: "center", paddingVertical: 8 },
   cancelEditText: { color: colors.textMuted, fontSize: 11, fontWeight: "700" },
@@ -482,31 +487,31 @@ const styles = StyleSheet.create({
   summaryHeading: { color: colors.ink, fontSize: 15, fontWeight: "800", marginTop: 20, marginBottom: 9 },
   monthNavigator: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 20, marginBottom: 8 },
   monthTitleWrap: { alignItems: "center", flex: 1 },
-  monthArrow: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.white, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },
+  monthArrow: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },
   monthArrowText: { color: colors.ink, fontSize: 26, lineHeight: 30 },
   currentMonthLabel: { color: colors.violet, fontSize: 8, fontWeight: "800", letterSpacing: 1.2, marginTop: 2 },
-  comparisonCard: { backgroundColor: colors.white, borderRadius: 14, padding: 13, marginTop: 12, gap: 12 },
+  comparisonCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 13, marginTop: 12, gap: 12 },
   comparisonRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  exportCard: { backgroundColor: colors.white, borderRadius: 14, padding: 13, marginBottom: 10, gap: 9, borderWidth: 1, borderColor: colors.border },
+  exportCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 13, marginBottom: 10, gap: 9, borderWidth: 1, borderColor: colors.border },
   exportHint: { color: colors.textMuted, fontSize: 10, lineHeight: 15 },
   exportDateRow: { flexDirection: "row", gap: 8 },
   exportDateField: { flex: 1, gap: 5 },
   exportButton: { backgroundColor: colors.violetSoft, borderRadius: 11, paddingVertical: 11, alignItems: "center", marginTop: 2 },
   exportButtonText: { color: colors.violet, fontSize: 11, fontWeight: "800" },
   summaryGrid: { flexDirection: "row", gap: 9 },
-  summaryCard: { flex: 1, backgroundColor: colors.white, borderRadius: 13, padding: 12, borderWidth: 1, borderColor: colors.border },
+  summaryCard: { flex: 1, backgroundColor: colors.surface, borderRadius: 13, padding: 12, borderWidth: 1, borderColor: colors.border },
   summaryCurrency: { color: colors.violet, fontSize: 9, fontWeight: "800", letterSpacing: 1 },
   summaryAmount: { color: colors.ink, fontSize: 17, fontWeight: "800", marginTop: 7 },
   summaryLabel: { color: colors.textMuted, fontSize: 9, marginTop: 2 },
   summaryIncome: { color: colors.emerald, fontSize: 10, fontWeight: "700", marginTop: 8 },
-  breakdownCard: { backgroundColor: colors.white, borderRadius: 14, padding: 13, marginTop: 10, gap: 11 },
+  breakdownCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 13, marginTop: 10, gap: 11 },
   breakdownTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },
   breakdownRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  budgetCard: { backgroundColor: colors.white, borderRadius: 14, padding: 13, marginTop: 16, gap: 10 },
+  budgetCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 13, marginTop: 16, gap: 10 },
   budgetHint: { color: colors.textMuted, fontSize: 10 },
   inlineAddRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 5 },
   inlineInput: { flex: 1 },
-  smallButton: { backgroundColor: colors.ink, borderRadius: 9, paddingHorizontal: 14, paddingVertical: 11 },
+  smallButton: { backgroundColor: colors.brand, borderRadius: 9, paddingHorizontal: 14, paddingVertical: 11 },
   smallButtonText: { color: colors.white, fontSize: 10, fontWeight: "800" },
   manageCategoryRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 5 },
   budgetItem: { gap: 7, paddingTop: 8 },
@@ -522,7 +527,7 @@ const styles = StyleSheet.create({
   filterText: { color: colors.textMuted, fontSize: 9, fontWeight: "700" },
   filterTextSelected: { color: colors.violet },
   transactionList: { gap: 8 },
-  transactionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, backgroundColor: colors.white, borderRadius: 12, padding: 13 },
+  transactionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, backgroundColor: colors.surface, borderRadius: 12, padding: 13 },
   transactionCopy: { flex: 1, gap: 4 },
   transactionTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },
   transactionMeta: { color: colors.textMuted, fontSize: 9 },
@@ -536,3 +541,5 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, fontSize: 11, marginTop: 8 },
   loader: { marginVertical: 16 }
 });
+}
+

@@ -11,7 +11,9 @@ import {
 } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
 import { SurfaceCard } from "../components/SurfaceCard";
-import { colors, spacing } from "../design/tokens";
+import { useTheme } from "../design/theme";
+import type { ThemeColors } from "../design/tokens";
+import { spacing } from "../design/tokens";
 import {
   createQuickCapture,
   listQuickCaptures,
@@ -40,6 +42,8 @@ const TYPE_LABELS: Record<QuickCaptureType, string> = {
 };
 
 export function HomeScreen() {
+  const { colors, radii, spacing } = useTheme();
+  const styles = useMemo(() => createStyles(colors, radii, spacing), [colors, radii, spacing]);
   const db = useSQLiteContext();
   const [captures, setCaptures] = useState<QuickCapture[]>([]);
   const [content, setContent] = useState("");
@@ -286,18 +290,19 @@ export function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, radii: typeof import("../design/tokens").radii, spacing: typeof import("../design/tokens").spacing) {
+  return StyleSheet.create({
   container: { flex: 1, paddingHorizontal: spacing.page, paddingTop: 22, backgroundColor: colors.canvas },
   eyebrow: { color: colors.violet, fontSize: 10, fontWeight: "800", letterSpacing: 2 },
   title: { color: colors.ink, fontSize: 31, fontWeight: "800", marginTop: 8, letterSpacing: -0.6 },
   subtitle: { color: colors.textMuted, fontSize: 14, marginTop: 6 },
-  composer: { backgroundColor: colors.white, borderRadius: 22, padding: 17, marginTop: 22, borderWidth: 1, borderColor: colors.border },
+  composer: { backgroundColor: colors.surface, borderRadius: 22, padding: 17, marginTop: 22, borderWidth: 1, borderColor: colors.border },
   input: { minHeight: 88, maxHeight: 160, color: colors.ink, fontSize: 16, lineHeight: 23, padding: 2 },
   typeRow: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 12 },
   typeChip: { borderRadius: 20, backgroundColor: colors.surfaceMuted, paddingHorizontal: 11, paddingVertical: 8 },
   typeChipSelected: { backgroundColor: colors.violetSoft },
   typeText: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
-  typeTextSelected: { color: "#7057D6" },
+  typeTextSelected: { color: colors.violet },
   saveButton: { backgroundColor: colors.violet, borderRadius: 12, alignItems: "center", paddingVertical: 13, marginTop: 14 },
   saveButtonDisabled: { opacity: 0.45 },
   saveButtonText: { color: colors.white, fontSize: 14, fontWeight: "700" },
@@ -310,13 +315,13 @@ const styles = StyleSheet.create({
   filterChip: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 16, backgroundColor: colors.surfaceMuted },
   filterChipSelected: { backgroundColor: colors.violetSoft },
   filterText: { color: colors.textMuted, fontSize: 11, fontWeight: "600" },
-  filterTextSelected: { color: "#7057D6" },
+  filterTextSelected: { color: colors.violet },
   list: { gap: 10, paddingBottom: 28 },
-  captureCard: { backgroundColor: colors.white, borderRadius: 14, padding: 15 },
+  captureCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 15 },
   captureMeta: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   captureType: { color: colors.violet, fontSize: 10, fontWeight: "800", letterSpacing: 1 },
   captureDate: { color: colors.textMuted, fontSize: 11 },
-  captureContent: { color: "#343957", fontSize: 14, lineHeight: 21, marginTop: 10 },
+  captureContent: { color: colors.inkSoft, fontSize: 14, lineHeight: 21, marginTop: 10 },
   itemActions: { flexDirection: "row", gap: 12, marginTop: 14, flexWrap: "wrap" },
   actionButton: { minHeight: 40, justifyContent: "center", paddingHorizontal: 4 },
   actionText: { color: colors.violet, fontSize: 12, fontWeight: "700" },
@@ -325,3 +330,5 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, fontSize: 12, marginTop: 8 },
   loader: { marginTop: 24 }
 });
+}
+

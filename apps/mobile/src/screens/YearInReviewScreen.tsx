@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
 import { getYearInReview, type YearInReview } from "../database/repository";
-import { colors, radii, spacing } from "../design/tokens";
+import { useTheme } from "../design/theme";
+import type { ThemeColors } from "../design/tokens";
+import { radii, spacing } from "../design/tokens";
 
 type Props = { onBack: () => void };
 const currentYear = new Date().getFullYear();
@@ -14,6 +16,8 @@ const formatMinutes = (minutes: number) => {
 };
 
 export function YearInReviewScreen({ onBack }: Props) {
+  const { colors, radii, spacing } = useTheme();
+  const styles = useMemo(() => createStyles(colors, radii, spacing), [colors, radii, spacing]);
   const db = useSQLiteContext();
   const [year, setYear] = useState(currentYear);
   const [review, setReview] = useState<YearInReview | null>(null);
@@ -96,14 +100,15 @@ export function YearInReviewScreen({ onBack }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, radii: typeof import("../design/tokens").radii, spacing: typeof import("../design/tokens").spacing) {
+  return StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: spacing.page, paddingTop: 16, paddingBottom: 30, gap: 13 },
   back: { color: colors.violet, fontSize: 13, fontWeight: "800", paddingVertical: 5 },
   eyebrow: { color: colors.violet, fontSize: 9, fontWeight: "800", letterSpacing: 1.6, marginTop: 8 },
   title: { color: colors.ink, fontSize: 30, fontWeight: "800" },
   subtitle: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
-  yearPicker: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 24, backgroundColor: colors.white, borderRadius: radii.card, padding: 8, borderWidth: 1, borderColor: colors.border },
+  yearPicker: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 24, backgroundColor: colors.surface, borderRadius: radii.card, padding: 8, borderWidth: 1, borderColor: colors.border },
   yearButton: { width: 38, height: 36, alignItems: "center", justifyContent: "center", borderRadius: radii.pill, backgroundColor: colors.surfaceMuted },
   yearArrow: { color: colors.ink, fontSize: 24 },
   yearText: { color: colors.ink, fontSize: 18, fontWeight: "800", minWidth: 54, textAlign: "center" },
@@ -113,11 +118,11 @@ const styles = StyleSheet.create({
   section: { gap: 9 },
   sectionTitle: { color: colors.ink, fontSize: 15, fontWeight: "800" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 9 },
-  metric: { width: "48%", flexGrow: 1, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 13, gap: 4 },
+  metric: { width: "48%", flexGrow: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 13, gap: 4 },
   metricValue: { color: colors.ink, fontSize: 23, fontWeight: "800" },
   metricLabel: { color: colors.inkSoft, fontSize: 10, fontWeight: "700" },
   metricDetail: { color: colors.textMuted, fontSize: 9, marginTop: 2 },
-  moneyCard: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 14, gap: 8 },
+  moneyCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 14, gap: 8 },
   moneyCurrency: { color: colors.violet, fontSize: 11, fontWeight: "900" },
   moneyRow: { flexDirection: "row", justifyContent: "space-between" },
   moneyLabel: { color: colors.textMuted, fontSize: 11 },
@@ -125,3 +130,5 @@ const styles = StyleSheet.create({
   empty: { color: colors.textMuted, fontSize: 11, padding: 10 },
   disclaimer: { color: colors.textMuted, fontSize: 9, lineHeight: 14, marginTop: 4 }
 });
+}
+

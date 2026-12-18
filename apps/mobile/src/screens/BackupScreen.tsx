@@ -1,13 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { createEncryptedBackup, pickBackupFile, restoreEncryptedBackup, shareBackup } from "../backup/backupService";
 import { forgetPassphrase, getRememberedPassphrase, rememberPassphrase } from "../backup/passphraseStore";
-import { colors, radii, spacing } from "../design/tokens";
+import { useTheme } from "../design/theme";
+import type { ThemeColors } from "../design/tokens";
 
 type Props = { onBack: () => void };
 const APP_VERSION = "0.1.0";
 
 export function BackupScreen({ onBack }: Props) {
+  const { colors, radii, spacing } = useTheme();
+  const styles = useMemo(() => createStyles(colors, radii, spacing), [colors, radii, spacing]);
   const [passphrase, setPassphrase] = useState("");
   const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -134,7 +137,8 @@ export function BackupScreen({ onBack }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, radii: typeof import("../design/tokens").radii, spacing: typeof import("../design/tokens").spacing) {
+  return StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: spacing.page, paddingTop: 14, paddingBottom: 40, gap: 12 },
   back: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
@@ -148,7 +152,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.control,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     paddingHorizontal: 14,
     color: colors.ink
   },
@@ -158,10 +162,12 @@ const styles = StyleSheet.create({
   forget: { color: colors.danger, fontSize: 12, fontWeight: "700" },
   primary: { backgroundColor: colors.violet, borderRadius: radii.control, minHeight: 50, alignItems: "center", justifyContent: "center" },
   primaryText: { color: colors.white, fontSize: 14, fontWeight: "800" },
-  secondary: { borderRadius: radii.control, minHeight: 50, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white },
+  secondary: { borderRadius: radii.control, minHeight: 50, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   secondaryText: { color: colors.ink, fontSize: 14, fontWeight: "700" },
   disabled: { opacity: 0.6 },
   message: { color: colors.emerald, fontSize: 12, lineHeight: 18 },
   error: { color: colors.danger, fontSize: 12, lineHeight: 18 },
   footnote: { color: colors.textMuted, fontSize: 11, lineHeight: 16 }
 });
+}
+
