@@ -22,6 +22,7 @@ import {
   listRoutineSchedules,
   listRoutines,
   recordRoutineCompletion,
+  undoLatestRoutineCompletion,
   setRoutineActive,
   updateRoutine,
   updateRoutineSchedule,
