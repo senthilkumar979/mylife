@@ -17,7 +17,7 @@ const initial = entry.initialProps ?? {};
 const initialProps: RoutineWidgetProps = {
   completed: typeof initial.completed === "number" ? initial.completed : 0,
   total: typeof initial.total === "number" ? initial.total : 0,
-  highlights: typeof initial.highlights === "string" ? initial.highlights : "No active routines yet",
+  highlights: typeof initial.highlights === "string" ? initial.highlights : "Open MyLife to refresh",
   routineItems: typeof initial.routineItems === "string" ? initial.routineItems : "[]"
 };
 

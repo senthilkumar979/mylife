@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from "expo-sqlite";
+import { afterWidgetSourceChange } from "../widgets/syncTodayWidget";
 import { createQuickTask, type QuickTask } from "./repository";
 
 function localDate(): string {
@@ -137,6 +138,7 @@ export async function markRoutineDay(
     note?.trim() || null,
     new Date().toISOString()
   );
+  afterWidgetSourceChange(db);
 }
 
 export async function listRoutineDayMarks(
@@ -169,6 +171,7 @@ export async function convertCaptureToTask(db: SQLiteDatabase, captureId: string
     task.id,
     captureId
   );
+  afterWidgetSourceChange(db);
   return task;
 }
 
@@ -190,6 +193,7 @@ export async function convertCaptureAsKind(
     kind,
     captureId
   );
+  afterWidgetSourceChange(db);
 }
 
 export async function getTodayPulse(db: SQLiteDatabase, date = localDate()): Promise<{

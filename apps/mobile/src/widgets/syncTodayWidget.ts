@@ -2,14 +2,13 @@ import type { SQLiteDatabase } from "expo-sqlite";
 import { captureWidget } from "./registerCaptureWidget";
 import { routineWidget } from "./registerRoutineWidget";
 import { todayWidget } from "./registerTodayWidget";
+import {
+  buildWidgetSnapshotsFromRows,
+  nextLocalMidnightTimestamp,
+  type WidgetSnapshots
+} from "./widgetSnapshot";
 
-export type TodayWidgetSnapshot = {
-  routinesCompleted: number;
-  routinesTotal: number;
-  routineHighlights: string;
-  captureInboxCount: number;
-  nextReminder: string;
-};
+export type { TodayWidgetProps as TodayWidgetSnapshot } from "./widgetSnapshot";
 
 function localDateKey(date: Date): string {
   const year = date.getFullYear();
@@ -18,11 +17,8 @@ function localDateKey(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-/**
- * Builds compact widget snapshots from the on-device SQLite source of truth.
- * WidgetKit receives snapshots only; the extension never queries SQLite.
- */
-export async function syncTodayWidget(db: SQLiteDatabase): Promise<void> {
+/** Builds compact widget snapshots from SQLite without writing the App Group. */
+export async function buildWidgetSnapshots(db: SQLiteDatabase): Promise<WidgetSnapshots> {
   const now = new Date();
   const today = localDateKey(now);
   const weekdayBit = 1 << now.getDay();
@@ -91,49 +87,45 @@ export async function syncTodayWidget(db: SQLiteDatabase): Promise<void> {
     )
   ]);
 
-  const routineItems = routineRows.map(routine => ({
-    id: routine.id,
-    name: routine.name.replace(/\\s+/g, " ").trim(),
-    completed: Math.min(routine.completed, routine.target),
-    target: routine.target
-  }));
-  const routineHighlights = routineItems.length > 0
-    ? routineItems.slice(0, 6).map(routine => `${routine.name} · ${routine.completed}/${routine.target}`).join("\\n")
-    : "No active routines yet";
+  return buildWidgetSnapshotsFromRows({
+    routinesCompleted: routineProgress?.completed ?? 0,
+    routinesTotal: routineProgress?.total ?? 0,
+    inboxCount: captureCount?.count ?? 0,
+    nextReminder: reminder ?? null,
+    routineRows,
+    latestCapture: latestCapture?.content ?? null
+  });
+}
 
-  const routineOptions = [
-    { name: "All routines", value: "all" },
-    ...routineItems.map(routine => ({ name: routine.name, value: routine.id }))
-  ];
-  routineWidget.setConfigurationParameterEnum("routineId", routineOptions);
+/**
+ * Builds compact widget snapshots from the on-device SQLite source of truth.
+ * WidgetKit receives snapshots only; the extension never queries SQLite.
+ * A second timeline entry at local midnight asks WidgetKit to reload for the next day
+ * (timing is not guaranteed).
+ */
+export async function syncTodayWidget(db: SQLiteDatabase): Promise<void> {
+  const snapshots = await buildWidgetSnapshots(db);
+  routineWidget.setConfigurationParameterEnum("routineId", snapshots.routineOptions);
 
-  const completed = routineProgress?.completed ?? 0;
-  const total = routineProgress?.total ?? 0;
-  const inboxCount = captureCount?.count ?? 0;
-  const latestCaptureText = latestCapture?.content.replace(/\\s+/g, " ").trim() ?? "";
-  const latestCapturePreview = latestCaptureText.length > 100
-    ? `${latestCaptureText.slice(0, 97)}…`
-    : latestCaptureText;
-
-  await Promise.all([
-    todayWidget.updateSnapshot({
-      routinesCompleted: completed,
-      routinesTotal: total,
-      routineHighlights,
-      captureInboxCount: inboxCount,
-      nextReminder: reminder
-        ? `${reminder.local_time} · ${reminder.name}`
-        : "No more reminders today"
-    }),
-    routineWidget.updateSnapshot({
-      completed,
-      total,
-      highlights: routineHighlights,
-      routineItems: JSON.stringify(routineItems)
-    }),
-    captureWidget.updateSnapshot({
-      inboxCount,
-      latestCapture: latestCapturePreview
-    })
+  const now = new Date();
+  const midnight = new Date(nextLocalMidnightTimestamp(now));
+  todayWidget.updateTimeline([
+    { date: now, props: snapshots.today },
+    { date: midnight, props: snapshots.today }
   ]);
+  routineWidget.updateTimeline([
+    { date: now, props: snapshots.routine },
+    { date: midnight, props: snapshots.routine }
+  ]);
+  captureWidget.updateTimeline([
+    { date: now, props: snapshots.capture },
+    { date: midnight, props: snapshots.capture }
+  ]);
+}
+
+/** Fire-and-forget sync after repository mutations that feed widgets. */
+export function afterWidgetSourceChange(db: SQLiteDatabase): void {
+  void syncTodayWidget(db).catch(error => {
+    console.warn("[MyLife] Unable to refresh widgets after data change:", error);
+  });
 }

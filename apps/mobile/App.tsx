@@ -23,6 +23,7 @@ import "./src/widgets/registerTodayWidget";
 import "./src/widgets/registerRoutineWidget";
 import "./src/widgets/registerCaptureWidget";
 import { syncTodayWidget } from "./src/widgets/syncTodayWidget";
+import { widgetTabForUrl } from "./src/widgets/widgetDeepLinks";
 import { runDailyBackupIfDue } from "./src/backup/dailyBackupService";
 import { registerDailyBackupTask } from "./src/backup/backgroundBackupTask";
 import "./src/backup/backgroundBackupTask";
@@ -35,12 +36,6 @@ Notifications.setNotificationHandler({
     shouldShowList: true
   })
 });
-
-const WIDGET_ROUTES: Record<string, AppTab> = {
-  today: "home",
-  routines: "routines",
-  capture: "capture"
-};
 
 function MainApp() {
   const db = useSQLiteContext();
@@ -80,11 +75,7 @@ function MainApp() {
 
   useEffect(() => {
     const navigateFromUrl = (url: string) => {
-      const prefix = "mylife://";
-      if (!url.startsWith(prefix)) return;
-
-      const route = url.slice(prefix.length).split(/[/?#]/, 1)[0].toLowerCase();
-      const destination = WIDGET_ROUTES[route];
+      const destination = widgetTabForUrl(url);
       if (destination) setTab(destination);
     };
 
