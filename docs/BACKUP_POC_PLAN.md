@@ -1,6 +1,6 @@
 # MyLife backup foundation — executable POC plan
 
-**Status:** Secretstream format direction approved by the user; native/browser packages and production implementation remain unapproved pending POC validation.  
+**Status (2026-12-18):** Secretstream direction is user-approved; a native libsodium module and manual encrypted SQLite backup/restore prototype now exist. Production readiness is **not** approved: bounded-memory streaming, physical-device validation, cross-platform fixtures, archive integrity, attachments, recoverable restore activation, retention and scheduling remain open.  
 **Target:** Expo SDK 58 / React Native 0.88 / iOS physical device.  
 **Principle:** Prove each native seam independently before implementing production backup or restore.
 
@@ -22,7 +22,7 @@
 - No persistent iCloud Drive folder-access implementation is approved.
 - No Keychain migration/device-only policy is approved.
 - Secretstream is the user-approved preferred streaming format. One-shot XChaCha20-Poly1305 is retained only as a fallback if Secretstream fails the compatibility, security, or reliability gates. Any fallback requires a documented decision and a distinct format version.
-- No production backup, restore, retention or scheduled-backup code may begin until the POC gates pass.
+- A prototype implementation now exists, but it must not be described as production-ready until the relevant POC gates and restore-safety criteria pass.
 
 ## 3. POC environment and baseline
 

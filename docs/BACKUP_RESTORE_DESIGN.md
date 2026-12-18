@@ -1,6 +1,6 @@
 # MyLife Backup and Restore Design
 
-**Status:** Design proposal — not implemented or runtime-validated  
+**Status:** Target design; partial prototype implemented. Current implementation creates a WAL-aware SQLite snapshot, encrypts the database, and stages/decrypts restore data. It does not yet meet this document's archive, attachment, atomic activation, rollback, retention, scheduling or full verification requirements. Physical-device validation remains pending.  
 **Scope:** iOS v1 local-first data protection  
 **Principle:** A backup is successful only after a complete archive has been written and independently verified.
 
