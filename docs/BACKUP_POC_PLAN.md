@@ -1,6 +1,6 @@
 # MyLife backup foundation — executable POC plan
 
-**Status (2026-12-18):** v2 binary container and v3 attachment-aware payload are implemented; the user reports 12/12 Crypto POC checks passed. The current feature branch adds app-activation daily backup attempts, local history and seven-backup retention. Full physical-device restore rollback validation, native v3 build validation and end-to-end retention testing remain open. App-activation checks are not guaranteed background scheduling; automatic iCloud Drive destination remains deferred.  
+**Status (2026-12-18):** v2 binary container and v3 attachment-aware payload are implemented; the user reports 12/12 Crypto POC checks passed. The current feature branch adds an Expo iOS background task (24-hour minimum interval), app-launch fallback, local history and seven-backup retention. iOS may defer or skip background work; physical-device task execution, restore rollback, native v3 build and end-to-end retention testing remain open. Automatic iCloud Drive destination remains deferred.  
 **Target:** Expo SDK 58 / React Native 0.88 / iOS physical device.  
 **Principle:** Prove each native seam independently before implementing production backup or restore.
 
