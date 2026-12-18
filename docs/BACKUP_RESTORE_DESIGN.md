@@ -30,10 +30,10 @@
 - Treat app sandbox data as the working copy only. App deletion can remove it.
 
 ### Backup destination
-- User selects a destination in Files / iCloud Drive.
-- The implementation must use iOS-supported document-provider and security-scoped access patterns.
-- Do not assume a stored path remains permanently accessible. Revalidate access and surface permission failures.
-- iCloud Drive upload/synchronisation may be delayed or unavailable. A locally written archive is not proof that it has reached iCloud servers.
+- Automatic daily archives are kept in the app's local Documents/MyLifeBackups directory. This is app-sandbox storage, not a user-selected iCloud Drive destination.
+- The user can share a retained archive through the iOS share sheet and save it to Files / iCloud Drive.
+- Persistent iCloud Drive folder access, security-scoped bookmarks and proof of cloud upload remain deferred.
+- App deletion can remove local archives; users must export important copies to Files / iCloud Drive.
 
 ### Export
 - Provide a portable export that can be saved to Files and explicitly imported by a future web app using a file picker.
