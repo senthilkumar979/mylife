@@ -69,7 +69,7 @@ export function BackupScreen({ onBack }: Props) {
       const { uri, manifest } = await createEncryptedBackup(passphrase, APP_VERSION);
       await persistPreference();
       await shareBackup(uri);
-      setMessage(\`Encrypted backup prepared · schema \${manifest.schemaVersion}. In the share sheet, choose Save to Files and select iCloud Drive to keep an off-device copy.\`);
+      setMessage(`Encrypted backup prepared · schema ${manifest.schemaVersion}. In the share sheet, choose Save to Files and select iCloud Drive to keep an off-device copy.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -99,7 +99,7 @@ export function BackupScreen({ onBack }: Props) {
       }
       const manifest = await restoreEncryptedBackup(fileUri, passphrase);
       await persistPreference();
-      setMessage(\`Restore verified · schema \${manifest.schemaVersion}. Restart the app to reload data.\`);
+      setMessage(`Restore verified · schema ${manifest.schemaVersion}. Restart the app to reload data.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -120,7 +120,7 @@ export function BackupScreen({ onBack }: Props) {
     try {
       await persistPreference();
       const record = await runDailyBackupNow(db);
-      setMessage(\`Daily backup saved on this device · \${record.local_date}\`);
+      setMessage(`Daily backup saved on this device · ${record.local_date}`);
       await refreshDailyHistory();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -150,7 +150,7 @@ export function BackupScreen({ onBack }: Props) {
     const confirmed = await new Promise<boolean>(resolve => {
       Alert.alert(
         "Delete local backup?",
-        \`Delete the \${record.local_date} backup from this iPhone? This does not delete a copy previously saved to Files or iCloud Drive.\`,
+        `Delete the ${record.local_date} backup from this iPhone? This does not delete a copy previously saved to Files or iCloud Drive.`,
         [
           { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
           { text: "Delete local copy", style: "destructive", onPress: () => resolve(true) }
@@ -165,7 +165,7 @@ export function BackupScreen({ onBack }: Props) {
     try {
       await deleteDailyBackup(db, record);
       await refreshDailyHistory();
-      setMessage(\`Local backup from \${record.local_date} deleted. Any exported Files/iCloud Drive copy is unchanged.\`);
+      setMessage(`Local backup from ${record.local_date} deleted. Any exported Files/iCloud Drive copy is unchanged.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -254,10 +254,10 @@ export function BackupScreen({ onBack }: Props) {
                 <Text style={styles.historyDate}>{new Date(record.created_at).toLocaleString()}</Text>
                 <Text style={styles.historyMeta}>{(record.size_bytes / (1024 * 1024)).toFixed(2)} MB · This iPhone only</Text>
               </View>
-              <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel={\`Export backup from \${record.local_date} to Files\`} onPress={() => void onShareDailyBackup(record)} style={styles.shareAction}>
+              <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel={`Export backup from ${record.local_date} to Files`} onPress={() => void onShareDailyBackup(record)} style={styles.shareAction}>
                 <Text style={styles.shareText}>Export</Text>
               </Pressable>
-              <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel={\`Delete local backup from \${record.local_date}\`} onPress={() => void onDeleteDailyBackup(record)} style={styles.deleteAction}>
+              <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel={`Delete local backup from ${record.local_date}`} onPress={() => void onDeleteDailyBackup(record)} style={styles.deleteAction}>
                 <Text style={styles.deleteText}>Delete</Text>
               </Pressable>
             </View>
