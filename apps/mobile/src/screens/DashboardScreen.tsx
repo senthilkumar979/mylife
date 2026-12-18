@@ -38,6 +38,7 @@ export function DashboardScreen({ onNavigate }: Props) {
   const [completedCount, setCompletedCount] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [inbox, setInbox] = useState<QuickCapture[]>([]);
+  const [inboxCount, setInboxCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,6 +52,7 @@ export function DashboardScreen({ onNavigate }: Props) {
       setCompletedCount(progressRows.filter(item => item.isComplete).length);
       const streakRows = await Promise.all(routineRows.map(routine => getRoutineStreakStats(db, routine.id, today)));
       setBestStreak(streakRows.reduce((best, item) => Math.max(best, item.bestStreak), 0));
+      setInboxCount(captureRows.length);
       setInbox(captureRows.slice(0, 3));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load your overview.");
@@ -136,10 +138,10 @@ export function DashboardScreen({ onNavigate }: Props) {
             YOUR DAY, IN FOCUS
           </AppText>
           <AppText variant="title" tone="onHero" style={{ maxWidth: 270, marginTop: 9 }}>
-            Make room for what matters.
+            {loading ? "Make room for what matters." : total === 0 ? "Start with one small routine." : completedCount === total ? "You showed up for today." : completedCount > 0 ? "Good progress. Keep your rhythm." : "Make room for what matters."}
           </AppText>
           <AppText variant="callout" tone="onHeroMuted" style={{ maxWidth: 270, marginTop: 6 }}>
-            Show up for the small things. The bigger picture follows.
+            {loading ? "Show up for the small things. The bigger picture follows." : total === 0 ? "Add a routine to build a rhythm you can return to." : completedCount === total ? "All active routines have reached their daily target. Take a moment to recognise that." : `${total - completedCount} of your ${total} active routines still need attention today.`}
           </AppText>
           <View style={styles.heroStats}>
             <View>
@@ -156,7 +158,7 @@ export function DashboardScreen({ onNavigate }: Props) {
                 {loading ? "—" : `${percent}%`}
               </AppText>
               <AppText variant="eyebrow" tone="onHeroMuted">
-                DAILY PROGRESS
+                {total === 0 && !loading ? "GET STARTED" : "DAILY PROGRESS"}
               </AppText>
             </View>
           </View>
@@ -176,7 +178,7 @@ export function DashboardScreen({ onNavigate }: Props) {
         <SectionHeading title="Your space" detail="Pick up where you left off" />
         <View style={styles.featureGrid}>
           {feature("routines", "Routines", loading ? "—" : `${total} active`, "Build a rhythm that lasts.", colors.emerald, colors.emeraldSoft, "time-outline", loading ? undefined : `Personal best · ${bestStreak} days`)}
-          {feature("capture", "Quick capture", loading ? "—" : `${inbox.length} recent`, "Keep ideas from slipping away.", colors.violet, colors.violetSoft, "add-circle-outline")}
+          {feature("capture", "Quick capture", loading ? "—" : `${inboxCount} waiting`, "Keep ideas from slipping away.", colors.violet, colors.violetSoft, "add-circle-outline")}
           {feature("reading", "Reading", "Personal library", "Track pages and keep ideas from books.", colors.coral, colors.coralSoft, "book-outline")}
           {feature("expenses", "Expenses", "Income & spending", "Keep a simple record of your money.", colors.emerald, colors.emeraldSoft, "wallet-outline")}
           {feature("wisdom", "Random Wisdom", "Your saved words", "Return to quotes and lessons that matter.", colors.amber, colors.amberSoft, "sparkles-outline")}
