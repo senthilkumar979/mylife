@@ -40,7 +40,7 @@ Select archive → validate format and checksums → create safety backup → re
 
 ## iOS constraints
 - WidgetKit controls refresh timing; immediate refresh is not guaranteed.
-- Background execution is opportunistic; exact daily backup time is not guaranteed.
+- Expo BackgroundTask uses iOS BGTaskScheduler; a 24-hour minimum interval is requested, but iOS controls actual execution and may defer or skip it. App-launch/foreground checks provide a fallback.
 - Local notification delivery can be affected by authorization, Focus and system scheduling.
 - Expo Go is not the final runtime for native WidgetKit work.
 
