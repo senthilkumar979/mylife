@@ -304,5 +304,6 @@ export async function restoreEncryptedBackup(fileUri: string, passphrase: string
   } finally {
     await removeFile(encryptedPath);
     await removeFile(payloadPath);
+    await removeFile(plainPath);
   }
 }
