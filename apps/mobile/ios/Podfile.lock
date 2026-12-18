@@ -44,6 +44,8 @@ PODS:
     - ExpoModulesCore
   - ExpoFont (58.0.12):
     - ExpoModulesCore
+  - ExpoHaptics (58.0.8):
+    - ExpoModulesCore
   - ExpoImagePicker (58.0.10):
     - ExpoModulesCore
   - ExpoKeepAwake (58.0.4):
@@ -1853,6 +1855,7 @@ DEPENDENCIES:
   - "ExpoDomWebView (from `../node_modules/.pnpm/@expo+dom-webview@58.0.2_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19._r5xmlu3n64kn5qzk3zdysmqzn4/node_modules/@expo/dom-webview/ios`)"
   - "ExpoFileSystem (from `../node_modules/.pnpm/expo-file-system@58.0.18_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_react@19.3.0_/node_modules/expo-file-system/ios/ExpoFileSystem.podspec`)"
   - "ExpoFont (from `../node_modules/.pnpm/expo-font@58.0.12_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_react@19.3.0__react@19.3.0/node_modules/expo-font/ios/ExpoFont.podspec`)"
+  - "ExpoHaptics (from `../node_modules/.pnpm/expo-haptics@58.0.8_expo@58.1.4/node_modules/expo-haptics/ios`)"
   - "ExpoImagePicker (from `../node_modules/.pnpm/expo-image-picker@58.0.10_expo@58.1.4/node_modules/expo-image-picker/ios`)"
   - "ExpoKeepAwake (from `../node_modules/.pnpm/expo-keep-awake@58.0.4_expo@58.1.4_react@19.3.0/node_modules/expo-keep-awake/ios`)"
   - "ExpoLogBox (from `../node_modules/.pnpm/@expo+log-box@58.0.16_@expo+dom-webview@58.0.2_expo@58.1.4_react-native@0.88.2_@babel+core@7._zglq3dw3rll75nmtb4efeoz6kq/node_modules/@expo/log-box`)"
@@ -1973,6 +1976,8 @@ EXTERNAL SOURCES:
     :podspec: "../node_modules/.pnpm/expo-file-system@58.0.18_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_react@19.3.0_/node_modules/expo-file-system/ios/ExpoFileSystem.podspec"
   ExpoFont:
     :podspec: "../node_modules/.pnpm/expo-font@58.0.12_expo@58.1.4_react-native@0.88.2_@babel+core@7.29.20_@types+react@19.3.4_react@19.3.0__react@19.3.0/node_modules/expo-font/ios/ExpoFont.podspec"
+  ExpoHaptics:
+    :path: "../node_modules/.pnpm/expo-haptics@58.0.8_expo@58.1.4/node_modules/expo-haptics/ios"
   ExpoImagePicker:
     :path: "../node_modules/.pnpm/expo-image-picker@58.0.10_expo@58.1.4/node_modules/expo-image-picker/ios"
   ExpoKeepAwake:
@@ -2180,6 +2185,7 @@ SPEC CHECKSUMS:
   ExpoDomWebView: b2a6d681b9d34c23b1f584321386ca8da1d36afb
   ExpoFileSystem: feac76dac29caf748a085e5a2c2e461ceb9a5daa
   ExpoFont: daea737a2e3742f9a946f2884518e70dd37011f3
+  ExpoHaptics: d3a61f836a88c0061644473761a6ca499a14b19a
   ExpoImagePicker: a466134ec92fed0b38bbf9062c7eb5f3c8c49d94
   ExpoKeepAwake: 3dc7cce59bdc13796f772ac54d3af1ca6b6954cd
   ExpoLogBox: c7e2e4bca00b75284c188d39c6c3b951ea3430c0
