@@ -393,9 +393,13 @@ export async function restoreEncryptedBackup(fileUri: string, passphrase: string
   const encryptedPath = `${cachePath}mylife-restore-encrypted-payload.tmp`;
   const payloadPath = `${cachePath}mylife-restore-plaintext-payload.tmp`;
   const plainPath = `${dbDirectory()}${RESTORE_NAME}`;
+  const documentDirectory = FileSystem.documentDirectory;
+  if (!documentDirectory) throw new Error("Persistent attachment storage is unavailable");
+  const attachmentsStagingDirectory = `${documentDirectory}${RESTORE_ATTACHMENTS_NAME}`;
   await removeFile(encryptedPath);
   await removeFile(payloadPath);
   await removeFile(plainPath);
+  await FileSystem.deleteAsync(`file://${attachmentsStagingDirectory}`, { idempotent: true });
 
   try {
     const headerBase64 = await unpackBackupContainer(pathFromUri(fileUri), encryptedPath);
@@ -409,18 +413,32 @@ export async function restoreEncryptedBackup(fileUri: string, passphrase: string
       header.kdf.memLimit
     );
     await decryptFileSecretstream(keyBase64, encryptedPath, payloadPath, aadBase64);
-    const manifestBase64 = await extractBackupPayload(payloadPath, plainPath);
+
+    if (header.formatVersion === 2) {
+      const legacyManifestBase64 = await extractBackupPayload(payloadPath, plainPath);
+      const legacyManifest = validateManifest(JSON.parse(decodeUtf8Base64(legacyManifestBase64)));
+      if (legacyManifest.formatVersion !== 2) throw new Error("Backup manifest/container version mismatch");
+      if (JSON.stringify(legacyManifest.kdf) !== JSON.stringify(header.kdf) ||
+          JSON.stringify(legacyManifest.crypto) !== JSON.stringify(header.crypto)) {
+        throw new Error("Backup manifest does not match the authenticated envelope header");
+      }
+      await activateVerifiedRestore(plainPath, legacyManifest);
+      return legacyManifest;
+    }
+
+    const manifestBase64 = await extractBackupPayloadV3(payloadPath, plainPath, pathFromUri(attachmentsStagingDirectory));
     const manifest = validateManifest(JSON.parse(decodeUtf8Base64(manifestBase64)));
     if (manifest.formatVersion !== BACKUP_FORMAT_VERSION) throw new Error("Backup manifest/container version mismatch");
     if (JSON.stringify(manifest.kdf) !== JSON.stringify(header.kdf) ||
         JSON.stringify(manifest.crypto) !== JSON.stringify(header.crypto)) {
       throw new Error("Backup manifest does not match the authenticated envelope header");
     }
-    await activateVerifiedRestore(plainPath, manifest);
+    await activateVerifiedRestore(plainPath, manifest, pathFromUri(attachmentsStagingDirectory));
     return manifest;
   } finally {
     await removeFile(encryptedPath);
     await removeFile(payloadPath);
     await removeFile(plainPath);
+    await FileSystem.deleteAsync(`file://${attachmentsStagingDirectory}`, { idempotent: true });
   }
 }
