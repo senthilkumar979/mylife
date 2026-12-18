@@ -33,9 +33,10 @@ Gate 1 (SQLite WAL snapshot) is **user-approved without physical iPhone evidence
 ## Gate 4 / Keychain (0.4)
 
 - Optional remembered passphrase via `expo-secure-store`
-- Accessibility: `WHEN_UNLOCKED_THIS_DEVICE_ONLY`
+- Accessibility: `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY` (this-device-only; available after the first unlock following reboot, including while subsequently locked — required for typical BGTask windows). Not available after reboot until the user unlocks once.
 - Explicit Remember checkbox and Forget action on Backup screen
 - Passphrase is never written to SQLite or AsyncStorage
+- Keychain read failures are classified separately from a missing passphrase (`unavailable` vs `missing`)
 
 Reinstall / device restore: Keychain items with this-device-only accessibility do not migrate to a new device. Users must re-enter the passphrase after a fresh install unless iCloud Keychain migration policy is later changed deliberately.
 
@@ -57,7 +58,8 @@ Reinstall / device restore: Keychain items with this-device-only accessibility d
 - New v2/v3 create/restore paths no longer materialize the full database or ciphertext as a JavaScript string/base64 value. Native file framing and Secretstream process bounded chunks. Legacy v1 JSON import still uses whole-file JSON/base64 reads by design for backward compatibility.
 - Restore now verifies SQLite integrity, foreign-key relationships and manifest/schema consistency; it creates a WAL-aware safety copy and attempts activation/rollback with SQLite's backup API. This is safer than raw file replacement, but it is not an atomic transaction across the app's active database connections and still requires interruption/concurrency testing.
 - Draft v3 includes the SQLite snapshot and all referenced `books.cover_path` book covers. Every included file has a byte count and SHA-256 digest verified during pack and extract.
-- No independent checksum manifest, seven-successful-backup retention, daily background attempt, or app-launch recovery check is implemented.
+- Seven distinct successful local-date slots are retained for daily backups; failed attempts never enter history. Independent checksum manifests beyond the encrypted archive are not used.
+- Daily background attempt (Expo BackgroundTask, 24h minimum interval) plus app-launch/foreground fallback are implemented; iOS may defer or skip BGTask windows. Info.plist includes `UIBackgroundModes`/`processing` and `BGTaskSchedulerPermittedIdentifiers` for `com.expo.modules.backgroundtask.processing`.
 - Manifest validation checks exact supported fields/algorithms, salt length, schema/date metadata, v3 attachment paths/count/size bounds, and Argon2id parameters before key derivation; native digest checks and device verification remain required.
 
 ## Remaining physical-device checklist

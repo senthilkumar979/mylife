@@ -26,6 +26,10 @@ export interface BackupAttachment extends BackupFileIntegrity {
 export interface BackupManifest {
   formatVersion: number;
   createdAt: string;
+  /** Local calendar date (YYYY-MM-DD) used for daily retention; optional on older archives. */
+  createdLocalDate?: string;
+  /** IANA timezone when available; optional on older archives. */
+  createdTimeZone?: string;
   appVersion: string;
   schemaVersion: number;
   databaseFileName: string;
@@ -104,6 +108,49 @@ function hasOnlyKeys(value: Record<string, unknown>, expected: string[]): boolea
   return actual.length === allowed.length && actual.every((key, index) => key === allowed[index]);
 }
 
+function hasRequiredAndOptionalKeys(
+  value: Record<string, unknown>,
+  required: string[],
+  optional: string[] = []
+): boolean {
+  for (const key of required) {
+    if (!(key in value)) return false;
+  }
+  const allowed = new Set([...required, ...optional]);
+  return Object.keys(value).every(key => allowed.has(key));
+}
+
+export function localDateKeyFromDate(date = new Date()): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+export function resolveTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+/** Keep newest file per local_date, then drop dates beyond retentionCount. */
+export function selectExpiredBackupIds(
+  rows: { id: string; local_date: string; created_at: string }[],
+  retentionCount: number
+): string[] {
+  const byDate = new Map<string, { id: string; created_at: string }>();
+  for (const row of rows) {
+    const existing = byDate.get(row.local_date);
+    if (!existing || row.created_at > existing.created_at) byDate.set(row.local_date, row);
+  }
+  const retainedIds = new Set(
+    [...byDate.entries()]
+      .sort((a, b) => b[1].created_at.localeCompare(a[1].created_at))
+      .slice(0, Math.max(0, retentionCount))
+      .map(([, row]) => row.id)
+  );
+  return rows.filter(row => !retainedIds.has(row.id)).map(row => row.id);
+}
+
 function decodedBase64Length(value: string): number | null {
   if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) return null;
   try { return atob(value).length; } catch { return null; }
@@ -147,14 +194,34 @@ export function validateManifest(value: unknown): BackupManifest {
     "formatVersion", "createdAt", "appVersion", "schemaVersion", "databaseFileName",
     "payloadEncoding", "compression", "kdf", "crypto"
   ];
+  const optionalLocalKeys = ["createdLocalDate", "createdTimeZone"];
   const v3Keys = [...legacyKeys, "database", "attachments"];
-  if ((version === 1 || version === 2) ? !hasOnlyKeys(value, legacyKeys) :
-      version === BACKUP_FORMAT_VERSION ? !hasOnlyKeys(value, v3Keys) : true) {
+  if (version === 1 || version === 2) {
+    if (!hasRequiredAndOptionalKeys(value, legacyKeys, optionalLocalKeys)) {
+      throw new Error("Backup manifest contains unsupported fields or version");
+    }
+  } else if (version === BACKUP_FORMAT_VERSION) {
+    if (!hasRequiredAndOptionalKeys(value, v3Keys, optionalLocalKeys)) {
+      throw new Error("Backup manifest contains unsupported fields or version");
+    }
+  } else {
     throw new Error("Backup manifest contains unsupported fields or version");
   }
   const manifest = value as unknown as BackupManifest;
   if (typeof manifest.createdAt !== "string" || !Number.isFinite(Date.parse(manifest.createdAt))) {
     throw new Error("Backup creation date is invalid");
+  }
+  if (manifest.createdLocalDate !== undefined) {
+    if (typeof manifest.createdLocalDate !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(manifest.createdLocalDate)) {
+      throw new Error("Backup local date is invalid");
+    }
+  }
+  if (manifest.createdTimeZone !== undefined) {
+    if (typeof manifest.createdTimeZone !== "string" || manifest.createdTimeZone.length === 0 ||
+        manifest.createdTimeZone.length > 64) {
+      throw new Error("Backup time zone is invalid");
+    }
   }
   if (typeof manifest.appVersion !== "string" || manifest.appVersion.length === 0 ||
       manifest.appVersion.length > MAX_APP_VERSION_LENGTH) throw new Error("Backup app version is invalid");

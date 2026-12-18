@@ -14,10 +14,14 @@ import {
   createEnvelopeHeader,
   decodeUtf8Base64,
   encodeUtf8Base64,
+  localDateKeyFromDate,
+  resolveTimeZone,
   validateEnvelopeHeader,
   validateManifest,
   type BackupManifest
 } from "./format";
+import { tryWithBackupLock } from "./backupLock";
+import { syncTodayWidget } from "../widgets/syncTodayWidget";
 import {
   deriveKeyArgon2id,
   encryptFileSecretstream,
@@ -34,13 +38,15 @@ import {
 } from "../../modules/mylife-sodium/src";
 import { DATABASE_VERSION } from "../database/migrations";
 import { getBookCoverUri } from "../attachments/bookCovers";
+import { activateVerifiedRestore } from "./restoreActivation";
 
 const DB_NAME = "mylife.db";
 const SNAPSHOT_NAME = "mylife-backup-snapshot.db";
 const RESTORE_NAME = "mylife-restore-verified.db";
-const SAFETY_NAME = "mylife-pre-restore-safety.db";
 const VERIFY_NAME = "mylife-backup-verified.db";
 const RESTORE_ATTACHMENTS_NAME = "mylife-restore-attachments";
+
+export { activateVerifiedRestore };
 
 function requireCacheDir(): string {
   if (!FileSystem.cacheDirectory) throw new Error("Temporary file storage is unavailable");
@@ -130,7 +136,11 @@ async function createWalSnapshot(): Promise<string> {
   return `${dbDirectory()}${SNAPSHOT_NAME}`;
 }
 
-export async function createEncryptedBackup(passphrase: string, appVersion: string): Promise<{ uri: string; manifest: BackupManifest }> {
+/** Core create path; caller must hold the shared backup lock. */
+export async function createEncryptedBackupUnlocked(
+  passphrase: string,
+  appVersion: string
+): Promise<{ uri: string; manifest: BackupManifest }> {
   if (!passphrase.trim()) throw new Error("Passphrase is required");
   const cache = requireCacheDir();
   const cachePath = pathFromUri(cache);
@@ -141,7 +151,8 @@ export async function createEncryptedBackup(passphrase: string, appVersion: stri
   const verifyPayloadPath = `${cachePath}mylife-backup-verify-plaintext.tmp`;
   const verifyDbPath = `${dbDirectory()}${VERIFY_NAME}`;
   const verifyAttachmentsPath = `${cachePath}mylife-backup-verify-attachments`;
-  const createdAt = new Date().toISOString();
+  const createdDate = new Date();
+  const createdAt = createdDate.toISOString();
   const outputPath = `${cachePath}mylife-backup-${createdAt.replace(/[:.]/g, "-")}.mylife`;
   let archiveVerified = false;
 
@@ -158,6 +169,8 @@ export async function createEncryptedBackup(passphrase: string, appVersion: stri
     const manifest: BackupManifest = {
       formatVersion: BACKUP_FORMAT_VERSION,
       createdAt,
+      createdLocalDate: localDateKeyFromDate(createdDate),
+      createdTimeZone: resolveTimeZone(),
       appVersion,
       schemaVersion: DATABASE_VERSION,
       databaseFileName: DB_NAME,
@@ -233,6 +246,13 @@ export async function createEncryptedBackup(passphrase: string, appVersion: stri
   }
 }
 
+export async function createEncryptedBackup(
+  passphrase: string,
+  appVersion: string
+): Promise<{ uri: string; manifest: BackupManifest }> {
+  return tryWithBackupLock(() => createEncryptedBackupUnlocked(passphrase, appVersion));
+}
+
 export async function shareBackup(uri: string): Promise<void> {
   if (!(await Sharing.isAvailableAsync())) throw new Error("Sharing is unavailable on this device");
   await Sharing.shareAsync(uri, {
@@ -250,138 +270,6 @@ export async function pickBackupFile(): Promise<string> {
   });
   if (result.canceled || !result.assets?.[0]?.uri) throw new Error("No backup file selected");
   return result.assets[0].uri;
-}
-
-async function activateVerifiedRestore(
-  plainPath: string,
-  manifest: BackupManifest,
-  attachmentsStagingDirectory?: string
-): Promise<void> {
-  if (manifest.schemaVersion > DATABASE_VERSION) {
-    throw new Error(`Backup schema ${manifest.schemaVersion} is newer than this app (${DATABASE_VERSION})`);
-  }
-  const checked = await SQLite.openDatabaseAsync(RESTORE_NAME);
-  const live = await SQLite.openDatabaseAsync(DB_NAME);
-  const safety = await SQLite.openDatabaseAsync(SAFETY_NAME);
-  let movedPreviousAttachments = false;
-  let movedStagedAttachments = false;
-  let hadPreviousAttachments = false;
-  let databaseActivationStarted = false;
-  const documentDirectory = FileSystem.documentDirectory;
-  if (attachmentsStagingDirectory && !documentDirectory) {
-    await safety.closeAsync();
-    await live.closeAsync();
-    await checked.closeAsync();
-    throw new Error("Persistent attachment storage is unavailable");
-  }
-  const activeAttachments = documentDirectory ? `${documentDirectory}book-covers/` : "";
-  const safetyAttachments = documentDirectory ? `${documentDirectory}mylife-pre-restore-book-covers/` : "";
-  const stagedAttachments = attachmentsStagingDirectory ? `${attachmentsStagingDirectory}/book-covers/` : "";
-
-  try {
-    const integrity = await checked.getFirstAsync<{ integrity_check: string }>("PRAGMA integrity_check");
-    if (integrity?.integrity_check !== "ok") throw new Error("Restored database failed integrity_check");
-    const foreignKeyViolations = await checked.getAllAsync<{ table: string; rowid: number | null; parent: string; fkid: number }>(
-      "PRAGMA foreign_key_check"
-    );
-    if (foreignKeyViolations.length > 0) {
-      throw new Error(`Restored database contains ${foreignKeyViolations.length} foreign-key violation(s)`);
-    }
-    const restoredVersion = await checked.getFirstAsync<{ user_version: number }>("PRAGMA user_version");
-    if (restoredVersion?.user_version !== manifest.schemaVersion) {
-      throw new Error("Backup manifest schema version does not match the restored database");
-    }
-
-    if (attachmentsStagingDirectory) {
-      await assertAttachmentReferences(checked, manifest.attachments);
-      const stagedDirectoryInfo = await FileSystem.getInfoAsync(stagedAttachments);
-      if (!stagedDirectoryInfo.exists) {
-        await FileSystem.makeDirectoryAsync(stagedAttachments, { intermediates: true });
-      }
-      for (const attachment of manifest.attachments ?? []) {
-        const stagedUri = `${attachmentsStagingDirectory}/${attachment.path}`;
-        const info = await FileSystem.getInfoAsync(stagedUri);
-        if (!info.exists || !("size" in info) || info.size !== attachment.sizeBytes) {
-          throw new Error(`Restored attachment is missing or has an invalid size: ${attachment.path}`);
-        }
-      }
-    }
-
-    await SQLite.backupDatabaseAsync({
-      sourceDatabase: live,
-      sourceDatabaseName: "main",
-      destDatabase: safety,
-      destDatabaseName: "main"
-    });
-    const safetyIntegrity = await safety.getFirstAsync<{ integrity_check: string }>("PRAGMA integrity_check");
-    if (safetyIntegrity?.integrity_check !== "ok") {
-      throw new Error("Could not verify the pre-restore safety database; restore was not applied");
-    }
-
-    try {
-      if (attachmentsStagingDirectory) {
-        const activeInfo = await FileSystem.getInfoAsync(activeAttachments);
-        hadPreviousAttachments = activeInfo.exists;
-        await FileSystem.deleteAsync(safetyAttachments, { idempotent: true });
-        if (hadPreviousAttachments) {
-          await FileSystem.moveAsync({ from: activeAttachments, to: safetyAttachments });
-          movedPreviousAttachments = true;
-        }
-        await FileSystem.moveAsync({ from: stagedAttachments, to: activeAttachments });
-        movedStagedAttachments = true;
-      }
-
-      databaseActivationStarted = true;
-      await SQLite.backupDatabaseAsync({
-        sourceDatabase: checked,
-        sourceDatabaseName: "main",
-        destDatabase: live,
-        destDatabaseName: "main"
-      });
-      const activatedIntegrity = await live.getFirstAsync<{ integrity_check: string }>("PRAGMA integrity_check");
-      const activatedForeignKeys = await live.getAllAsync<{ table: string; rowid: number | null; parent: string; fkid: number }>(
-        "PRAGMA foreign_key_check"
-      );
-      if (activatedIntegrity?.integrity_check !== "ok" || activatedForeignKeys.length > 0) {
-        throw new Error("Activated database failed post-restore validation");
-      }
-    } catch (activationError) {
-      const rollbackFailures: string[] = [];
-      if (databaseActivationStarted) {
-        try {
-          await SQLite.backupDatabaseAsync({
-            sourceDatabase: safety,
-            sourceDatabaseName: "main",
-            destDatabase: live,
-            destDatabaseName: "main"
-          });
-        } catch (rollbackError) {
-          rollbackFailures.push(`database rollback: ${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}`);
-        }
-      }
-      if (movedStagedAttachments) {
-        try {
-          await FileSystem.deleteAsync(activeAttachments, { idempotent: true });
-        } catch (rollbackError) {
-          rollbackFailures.push(`staged attachment cleanup: ${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}`);
-        }
-      }
-      if (movedPreviousAttachments) {
-        try {
-          await FileSystem.moveAsync({ from: safetyAttachments, to: activeAttachments });
-        } catch (rollbackError) {
-          rollbackFailures.push(`previous attachment restore: ${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}`);
-        }
-      }
-      const originalMessage = activationError instanceof Error ? activationError.message : String(activationError);
-      const rollbackMessage = rollbackFailures.length > 0 ? ` Rollback issues: ${rollbackFailures.join("; ")}.` : " Previous data rollback completed.";
-      throw new Error(`Restore activation failed: ${originalMessage}.${rollbackMessage}`);
-    }
-  } finally {
-    await safety.closeAsync();
-    await live.closeAsync();
-    await checked.closeAsync();
-  }
 }
 
 async function restoreLegacyJsonBackup(fileUri: string, passphrase: string): Promise<BackupManifest> {
@@ -414,7 +302,7 @@ async function restoreLegacyJsonBackup(fileUri: string, passphrase: string): Pro
   }
 }
 
-export async function restoreEncryptedBackup(fileUri: string, passphrase: string): Promise<BackupManifest> {
+async function restoreEncryptedBackupUnlocked(fileUri: string, passphrase: string): Promise<BackupManifest> {
   if (!passphrase.trim()) throw new Error("Passphrase is required");
   if (fileUri.toLowerCase().endsWith(".json")) return restoreLegacyJsonBackup(fileUri, passphrase);
 
@@ -478,4 +366,23 @@ export async function restoreEncryptedBackup(fileUri: string, passphrase: string
       console.warn("MyLife restore staging cleanup failed; temporary files may remain until the next restore.", cleanupError);
     }
   }
+}
+
+async function syncWidgetsAfterRestore(): Promise<void> {
+  const live = await SQLite.openDatabaseAsync(DB_NAME);
+  try {
+    await syncTodayWidget(live);
+  } catch (error) {
+    console.warn("[MyLife] Post-restore widget sync failed:", error);
+  } finally {
+    await live.closeAsync().catch(() => undefined);
+  }
+}
+
+export async function restoreEncryptedBackup(fileUri: string, passphrase: string): Promise<BackupManifest> {
+  return tryWithBackupLock(async () => {
+    const manifest = await restoreEncryptedBackupUnlocked(fileUri, passphrase);
+    await syncWidgetsAfterRestore();
+    return manifest;
+  });
 }
