@@ -25,7 +25,7 @@ Gate 1 (SQLite WAL snapshot) is **user-approved without physical iPhone evidence
 - Portable backup file: JSON envelope with magic `MYLIFEBAK`, versioned `manifest`, and base64 Secretstream ciphertext
 - Manifest includes schema version, app version, createdAt, Argon2id parameters, Secretstream construction id
 - Compression: `none` for v1 (payload is the SQLite snapshot bytes). `fflate` not adopted yet.
-- Canonical AAD is the stable JSON serialization of the manifest crypto-relevant fields
+- v1 canonical AAD remains supported for legacy JSON restore. v2 canonical AAD authenticates the exact versioned binary envelope header.
 - Malformed / incomplete archives are rejected by magic, manifest validation, decrypt authentication, and staging `PRAGMA integrity_check`
 
 ## Gate 4 / Keychain (0.4)
@@ -39,20 +39,20 @@ Reinstall / device restore: Keychain items with this-device-only accessibility d
 
 ## Gate 5 / Files (0.5)
 
-- Export: write backup JSON to cache, share via `expo-sharing` (Files / iCloud Drive user-selected destination)
+- Legacy v1 export wrote JSON; draft v2 export streams a binary `.mylife` container through native file handles and shares it via `expo-sharing`.
 - Import: `expo-document-picker` with copy-to-cache
 - Persistent security-scoped iCloud directory bookmarks: **deferred**; manual share/picker is the v1 path
 
 ## Production backup / restore (0.6)
 
-- Create: WAL-safe `backupDatabaseAsync` snapshot → Secretstream file encrypt → share JSON backup
+- Create (draft v2): WAL-safe `backupDatabaseAsync` snapshot → native bounded-memory manifest framing → Secretstream file encrypt → native binary container framing → share `.mylife` archive. v1 JSON remains import-only.
 - Restore: pick file → confirm overwrite → validate manifest/KDF bounds → derive key → decrypt to staging → integrity + foreign-key + schema checks → SQLite backup API safety copy → SQLite backup API activation with rollback attempt. **This is not yet proven atomic across active app connections or process interruption**; it must not be described as production-safe.
 - Entry point: More → Backup & restore
 
 ## Known implementation gaps (must not be treated as completed gates)
 
 - Native Secretstream file encryption/decryption now reads and writes bounded chunks through `FileHandle`; this removes the native whole-file `Data(contentsOf:)` buffers. The change is not yet compiled or device-tested.
-- The JSON envelope is still read and written as a whole string/base64 payload in JavaScript; overall backup creation and restore therefore remain proportional to archive size despite bounded native crypto buffers.
+- New v2 create/restore paths no longer materialize the full database or ciphertext as a JavaScript string/base64 value. Native file framing and Secretstream process bounded chunks. Legacy v1 JSON import still uses whole-file JSON/base64 reads by design for backward compatibility.
 - Restore now verifies SQLite integrity, foreign-key relationships and manifest/schema consistency; it creates a WAL-aware safety copy and attempts activation/rollback with SQLite's backup API. This is safer than raw file replacement, but it is not an atomic transaction across the app's active database connections and still requires interruption/concurrency testing.
 - The payload contains only the SQLite database; referenced attachments are not included.
 - No independent checksum manifest, seven-successful-backup retention, daily background attempt, or app-launch recovery check is implemented.
@@ -66,3 +66,4 @@ Reinstall / device restore: Keychain items with this-device-only accessibility d
 - [ ] Restore round-trip with confirmation + safety DB present
 - [ ] Remember / Forget passphrase across app relaunches
 - [ ] Wrong passphrase / tampered file rejection UX
+\n\n## Draft v2 binary container work (not device-validated)\n\n- Outer framing: 9-byte `MYLIFEBAK` magic, 4-byte big-endian header length, bounded JSON envelope header, then the Secretstream file bytes. Header length is capped at 16 KiB before parsing.\n- Encrypted payload framing: 4-byte big-endian manifest length, manifest JSON, then the raw SQLite snapshot. Manifest length is capped at 64 KiB.\n- Header KDF/crypto metadata is authenticated as Secretstream AAD; the full manifest remains encrypted.\n- Native prepend/extract/pack/unpack operations copy in 1 MiB chunks and do not load the database or archive into JavaScript memory.\n- v1 JSON import remains supported. v2 is not production-ready until Swift compiles and device fixtures pass.\n
