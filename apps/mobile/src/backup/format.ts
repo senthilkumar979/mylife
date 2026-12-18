@@ -185,7 +185,8 @@ export function validateManifest(value: unknown): BackupManifest {
     throw new Error("Unsupported backup crypto construction");
   }
   if (version === BACKUP_FORMAT_VERSION) {
-    validateIntegrity(value.database, "Database", Number.MAX_SAFE_INTEGER);
+    const databaseIntegrity = validateIntegrity(value.database, "Database", Number.MAX_SAFE_INTEGER);
+    if (databaseIntegrity.sizeBytes <= 0) throw new Error("Backup database is empty");
     if (!Array.isArray(value.attachments) || value.attachments.length > MAX_BACKUP_ATTACHMENTS) {
       throw new Error("Backup attachment list is invalid");
     }
@@ -197,6 +198,7 @@ export function validateManifest(value: unknown): BackupManifest {
         throw new Error("Backup attachment path is invalid or duplicated");
       }
       const integrity = validateIntegrity({ sizeBytes: item.sizeBytes, sha256: item.sha256 }, "Attachment", MAX_BACKUP_ATTACHMENT_BYTES);
+      if (integrity.sizeBytes <= 0) throw new Error("Backup attachment is empty");
       seen.add(item.path);
       totalBytes += integrity.sizeBytes;
       if (totalBytes > MAX_BACKUP_TOTAL_ATTACHMENT_BYTES) throw new Error("Backup attachments exceed the total size limit");
