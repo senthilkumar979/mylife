@@ -221,7 +221,10 @@ export function validateEnvelopeHeader(value: unknown): BackupEnvelopeHeader {
     payloadEncoding: "raw-sqlite",
     compression: "none",
     kdf: value.kdf,
-    crypto: value.crypto
+    crypto: value.crypto,
+    ...(value.formatVersion === BACKUP_FORMAT_VERSION
+      ? { database: { sizeBytes: 0, sha256: "0".repeat(64) }, attachments: [] }
+      : {})
   };
   validateManifest(manifestLike);
   return value as unknown as BackupEnvelopeHeader;
