@@ -22,6 +22,7 @@ import {
   listRoutineSchedules,
   listRoutines,
   recordRoutineCompletion,
+  undoLatestRoutineCompletion,
   setRoutineActive,
   updateRoutine,
   updateRoutineSchedule,
@@ -246,6 +247,9 @@ export function RoutineScreen() {
     setEditingScheduleId(schedule.id);
     setName(routine.name);
     setCategory(routine.category ?? "");
+    setDescription(routine.description ?? "");
+    setStartDate(routine.start_date ?? "");
+    setEndDate(routine.end_date ?? "");
     setTarget(String(routine.daily_target));
     setTime(schedule.local_time);
     setWeekdays(DAYS.filter(day => schedule.weekdays_mask & (1 << day.value)).map(day => day.value));
@@ -272,9 +276,22 @@ export function RoutineScreen() {
     }
   };
 
+  const undoCompletion = async (routine: Routine) => {
+    try {
+      await undoLatestRoutineCompletion(db, routine.id, localDateKey());
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to undo completion.");
+    }
+  };
+
   const toggleActive = async (routine: Routine) => {
-    await setRoutineActive(db, routine.id, routine.is_active !== 1);
-    await refresh();
+    try {
+      await setRoutineActive(db, routine.id, routine.is_active !== 1);
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to update routine.");
+    }
   };
 
   const removeSchedule = async (scheduleId: string) => {
@@ -452,6 +469,11 @@ export function RoutineScreen() {
                   <Pressable accessibilityRole="button" accessibilityLabel={`Log completion for ${item.name}`} disabled={item.is_active !== 1 || percent === 100} onPress={() => void complete(item)} style={[styles.completeButton, (item.is_active !== 1 || percent === 100) && styles.disabled]}>
                     <Text style={styles.completeText}>{percent === 100 ? "Completed today" : "+ Log completion"}</Text>
                   </Pressable>
+                  {itemProgress.completed > 0 ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Undo latest completion for ${item.name}`} hitSlop={8} onPress={() => void undoCompletion(item)}>
+                      <Text style={styles.link}>Undo</Text>
+                    </Pressable>
+                  ) : null}
                   <Pressable accessibilityRole="button" accessibilityLabel={`Mark rest day for ${item.name}`} hitSlop={8} onPress={() => { void markRoutineDay(db, item.id, "rest").then(refresh); }}><Text style={styles.link}>Rest</Text></Pressable>
                   <Pressable accessibilityRole="button" accessibilityLabel={`Skip ${item.name} today`} hitSlop={8} onPress={() => { void markRoutineDay(db, item.id, "skipped").then(refresh); }}><Text style={styles.link}>Skip</Text></Pressable>
                   <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${item.name}`} hitSlop={8} onPress={() => beginEdit(item)}><Text style={styles.link}>Edit</Text></Pressable>

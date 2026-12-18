@@ -1599,3 +1599,25 @@ export async function deletePersonalMilestone(db: SQLiteDatabase, id: string): P
   const result = await db.runAsync("DELETE FROM personal_milestones WHERE id = ?", id);
   if (result.changes === 0) throw new Error("Milestone not found.");
 }
+
+
+/** Removes the most recently logged completion for a routine on a local calendar date. */
+export async function undoLatestRoutineCompletion(
+  db: SQLiteDatabase,
+  routineId: string,
+  localDate: string
+): Promise<void> {
+  validateLocalDate(localDate, "Completion date");
+  const result = await db.runAsync(
+    `DELETE FROM routine_completions
+     WHERE id = (
+       SELECT id FROM routine_completions
+       WHERE routine_id = ? AND local_date = ?
+       ORDER BY completed_at DESC, created_at DESC, id DESC
+       LIMIT 1
+     )`,
+    routineId,
+    localDate
+  );
+  if (result.changes === 0) throw new Error("There is no completion to undo for today.");
+}
