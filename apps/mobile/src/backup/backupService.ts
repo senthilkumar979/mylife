@@ -459,7 +459,7 @@ export async function restoreEncryptedBackup(fileUri: string, passphrase: string
         JSON.stringify(manifest.crypto) !== JSON.stringify(header.crypto)) {
       throw new Error("Backup manifest does not match the authenticated envelope header");
     }
-    await activateVerifiedRestore(plainPath, manifest, pathFromUri(attachmentsStagingDirectory));
+    await activateVerifiedRestore(plainPath, manifest, attachmentsStagingDirectory);
     return manifest;
   } finally {
     await removeFile(encryptedPath);
