@@ -9,10 +9,13 @@ import {
   encryptFileSecretstream,
   generateSaltBase64,
   getSodiumVersion,
+  sha256File,
+  packBackupPayloadV3,
+  extractBackupPayloadV3,
   MEMLIMIT_INTERACTIVE,
   OPSLIMIT_INTERACTIVE
 } from "../../modules/mylife-sodium/src";
-import { encodeUtf8Base64 } from "../backup/format";
+import { decodeUtf8Base64, encodeUtf8Base64 } from "../backup/format";
 import { useTheme } from "../design/theme";
 import type { ThemeColors } from "../design/tokens";
 import { radii, spacing } from "../design/tokens";
@@ -103,6 +106,69 @@ async function runCryptoPoc(): Promise<Check[]> {
       await FileSystem.deleteAsync(inputUri, { idempotent: true });
       await FileSystem.deleteAsync(cipherUri, { idempotent: true });
       await FileSystem.deleteAsync(outputUri, { idempotent: true });
+    }
+
+
+    const fixtureRootUri = `${cache}mylife-v3-fixture/`;
+    const fixtureDbUri = `${fixtureRootUri}database.sqlite`;
+    const fixtureCoverUri = `${fixtureRootUri}book-covers/0123456789abcdef0123456789abcdef/cover-1700000000000-1.jpg`;
+    const fixturePayloadUri = `${cache}mylife-v3-fixture-payload.bin`;
+    const extractedDbUri = `${cache}mylife-v3-extracted.sqlite`;
+    const extractedRootUri = `${cache}mylife-v3-extracted/`;
+    const fixtureDbPath = fixtureDbUri.replace("file://", "");
+    const fixtureCoverPath = fixtureCoverUri.replace("file://", "");
+    const fixturePayloadPath = fixturePayloadUri.replace("file://", "");
+    const extractedDbPath = extractedDbUri.replace("file://", "");
+    const extractedRootPath = extractedRootUri.replace("file://", "");
+    try {
+      await FileSystem.makeDirectoryAsync(`${fixtureRootUri}book-covers/0123456789abcdef0123456789abcdef/`, { intermediates: true });
+      await FileSystem.writeAsStringAsync(fixtureDbUri, "mylife-v3-database-fixture");
+      await FileSystem.writeAsStringAsync(fixtureCoverUri, "mylife-v3-book-cover-fixture");
+      const databaseIntegrity = await sha256File(fixtureDbPath);
+      const coverIntegrity = await sha256File(fixtureCoverPath);
+      const attachmentPath = "book-covers/0123456789abcdef0123456789abcdef/cover-1700000000000-1.jpg";
+      const manifest = {
+        formatVersion: 3,
+        createdAt: new Date(0).toISOString(),
+        appVersion: "poc",
+        schemaVersion: 12,
+        databaseFileName: "mylife.db",
+        payloadEncoding: "raw-sqlite",
+        compression: "none",
+        kdf: { algorithm: "argon2id", saltBase64: salt, opsLimit: OPSLIMIT_INTERACTIVE, memLimit: MEMLIMIT_INTERACTIVE, keyBytes: 32 },
+        crypto: { construction: "crypto_secretstream_xchacha20poly1305", aadProfile: "envelope-header-v1" },
+        database: databaseIntegrity,
+        attachments: [{ path: attachmentPath, ...coverIntegrity }]
+      };
+      await packBackupPayloadV3(
+        encodeUtf8Base64(JSON.stringify(manifest)),
+        fixtureDbPath,
+        JSON.stringify([{ path: attachmentPath, absolutePath: fixtureCoverPath }]),
+        fixturePayloadPath
+      );
+      const returnedManifestBase64 = await extractBackupPayloadV3(fixturePayloadPath, extractedDbPath, extractedRootPath);
+      const extractedManifest = JSON.parse(decodeUtf8Base64(returnedManifestBase64)) as typeof manifest;
+      const extractedDatabaseIntegrity = await sha256File(extractedDbPath);
+      const extractedCoverIntegrity = await sha256File(`${extractedRootPath}${attachmentPath}`);
+      const passed = JSON.stringify(extractedManifest) === JSON.stringify(manifest) &&
+        extractedDatabaseIntegrity.sha256 === databaseIntegrity.sha256 &&
+        extractedCoverIntegrity.sha256 === coverIntegrity.sha256;
+      checks.push({
+        label: "v3 database + attachment checksum round trip",
+        passed,
+        detail: passed ? "manifest, database and book cover verified" : "restored payload did not match fixture"
+      });
+    } catch (error) {
+      checks.push({
+        label: "v3 database + attachment checksum round trip",
+        passed: false,
+        detail: error instanceof Error ? error.message : String(error)
+      });
+    } finally {
+      await FileSystem.deleteAsync(fixtureRootUri, { idempotent: true });
+      await FileSystem.deleteAsync(fixturePayloadUri, { idempotent: true });
+      await FileSystem.deleteAsync(extractedDbUri, { idempotent: true });
+      await FileSystem.deleteAsync(extractedRootUri, { idempotent: true });
     }
 
     const wrongKey = await deriveKeyArgon2id("wrong passphrase", salt, OPSLIMIT_INTERACTIVE, MEMLIMIT_INTERACTIVE);
