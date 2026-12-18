@@ -45,7 +45,7 @@ Small, medium and large variants only where each size adds value. Widgets must b
 - Keep seven latest successful daily backups in app-local Documents storage.
 - Prune only after a newer archive has been verified and persisted.
 - Manual backup and restore; safety backup before restore.
-- Attempt one daily backup on app launch/foreground when a Keychain passphrase is available; iOS background execution is not guaranteed.
+- Register a best-effort iOS background backup task with a 24-hour minimum interval and check again on app launch/foreground when a passphrase is available in iOS Keychain; iOS controls actual execution.
 - Show backup history and allow retained archives to be shared to Files / iCloud Drive.
 - Distinguish local file creation from iCloud Drive sync availability; persistent iCloud folder bookmarks remain deferred.
 
