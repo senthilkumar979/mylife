@@ -4,6 +4,15 @@ export const BACKUP_MAGIC = "MYLIFEBAK";
 export const BACKUP_FORMAT_VERSION = 1;
 export const CHUNK_SIZE = 262_144;
 
+// Bounds are deliberately tighter than libsodium's theoretical limits. They are
+// part of format v1's input-validation policy and must be reviewed before change.
+export const MIN_ARGON2_OPS_LIMIT = 1;
+export const MAX_ARGON2_OPS_LIMIT = 4;
+export const MIN_ARGON2_MEM_LIMIT = 8 * 1024 * 1024;
+export const MAX_ARGON2_MEM_LIMIT = 256 * 1024 * 1024;
+const SODIUM_SALT_BYTES = 16;
+const MAX_APP_VERSION_LENGTH = 64;
+
 export interface BackupManifest {
   formatVersion: number;
   createdAt: string;
@@ -55,19 +64,63 @@ export function decodeUtf8Base64(value: string): string {
   return new TextDecoder().decode(bytes);
 }
 
-export function validateManifest(value: unknown): BackupManifest {
-  if (!value || typeof value !== "object") throw new Error("Backup manifest missing");
-  const manifest = value as BackupManifest;
-  if (manifest.formatVersion !== BACKUP_FORMAT_VERSION) throw new Error("Unsupported backup format version");
-  if (manifest.crypto?.construction !== "crypto_secretstream_xchacha20poly1305") {
-    throw new Error("Unsupported backup crypto construction");
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function decodedBase64Length(value: string): number | null {
+  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) return null;
+  try {
+    return atob(value).length;
+  } catch {
+    return null;
   }
-  if (manifest.kdf?.algorithm !== "argon2id" || manifest.kdf.keyBytes !== 32) {
+}
+
+export function validateManifest(value: unknown): BackupManifest {
+  if (!isRecord(value)) throw new Error("Backup manifest missing");
+  const manifest = value as unknown as BackupManifest;
+  if (manifest.formatVersion !== BACKUP_FORMAT_VERSION) throw new Error("Unsupported backup format version");
+  if (typeof manifest.createdAt !== "string" || !Number.isFinite(Date.parse(manifest.createdAt))) {
+    throw new Error("Backup creation date is invalid");
+  }
+  if (
+    typeof manifest.appVersion !== "string" ||
+    manifest.appVersion.length === 0 ||
+    manifest.appVersion.length > MAX_APP_VERSION_LENGTH
+  ) {
+    throw new Error("Backup app version is invalid");
+  }
+  if (!Number.isSafeInteger(manifest.schemaVersion) || manifest.schemaVersion < 1) {
+    throw new Error("Backup schema version is invalid");
+  }
+  if (manifest.databaseFileName !== "mylife.db") throw new Error("Unsupported backup database file");
+  if (manifest.payloadEncoding !== "raw-sqlite" || manifest.compression !== "none") {
+    throw new Error("Unsupported backup payload encoding");
+  }
+  if (!isRecord(value.kdf) || value.kdf.algorithm !== "argon2id" || value.kdf.keyBytes !== 32) {
     throw new Error("Unsupported backup key derivation");
   }
-  if (!manifest.kdf.saltBase64 || !manifest.createdAt || !manifest.appVersion) {
-    throw new Error("Backup manifest incomplete");
+  const kdf = value.kdf;
+  if (
+    !Number.isSafeInteger(kdf.opsLimit) ||
+    (kdf.opsLimit as number) < MIN_ARGON2_OPS_LIMIT ||
+    (kdf.opsLimit as number) > MAX_ARGON2_OPS_LIMIT ||
+    !Number.isSafeInteger(kdf.memLimit) ||
+    (kdf.memLimit as number) < MIN_ARGON2_MEM_LIMIT ||
+    (kdf.memLimit as number) > MAX_ARGON2_MEM_LIMIT
+  ) {
+    throw new Error("Backup key derivation parameters are outside the supported safety limits");
   }
-  if (typeof manifest.schemaVersion !== "number") throw new Error("Backup schema version missing");
+  if (typeof kdf.saltBase64 !== "string" || decodedBase64Length(kdf.saltBase64) !== SODIUM_SALT_BYTES) {
+    throw new Error("Backup salt is invalid");
+  }
+  if (
+    !isRecord(value.crypto) ||
+    value.crypto.construction !== "crypto_secretstream_xchacha20poly1305" ||
+    value.crypto.aadProfile !== "manifest-canonical-v1"
+  ) {
+    throw new Error("Unsupported backup crypto construction");
+  }
   return manifest;
 }
