@@ -55,3 +55,16 @@ export async function decryptFileSecretstream(
 ): Promise<{ chunkCount: number; bytesWritten: number }> {
   return MylifeSodiumModule.decryptFileSecretstream(keyBase64, inputPath, outputPath, aadBase64);
 }
+
+export async function prependBytesToFile(prefixBase64: string, inputPath: string, outputPath: string): Promise<void> {
+  return MylifeSodiumModule.prependBytesToFile(prefixBase64, inputPath, outputPath);
+}
+export async function extractBackupPayload(inputPath: string, databasePath: string): Promise<string> {
+  return MylifeSodiumModule.extractBackupPayload(inputPath, databasePath);
+}
+export async function packBackupContainer(headerBase64: string, encryptedPayloadPath: string, outputPath: string): Promise<void> {
+  return MylifeSodiumModule.packBackupContainer(headerBase64, encryptedPayloadPath, outputPath);
+}
+export async function unpackBackupContainer(containerPath: string, encryptedPayloadPath: string): Promise<string> {
+  return MylifeSodiumModule.unpackBackupContainer(containerPath, encryptedPayloadPath);
+}
