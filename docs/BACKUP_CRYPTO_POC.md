@@ -51,12 +51,12 @@ Reinstall / device restore: Keychain items with this-device-only accessibility d
 
 ## Known implementation gaps (must not be treated as completed gates)
 
-- File encryption/decryption currently uses whole-file `Data(contentsOf:)` and accumulates the complete output in memory; bounded-memory streaming is not yet implemented.
-- The JSON envelope is read and written as a whole string and base64 payload; this also scales memory with backup size.
+- Native Secretstream file encryption/decryption now reads and writes bounded chunks through `FileHandle`; this removes the native whole-file `Data(contentsOf:)` buffers. The change is not yet compiled or device-tested.
+- The JSON envelope is still read and written as a whole string/base64 payload in JavaScript; overall backup creation and restore therefore remain proportional to archive size despite bounded native crypto buffers.
 - Restore replacement is not atomic and does not prove all active DB connections are closed.
 - The payload contains only the SQLite database; referenced attachments are not included.
 - No independent checksum manifest, seven-successful-backup retention, daily background attempt, or app-launch recovery check is implemented.
-- Manifest validation now rejects malformed metadata and excessive Argon2id parameters before key derivation; regression tests and device verification remain required.
+- Manifest validation now checks required v1 fields, exact supported algorithms, salt length, schema/date metadata, and bounds Argon2id parameters before key derivation; regression tests and device verification remain required.
 
 ## Remaining physical-device checklist
 
