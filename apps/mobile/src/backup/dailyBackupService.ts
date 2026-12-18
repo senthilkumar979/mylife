@@ -70,7 +70,7 @@ async function createDailyBackup(db: SQLiteDatabase, passphrase: string): Promis
     }
     destinationVerified = true;
     const record: DailyBackupRecord = {
-      id: `${createdAt.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: fileName,
       created_at: manifest.createdAt,
       local_date: localDate,
       file_name: fileName,
@@ -91,6 +91,16 @@ async function createDailyBackup(db: SQLiteDatabase, passphrase: string): Promis
 }
 
 /** Best-effort once-per-local-day attempt. iOS does not guarantee background execution. */
+async function performDailyBackup(db: SQLiteDatabase, passphrase: string): Promise<DailyBackupRecord> {
+  const record = await createDailyBackup(db, passphrase);
+  await db.runAsync(
+    "INSERT INTO backup_state (key, value) VALUES ('last_success_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    record.created_at
+  );
+  return record;
+}
+
+/** Best-effort once-per-local-day attempt. iOS does not guarantee background execution. */
 export function runDailyBackupIfDue(db: SQLiteDatabase): Promise<DailyBackupResult> {
   if (inFlight) return inFlight;
   inFlight = (async () => {
@@ -103,21 +113,27 @@ export function runDailyBackupIfDue(db: SQLiteDatabase): Promise<DailyBackupResu
     );
     if (state?.value === today) return { status: "already-attempted" } as const;
 
-    // Record the attempt before work begins to avoid repeated expensive attempts on every resume.
     await db.runAsync(
       "INSERT INTO backup_state (key, value) VALUES ('last_attempt_local_date', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
       today
     );
-    const record = await createDailyBackup(db, passphrase);
-    await db.runAsync(
-      "INSERT INTO backup_state (key, value) VALUES ('last_success_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-      record.created_at
-    );
+    const record = await performDailyBackup(db, passphrase);
     return { status: "created", record } as const;
   })().finally(() => {
     inFlight = null;
   });
-  return inFlight;
+}
+
+/** User-triggered retry; bypasses the once-per-day guard but still uses the Keychain passphrase. */
+export async function runDailyBackupNow(db: SQLiteDatabase): Promise<DailyBackupRecord> {
+  const passphrase = await getRememberedPassphrase();
+  if (!passphrase) throw new Error("Save your passphrase in the Remember option before running an automatic backup.");
+  const record = await performDailyBackup(db, passphrase);
+  await db.runAsync(
+    "INSERT INTO backup_state (key, value) VALUES ('last_attempt_local_date', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    localDateKey()
+  );
+  return record;
 }
 
 export async function listDailyBackups(db: SQLiteDatabase): Promise<DailyBackupRecord[]> {
