@@ -9,7 +9,7 @@ export const CHUNK_SIZE = 262_144;
 export const MIN_ARGON2_OPS_LIMIT = 1;
 export const MAX_ARGON2_OPS_LIMIT = 4;
 export const MIN_ARGON2_MEM_LIMIT = 8 * 1024 * 1024;
-export const MAX_ARGON2_MEM_LIMIT = 256 * 1024 * 1024;
+export const MAX_ARGON2_MEM_LIMIT = 128 * 1024 * 1024;
 const SODIUM_SALT_BYTES = 16;
 const MAX_APP_VERSION_LENGTH = 64;
 
@@ -68,6 +68,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function hasOnlyKeys(value: Record<string, unknown>, expected: string[]): boolean {
+  const actual = Object.keys(value).sort();
+  const allowed = [...expected].sort();
+  return actual.length === allowed.length && actual.every((key, index) => key === allowed[index]);
+}
+
 function decodedBase64Length(value: string): number | null {
   if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) return null;
   try {
@@ -78,7 +84,10 @@ function decodedBase64Length(value: string): number | null {
 }
 
 export function validateManifest(value: unknown): BackupManifest {
-  if (!isRecord(value)) throw new Error("Backup manifest missing");
+  if (!isRecord(value) || !hasOnlyKeys(value, [
+    "formatVersion", "createdAt", "appVersion", "schemaVersion",
+    "databaseFileName", "payloadEncoding", "compression", "kdf", "crypto"
+  ])) throw new Error("Backup manifest missing or contains unsupported fields");
   const manifest = value as unknown as BackupManifest;
   if (manifest.formatVersion !== BACKUP_FORMAT_VERSION) throw new Error("Unsupported backup format version");
   if (typeof manifest.createdAt !== "string" || !Number.isFinite(Date.parse(manifest.createdAt))) {
@@ -98,7 +107,12 @@ export function validateManifest(value: unknown): BackupManifest {
   if (manifest.payloadEncoding !== "raw-sqlite" || manifest.compression !== "none") {
     throw new Error("Unsupported backup payload encoding");
   }
-  if (!isRecord(value.kdf) || value.kdf.algorithm !== "argon2id" || value.kdf.keyBytes !== 32) {
+  if (
+    !isRecord(value.kdf) ||
+    !hasOnlyKeys(value.kdf, ["algorithm", "saltBase64", "opsLimit", "memLimit", "keyBytes"]) ||
+    value.kdf.algorithm !== "argon2id" ||
+    value.kdf.keyBytes !== 32
+  ) {
     throw new Error("Unsupported backup key derivation");
   }
   const kdf = value.kdf;
@@ -117,6 +131,7 @@ export function validateManifest(value: unknown): BackupManifest {
   }
   if (
     !isRecord(value.crypto) ||
+    !hasOnlyKeys(value.crypto, ["construction", "aadProfile"]) ||
     value.crypto.construction !== "crypto_secretstream_xchacha20poly1305" ||
     value.crypto.aadProfile !== "manifest-canonical-v1"
   ) {
