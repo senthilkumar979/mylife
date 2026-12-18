@@ -1,7 +1,7 @@
 /** MyLife encrypted backup container format v1 (uncompressed payload inside Secretstream). */
 
 export const BACKUP_MAGIC = "MYLIFEBAK";
-export const BACKUP_FORMAT_VERSION = 1;
+export const BACKUP_FORMAT_VERSION = 2;
 export const CHUNK_SIZE = 262_144;
 
 // Bounds are deliberately tighter than libsodium's theoretical limits. They are
@@ -30,7 +30,7 @@ export interface BackupManifest {
   };
   crypto: {
     construction: "crypto_secretstream_xchacha20poly1305";
-    aadProfile: "envelope-header-v1";
+    aadProfile: "envelope-header-v1" | "manifest-canonical-v1";
   };
 }
 
@@ -48,7 +48,36 @@ export interface BackupEnvelopeHeader {\n  magic: typeof BACKUP_MAGIC;\n  format
   });
 }
 
-export function encodeUtf8Base64(value: string): string {
+
+export function canonicalLegacyAad(manifest: BackupManifest): string {
+  return JSON.stringify({
+    formatVersion: manifest.formatVersion,
+    createdAt: manifest.createdAt,
+    appVersion: manifest.appVersion,
+    schemaVersion: manifest.schemaVersion,
+    databaseFileName: manifest.databaseFileName,
+    payloadEncoding: manifest.payloadEncoding,
+    compression: manifest.compression,
+    kdf: manifest.kdf,
+    crypto: manifest.crypto
+  });
+}
+
+export function encodeBackupPayloadPrefix(manifest: BackupManifest): string {
+  const json = new TextEncoder().encode(JSON.stringify(manifest));
+  if (json.length === 0 || json.length > 64 * 1024) throw new Error("Backup manifest is too large");
+  const prefix = new Uint8Array(4 + json.length);
+  const length = json.length;
+  prefix[0] = (length >>> 24) & 255;
+  prefix[1] = (length >>> 16) & 255;
+  prefix[2] = (length >>> 8) & 255;
+  prefix[3] = length & 255;
+  prefix.set(json, 4);
+  let binary = "";
+  prefix.forEach(byte => { binary += String.fromCharCode(byte); });
+  return btoa(binary);
+}
+\nexport function encodeUtf8Base64(value: string): string {
   const bytes = new TextEncoder().encode(value);
   let binary = "";
   bytes.forEach(byte => {
@@ -89,7 +118,7 @@ export function validateManifest(value: unknown): BackupManifest {
     "databaseFileName", "payloadEncoding", "compression", "kdf", "crypto"
   ])) throw new Error("Backup manifest missing or contains unsupported fields");
   const manifest = value as unknown as BackupManifest;
-  if (manifest.formatVersion !== BACKUP_FORMAT_VERSION) throw new Error("Unsupported backup format version");
+  if (manifest.formatVersion !== 1 && manifest.formatVersion !== BACKUP_FORMAT_VERSION) throw new Error("Unsupported backup format version");
   if (typeof manifest.createdAt !== "string" || !Number.isFinite(Date.parse(manifest.createdAt))) {
     throw new Error("Backup creation date is invalid");
   }
