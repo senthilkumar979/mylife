@@ -18,7 +18,7 @@ import {
   generateSaltBase64,
   MEMLIMIT_INTERACTIVE,
   OPSLIMIT_INTERACTIVE
-} from "mylife-sodium";
+} from "../../modules/mylife-sodium/src";
 import { DATABASE_VERSION } from "../database/migrations";
 
 const DB_NAME = "mylife.db";

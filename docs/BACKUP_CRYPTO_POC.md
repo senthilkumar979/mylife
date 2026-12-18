@@ -6,7 +6,8 @@ Gate 1 (SQLite WAL snapshot) is **user-approved without physical iPhone evidence
 
 ## Gate 2 — Crypto (0.2)
 
-- Local Expo Modules API 1.0 package: `apps/mobile/modules/mylife-sodium`
+- Local Expo Modules API 1.0 package: `apps/mobile/modules/mylife-sodium` (autolinked via `nativeModulesDir`; not a `file:` package.json dependency, to avoid duplicate-module doctor false positives)
+- JS imports use the module source path; native APIs via `requireNativeModule` from `expo` (not a direct `expo-modules-core` app dependency)
 - Native dependency: vendored **Clibsodium.xcframework** from [swift-sodium 0.9.1](https://github.com/jedisct1/swift-sodium) (pinned upstream libsodium C API). CocoaPods `Sodium` was **not** used for the production path after Apple Silicon / static-framework linking failures.
 - Exposed: Argon2id key derivation (`crypto_pwhash` / Argon2ID13), Secretstream encrypt/decrypt (single-message and chunked file APIs)
 - Developer tool: More → Crypto POC (`CryptoPocScreen`, `__DEV__` only)

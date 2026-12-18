@@ -8,7 +8,7 @@ import {
   getSodiumVersion,
   MEMLIMIT_INTERACTIVE,
   OPSLIMIT_INTERACTIVE
-} from "mylife-sodium";
+} from "../../modules/mylife-sodium/src";
 import { encodeUtf8Base64 } from "../backup/format";
 import { colors, radii, spacing } from "../design/tokens";
 
