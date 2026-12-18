@@ -64,6 +64,7 @@ export function MoreScreen({ onNavigate }: Props) {
         <View style={styles.list}>
           {sections.map(item => row(item.title, item.description, item.tab, item.icon))}
           {row("Backup & restore", "Encrypted local export and recovery", "backup", "cloud-upload-outline")}
+          {row("Export & import", "Portable JSON for moving data between devices", "dataPortability", "swap-horizontal-outline")}
           {__DEV__ ? (
             <>
               {row("SQLite snapshot test", "Developer-only WAL backup validation", "backupPoc", "server-outline")}

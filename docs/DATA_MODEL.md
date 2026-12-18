@@ -40,35 +40,44 @@ Routine streaks count consecutive local calendar dates on which the routine meet
 Routine → RoutineCompletion; Book → ReadingSession and BookJournalEntry; ExpenseCategory → ExpenseTransaction and Budget; WisdomEntry may reference Book; QuickCapture may reference Book or QuickTask; Attachment may be referenced by Book cover or receipt.
 
 ## Portable JSON envelope
+
+See [DATA_EXPORT_IMPORT.md](DATA_EXPORT_IMPORT.md) for the authoritative v1 interchange contract, field maps, merge/replace import modes, and exclusions (Keychain, backup tables).
+
 ```json
 {
   "format": "mylife-export",
   "formatVersion": 1,
-  "exportedAt": "2026-12-17T12:00:00Z",
-  "databaseSchemaVersion": 1,
+  "exportedAt": "2026-12-18T10:00:00.000Z",
+  "appVersion": "0.1.0",
+  "databaseSchemaVersion": 13,
   "timezone": "Europe/Brussels",
   "data": {
+    "preferences": {},
     "routines": [],
+    "routineSchedules": [],
     "routineCompletions": [],
+    "routineDayMarks": [],
     "books": [],
     "readingSessions": [],
     "bookJournalEntries": [],
     "quickCaptures": [],
-    "expenseTransactions": [],
     "expenseCategories": [],
+    "expenseTransactions": [],
     "budgets": [],
     "quickTasks": [],
+    "todayPriorities": [],
     "wisdomEntries": [],
     "personalMilestones": [],
+    "dailyReflections": [],
     "attachments": []
   }
 }
 ```
 
-A formal JSON Schema/runtime validator must define required fields, nullability, enum values, date formats and compatibility rules before export is released.
+Runtime validation lives in `apps/mobile/src/dataPortability/`. Database schema version and export `formatVersion` remain independent.
 
 ## Import validation
-Validate format/version, entity schemas, unique IDs, references, enums, dates, attachment paths and checksums. Import into staging and commit only after validation. The first web importer is read-only and uses an explicit browser file picker.
+Validate format/version, entity schemas, unique IDs, references, enums, dates, attachment paths and checksums. Support dry-run preview, merge (skip duplicate IDs), and gated replace-all. Commit only inside a SQLite transaction; roll back on failure so existing user data is preserved. The first web importer is read-only and uses an explicit browser file picker.
 
 Book cover files live under the app-owned persistent `book-covers/` directory. SQLite stores only a relative path; exports and backups must package the referenced image bytes and preserve that relative reference. Never export an app-container absolute URI.
 
