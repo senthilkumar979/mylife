@@ -23,7 +23,7 @@ Gate 1 (SQLite WAL snapshot) is **user-approved without physical iPhone evidence
 ## Gate 3 — Archive format (0.3)
 
 - Legacy v1 backup: JSON envelope with magic `MYLIFEBAK`, versioned `manifest`, and base64 Secretstream ciphertext (import compatibility only).
-- Draft v2 backup: binary `.mylife` container with a bounded cleartext KDF/crypto header and Secretstream ciphertext; the full manifest is inside the encrypted stream.
+- Draft v2 backup: binary `.mylife` container with a bounded cleartext KDF/crypto header and Secretstream ciphertext; the full database-only manifest is inside the encrypted stream.\n- Draft v3 backup: retains the v2 outer container and adds a checksummed database plus referenced book-cover files inside the encrypted payload.
 - Manifest includes schema version, app version, createdAt, Argon2id parameters, Secretstream construction id
 - Compression: `none` in v1 and draft v2; compression/archive dependencies have not been approved.
 - v1 canonical AAD remains supported for legacy JSON restore. v2 canonical AAD authenticates the exact versioned binary envelope header.
