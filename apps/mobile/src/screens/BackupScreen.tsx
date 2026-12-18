@@ -174,7 +174,7 @@ export function BackupScreen({ onBack }: Props) {
         <View style={styles.dailySection}>
           <Text style={styles.sectionTitle}>Automatic daily backups</Text>
           <Text style={styles.dailyCopy}>
-            MyLife attempts one encrypted backup when you open the app each day. Keep “Remember passphrase” enabled. iOS controls background execution, so this is best-effort and not an exact-time schedule.
+            MyLife requests an iOS background backup window at a 24-hour minimum interval and also checks on app launch. Keep “Remember passphrase” enabled. iOS decides when (or whether) background work runs; this is not an exact-time guarantee.
           </Text>
           <Text style={styles.dailyStatus}>
             Last successful backup: {lastDailySuccess ? new Date(lastDailySuccess).toLocaleString() : "Not yet created"}
