@@ -53,12 +53,12 @@ Reinstall / device restore: Keychain items with this-device-only accessibility d
 
 ## Known implementation gaps (must not be treated as completed gates)
 
-- Native Secretstream and v2 container framing use bounded `FileHandle` reads/writes. The newly added v2 framing methods are not yet compiled or device-tested.
-- New v2 create/restore paths no longer materialize the full database or ciphertext as a JavaScript string/base64 value. Native file framing and Secretstream process bounded chunks. Legacy v1 JSON import still uses whole-file JSON/base64 reads by design for backward compatibility.
+- Native Secretstream and v2 container framing use bounded `FileHandle` reads/writes. Draft v3 adds CryptoKit SHA-256 and attachment payload framing; those new v3 methods have not yet been compiled or device-tested.
+- New v2/v3 create/restore paths no longer materialize the full database or ciphertext as a JavaScript string/base64 value. Native file framing and Secretstream process bounded chunks. Legacy v1 JSON import still uses whole-file JSON/base64 reads by design for backward compatibility.
 - Restore now verifies SQLite integrity, foreign-key relationships and manifest/schema consistency; it creates a WAL-aware safety copy and attempts activation/rollback with SQLite's backup API. This is safer than raw file replacement, but it is not an atomic transaction across the app's active database connections and still requires interruption/concurrency testing.
 - Draft v3 includes the SQLite snapshot and all referenced `books.cover_path` book covers. Every included file has a byte count and SHA-256 digest verified during pack and extract.
 - No independent checksum manifest, seven-successful-backup retention, daily background attempt, or app-launch recovery check is implemented.
-- Manifest validation now checks required v1 fields, exact supported algorithms, salt length, schema/date metadata, and bounds Argon2id parameters before key derivation; regression tests and device verification remain required.
+- Manifest validation checks exact supported fields/algorithms, salt length, schema/date metadata, v3 attachment paths/count/size bounds, and Argon2id parameters before key derivation; native digest checks and device verification remain required.
 
 ## Remaining physical-device checklist
 
