@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-export const DATABASE_VERSION = 14;
+export const DATABASE_VERSION = 15;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   const result = await db.getFirstAsync<{ user_version: number }>(
@@ -440,6 +440,37 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
       await db.execAsync(`
         INSERT OR REPLACE INTO app_meta (key, value)
         VALUES ('database_version', '14');
+      `);
+    }
+
+    if (currentVersion < 15) {
+      // Reconcile Today feature tables for installs whose migration history
+      // advanced without the corresponding tables being created.
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS daily_reflections (
+          local_date TEXT PRIMARY KEY NOT NULL
+            CHECK (length(local_date) = 10 AND local_date GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+          went_well TEXT NOT NULL DEFAULT '',
+          improve TEXT NOT NULL DEFAULT '',
+          learned TEXT NOT NULL DEFAULT '',
+          notes TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS today_priorities (
+          task_id TEXT PRIMARY KEY NOT NULL
+            REFERENCES quick_tasks(id) ON DELETE CASCADE,
+          local_date TEXT NOT NULL
+            CHECK (length(local_date) = 10 AND local_date GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_today_priorities_date
+          ON today_priorities(local_date, sort_order);
+
+        INSERT OR REPLACE INTO app_meta (key, value)
+        VALUES ('database_version', '15');
       `);
     }
 
