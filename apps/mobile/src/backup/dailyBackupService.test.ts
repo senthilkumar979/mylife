@@ -23,6 +23,7 @@ vi.mock("./backupService", () => backupService);
 
 import { resetBackupLockForTests } from "./backupLock";
 import {
+  deleteDailyBackup,
   getLastDailyBackupError,
   pruneOldBackups,
   runDailyBackupIfDue,
@@ -161,6 +162,57 @@ describe("dailyBackupService attempt policy", () => {
     await expect(runDailyBackupNow(db as never)).rejects.toThrow(/encrypt failed/);
     expect(db.history).toHaveLength(1);
     expect(db.history[0].id).toBe("keep");
+  });
+});
+
+describe("deleteDailyBackup", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetBackupLockForTests();
+    fileSystem.documentDirectory = "file:///documents/";
+    fileSystem.deleteAsync.mockResolvedValue(undefined);
+  });
+
+  it("deletes only the selected app-local archive and its history row", async () => {
+    const fileName = "mylife-daily-2026-12-18-1797590000000.mylife";
+    const db = createMockDb({
+      history: [{
+        id: fileName,
+        created_at: "2026-12-18T10:00:00.000Z",
+        local_date: "2026-12-18",
+        file_name: fileName,
+        size_bytes: 2048,
+        kind: "daily"
+      }]
+    });
+
+    await deleteDailyBackup(db as never, {
+      id: fileName,
+      created_at: "2026-12-18T10:00:00.000Z",
+      local_date: "2026-12-18",
+      file_name: fileName,
+      size_bytes: 2048
+    });
+
+    expect(fileSystem.deleteAsync).toHaveBeenCalledWith(
+      "file:///documents/MyLifeBackups/" + fileName,
+      { idempotent: true }
+    );
+    expect(db.history).toHaveLength(0);
+  });
+
+  it("rejects filenames that could escape the backup directory", async () => {
+    const db = createMockDb();
+    await expect(deleteDailyBackup(db as never, {
+      id: "../important.db",
+      created_at: "2026-12-18T10:00:00.000Z",
+      local_date: "2026-12-18",
+      file_name: "../important.db",
+      size_bytes: 10
+    })).rejects.toThrow(/invalid local filename/i);
+
+    expect(fileSystem.deleteAsync).not.toHaveBeenCalled();
+    expect(db.runAsync).not.toHaveBeenCalled();
   });
 });
 

@@ -4,6 +4,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { createEncryptedBackup, pickBackupFile, restoreEncryptedBackup, shareBackup } from "../backup/backupService";
 import { forgetPassphrase, getRememberedPassphrase, rememberPassphrase } from "../backup/passphraseStore";
 import {
+  deleteDailyBackup,
   getLastDailyBackupError,
   getLastDailyBackupSuccess,
   listDailyBackups,
@@ -68,7 +69,7 @@ export function BackupScreen({ onBack }: Props) {
       const { uri, manifest } = await createEncryptedBackup(passphrase, APP_VERSION);
       await persistPreference();
       await shareBackup(uri);
-      setMessage(`Backup ready · schema ${manifest.schemaVersion} · ${manifest.createdAt}`);
+      setMessage(`Encrypted backup prepared · schema ${manifest.schemaVersion}. In the share sheet, choose Save to Files and select iCloud Drive to keep an off-device copy.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -130,10 +131,45 @@ export function BackupScreen({ onBack }: Props) {
   };
 
   const onShareDailyBackup = async (record: DailyBackupRecord) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setMessage(null);
     try {
       await shareDailyBackup(record);
+      setMessage("Backup ready to export. Choose Save to Files, then select iCloud Drive for an off-device copy.");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onDeleteDailyBackup = async (record: DailyBackupRecord) => {
+    if (busy) return;
+    const confirmed = await new Promise<boolean>(resolve => {
+      Alert.alert(
+        "Delete local backup?",
+        `Delete the ${record.local_date} backup from this iPhone? This does not delete a copy previously saved to Files or iCloud Drive.`,
+        [
+          { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+          { text: "Delete local copy", style: "destructive", onPress: () => resolve(true) }
+        ]
+      );
+    });
+    if (!confirmed) return;
+
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await deleteDailyBackup(db, record);
+      await refreshDailyHistory();
+      setMessage(`Local backup from ${record.local_date} deleted. Any exported Files/iCloud Drive copy is unchanged.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -148,7 +184,7 @@ export function BackupScreen({ onBack }: Props) {
         </Pressable>
         <Text style={styles.eyebrow}>DATA SAFETY</Text>
         <Text style={styles.title}>Backup & restore</Text>
-        <Text style={styles.subtitle}>Encrypted local backups use Argon2id and Secretstream. Your passphrase cannot be recovered if lost.</Text>
+        <Text style={styles.subtitle}>Encrypted backups use Argon2id and Secretstream. Your passphrase cannot be recovered if lost.</Text>
 
         <Text style={styles.label}>Passphrase</Text>
         <TextInput
@@ -182,10 +218,11 @@ export function BackupScreen({ onBack }: Props) {
         ) : null}
 
         <Pressable disabled={busy} onPress={onBackup} accessibilityRole="button" style={[styles.primary, busy && styles.disabled]}>
-          {busy ? <ActivityIndicator color={colors.white} /> : <Text style={styles.primaryText}>Create encrypted backup</Text>}
+          {busy ? <ActivityIndicator color={colors.white} /> : <Text style={styles.primaryText}>Create & export encrypted backup</Text>}
         </Pressable>
+        <Text style={styles.dailyCopy}>When the iOS share sheet opens, choose Save to Files → iCloud Drive. MyLife cannot confirm that the file has finished uploading to iCloud.</Text>
         <Pressable disabled={busy} onPress={onRestore} accessibilityRole="button" style={[styles.secondary, busy && styles.disabled]}>
-          <Text style={styles.secondaryText}>Restore from file…</Text>
+          <Text style={styles.secondaryText}>Restore from Files…</Text>
         </Pressable>
 
         <View style={styles.dailySection}>
@@ -208,17 +245,20 @@ export function BackupScreen({ onBack }: Props) {
           <Pressable disabled={busy || !remember || !passphrase.trim()} onPress={onRunDailyBackup} accessibilityRole="button" style={[styles.secondary, (busy || !remember || !passphrase.trim()) && styles.disabled]}>
             <Text style={styles.secondaryText}>Run daily backup now</Text>
           </Pressable>
-          <Text style={styles.historyTitle}>Backup history · keeps {RETENTION_DAYS} successful days</Text>
+          <Text style={styles.historyTitle}>On-device backup history · keeps {RETENTION_DAYS} successful days</Text>
           {dailyBackups.length === 0 ? (
             <Text style={styles.dailyCopy}>No automatic backups yet. The first one is created after the next eligible app launch, or use Run daily backup now.</Text>
           ) : dailyBackups.map(record => (
             <View key={record.id} style={styles.historyRow}>
               <View style={styles.historyCopy}>
                 <Text style={styles.historyDate}>{new Date(record.created_at).toLocaleString()}</Text>
-                <Text style={styles.historyMeta}>{(record.size_bytes / (1024 * 1024)).toFixed(2)} MB · On this device</Text>
+                <Text style={styles.historyMeta}>{(record.size_bytes / (1024 * 1024)).toFixed(2)} MB · This iPhone only</Text>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Share backup from ${record.local_date}`} onPress={() => void onShareDailyBackup(record)} style={styles.shareAction}>
-                <Text style={styles.shareText}>Share</Text>
+              <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel={`Export backup from ${record.local_date} to Files`} onPress={() => void onShareDailyBackup(record)} style={styles.shareAction}>
+                <Text style={styles.shareText}>Export</Text>
+              </Pressable>
+              <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel={`Delete local backup from ${record.local_date}`} onPress={() => void onDeleteDailyBackup(record)} style={styles.deleteAction}>
+                <Text style={styles.deleteText}>Delete</Text>
               </Pressable>
             </View>
           ))}
@@ -226,7 +266,7 @@ export function BackupScreen({ onBack }: Props) {
 
         {message ? <Text style={styles.message}>{message}</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Text style={styles.footnote}>Automatic backups are stored in the app’s local Documents folder and are not confirmed as synced to iCloud. Use Share to save a copy to Files / iCloud Drive. Restore replaces the on-device database after integrity checks. A safety copy is kept as mylife-pre-restore-safety.db, with previous book covers in mylife-pre-restore-book-covers/. Restart the app after a successful restore. Process interruption mid-activation remains a physical-device follow-up risk.</Text>
+        <Text style={styles.footnote}>Automatic backups remain in the app’s local Documents folder. They are not automatically uploaded to iCloud Drive. Use Export and choose Save to Files → iCloud Drive to keep an independent off-device copy. Deleting a local backup does not delete an exported copy. Restore validates the archive before replacing on-device data and keeps a safety copy first. Restart the app after a successful restore.</Text>
       </ScrollView>
     </View>
   );
@@ -266,12 +306,14 @@ function createStyles(colors: ThemeColors, radii: typeof import("../design/token
   dailyStatus: { color: colors.inkSoft, fontSize: 12, fontWeight: "700" },
   failureStatus: { color: colors.danger, fontSize: 12, lineHeight: 18, fontWeight: "600" },
   historyTitle: { color: colors.ink, fontSize: 13, fontWeight: "800", marginTop: 4 },
-  historyRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  historyRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 9, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   historyCopy: { flex: 1, gap: 3 },
   historyDate: { color: colors.ink, fontSize: 12, fontWeight: "700" },
   historyMeta: { color: colors.textMuted, fontSize: 11 },
-  shareAction: { minHeight: 40, minWidth: 56, alignItems: "center", justifyContent: "center" },
+  shareAction: { minHeight: 44, minWidth: 52, alignItems: "center", justifyContent: "center" },
   shareText: { color: colors.violet, fontSize: 12, fontWeight: "800" },
+  deleteAction: { minHeight: 44, minWidth: 56, alignItems: "center", justifyContent: "center" },
+  deleteText: { color: colors.danger, fontSize: 12, fontWeight: "800" },
   message: { color: colors.emerald, fontSize: 12, lineHeight: 18 },
   error: { color: colors.danger, fontSize: 12, lineHeight: 18 },
   footnote: { color: colors.textMuted, fontSize: 11, lineHeight: 16 }
