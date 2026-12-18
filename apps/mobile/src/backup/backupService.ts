@@ -424,11 +424,13 @@ export async function restoreEncryptedBackup(fileUri: string, passphrase: string
   const plainPath = `${dbDirectory()}${RESTORE_NAME}`;
   const documentDirectory = FileSystem.documentDirectory;
   if (!documentDirectory) throw new Error("Persistent attachment storage is unavailable");
-  const attachmentsStagingDirectory = `${documentDirectory}${RESTORE_ATTACHMENTS_NAME}`;
+  // Extraction is temporary work: keep it in Caches, not Documents. The native
+  // extractor replaces this directory before writing, and activation moves only
+  // the verified book-covers directory into persistent Documents storage.
+  const attachmentsStagingDirectory = `${cachePath}${RESTORE_ATTACHMENTS_NAME}`;
   await removeFile(encryptedPath);
   await removeFile(payloadPath);
   await removeFile(plainPath);
-  await FileSystem.deleteAsync(attachmentsStagingDirectory, { idempotent: true });
 
   try {
     const headerBase64 = await unpackBackupContainer(pathFromUri(fileUri), encryptedPath);
@@ -468,6 +470,12 @@ export async function restoreEncryptedBackup(fileUri: string, passphrase: string
     await removeFile(encryptedPath);
     await removeFile(payloadPath);
     await removeFile(plainPath);
-    await FileSystem.deleteAsync(`file://${attachmentsStagingDirectory}`, { idempotent: true });
+    try {
+      await FileSystem.deleteAsync(`file://${attachmentsStagingDirectory}`, { idempotent: true });
+    } catch (cleanupError) {
+      // Cleanup must not turn a verified, activated restore into a reported failure.
+      // A subsequent native extraction replaces this cache-only staging directory.
+      console.warn("MyLife restore staging cleanup failed; temporary files may remain until the next restore.", cleanupError);
+    }
   }
 }
