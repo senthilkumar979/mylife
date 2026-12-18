@@ -30,11 +30,11 @@ export interface BackupManifest {
   };
   crypto: {
     construction: "crypto_secretstream_xchacha20poly1305";
-    aadProfile: "manifest-canonical-v1";
+    aadProfile: "envelope-header-v1";
   };
 }
 
-export function canonicalAad(manifest: BackupManifest): string {
+export interface BackupEnvelopeHeader {\n  magic: typeof BACKUP_MAGIC;\n  formatVersion: number;\n  kdf: BackupManifest["kdf"];\n  crypto: BackupManifest["crypto"];\n}\n\nexport function createEnvelopeHeader(manifest: BackupManifest): BackupEnvelopeHeader {\n  return { magic: BACKUP_MAGIC, formatVersion: manifest.formatVersion, kdf: manifest.kdf, crypto: manifest.crypto };\n}\n\nexport function validateEnvelopeHeader(value: unknown): BackupEnvelopeHeader {\n  if (!isRecord(value) || !hasOnlyKeys(value, ["magic", "formatVersion", "kdf", "crypto"])) throw new Error("Backup envelope header is invalid");\n  if (value.magic !== BACKUP_MAGIC || value.formatVersion !== BACKUP_FORMAT_VERSION) throw new Error("Unsupported backup container");\n  const manifestLike = { formatVersion: BACKUP_FORMAT_VERSION, createdAt: new Date(0).toISOString(), appVersion: "0", schemaVersion: 1, databaseFileName: "mylife.db", payloadEncoding: "raw-sqlite", compression: "none", kdf: value.kdf, crypto: value.crypto };\n  validateManifest(manifestLike);\n  return value as unknown as BackupEnvelopeHeader;\n}\n\nexport function canonicalAad(header: BackupEnvelopeHeader): string {
   return JSON.stringify({
     formatVersion: manifest.formatVersion,
     createdAt: manifest.createdAt,
