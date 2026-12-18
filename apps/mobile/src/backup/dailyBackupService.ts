@@ -56,14 +56,15 @@ async function pruneOldBackups(db: SQLiteDatabase): Promise<void> {
 
 async function createDailyBackup(db: SQLiteDatabase, passphrase: string): Promise<DailyBackupRecord> {
   const { uri, manifest } = await createEncryptedBackup(passphrase, APP_VERSION);
-  const directory = await ensureBackupDirectory();
   const createdAt = new Date(manifest.createdAt);
   const localDate = localDateKey(createdAt);
   const fileName = `mylife-daily-${localDate}-${createdAt.getTime()}.mylife`;
-  const destination = `${directory}${fileName}`;
+  let destination: string | null = null;
   let recordPersisted = false;
 
   try {
+    const directory = await ensureBackupDirectory();
+    destination = `${directory}${fileName}`;
     await FileSystem.copyAsync({ from: uri, to: destination });
     const info = await FileSystem.getInfoAsync(destination);
     if (!info.exists || !("size" in info) || typeof info.size !== "number" || info.size <= 0) {
@@ -81,16 +82,18 @@ async function createDailyBackup(db: SQLiteDatabase, passphrase: string): Promis
       "INSERT INTO backup_history (id, created_at, local_date, file_name, size_bytes, kind) VALUES (?, ?, ?, ?, ?, 'daily')",
       record.id, record.created_at, record.local_date, record.file_name, record.size_bytes
     );
+    recordPersisted = true;
     await pruneOldBackups(db);
     return record;
   } catch (error) {
-    if (!recordPersisted) await FileSystem.deleteAsync(destination, { idempotent: true }).catch(() => undefined);
+    if (destination && !recordPersisted) {
+      await FileSystem.deleteAsync(destination, { idempotent: true }).catch(() => undefined);
+    }
     throw error;
   } finally {
     await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
   }
 }
-
 /** Best-effort once-per-local-day attempt. iOS does not guarantee background execution. */
 async function performDailyBackup(db: SQLiteDatabase, passphrase: string): Promise<DailyBackupRecord> {
   const record = await createDailyBackup(db, passphrase);
@@ -138,9 +141,16 @@ export async function runDailyBackupNow(db: SQLiteDatabase): Promise<DailyBackup
 }
 
 export async function listDailyBackups(db: SQLiteDatabase): Promise<DailyBackupRecord[]> {
-  return db.getAllAsync<DailyBackupRecord>(
+  const records = await db.getAllAsync<DailyBackupRecord>(
     "SELECT id, created_at, local_date, file_name, size_bytes FROM backup_history WHERE kind = 'daily' ORDER BY created_at DESC"
   );
+  const available: DailyBackupRecord[] = [];
+  for (const record of records) {
+    const info = await FileSystem.getInfoAsync(`${backupDirectory()}${record.file_name}`);
+    if (info.exists) available.push(record);
+    else await db.runAsync("DELETE FROM backup_history WHERE id = ?", record.id);
+  }
+  return available;
 }
 
 export async function getLastDailyBackupSuccess(db: SQLiteDatabase): Promise<string | null> {
