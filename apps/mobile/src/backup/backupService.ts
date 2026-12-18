@@ -160,21 +160,68 @@ export async function restoreEncryptedBackup(fileUri: string, passphrase: string
   await decryptFileSecretstream(keyBase64, cipherPath, plainPath, aadBase64);
 
   const checked = await SQLite.openDatabaseAsync(RESTORE_NAME);
+  const live = await SQLite.openDatabaseAsync(DB_NAME);
+  const safety = await SQLite.openDatabaseAsync(SAFETY_NAME);
   try {
     const integrity = await checked.getFirstAsync<{ integrity_check: string }>("PRAGMA integrity_check");
     if (integrity?.integrity_check !== "ok") throw new Error("Restored database failed integrity_check");
+    const foreignKeyViolations = await checked.getAllAsync<{ table: string; rowid: number | null; parent: string; fkid: number }>(
+      "PRAGMA foreign_key_check"
+    );
+    if (foreignKeyViolations.length > 0) {
+      throw new Error(`Restored database contains ${foreignKeyViolations.length} foreign-key violation(s)`);
+    }
+    const restoredVersion = await checked.getFirstAsync<{ user_version: number }>("PRAGMA user_version");
+    if (restoredVersion?.user_version !== manifest.schemaVersion) {
+      throw new Error("Backup manifest schema version does not match the restored database");
+    }
+
+    // Create a SQLite-consistent safety copy. A raw file copy can omit committed
+    // WAL contents, so use SQLite's online backup API for both directions.
+    await SQLite.backupDatabaseAsync({
+      sourceDatabase: live,
+      sourceDatabaseName: "main",
+      destDatabase: safety,
+      destDatabaseName: "main"
+    });
+    const safetyIntegrity = await safety.getFirstAsync<{ integrity_check: string }>("PRAGMA integrity_check");
+    if (safetyIntegrity?.integrity_check !== "ok") {
+      throw new Error("Could not verify the pre-restore safety database; restore was not applied");
+    }
+
+    try {
+      await SQLite.backupDatabaseAsync({
+        sourceDatabase: checked,
+        sourceDatabaseName: "main",
+        destDatabase: live,
+        destDatabaseName: "main"
+      });
+      const activatedIntegrity = await live.getFirstAsync<{ integrity_check: string }>("PRAGMA integrity_check");
+      const activatedForeignKeys = await live.getAllAsync<{ table: string; rowid: number | null; parent: string; fkid: number }>(
+        "PRAGMA foreign_key_check"
+      );
+      if (activatedIntegrity?.integrity_check !== "ok" || activatedForeignKeys.length > 0) {
+        throw new Error("Activated database failed post-restore validation");
+      }
+    } catch (activationError) {
+      // Roll back through SQLite's backup API rather than deleting/replacing a
+      // database file that may have an active WAL.
+      await SQLite.backupDatabaseAsync({
+        sourceDatabase: safety,
+        sourceDatabaseName: "main",
+        destDatabase: live,
+        destDatabaseName: "main"
+      });
+      throw new Error(
+        activationError instanceof Error
+          ? `Restore activation failed; the previous database was restored: ${activationError.message}`
+          : "Restore activation failed; the previous database was restored"
+      );
+    }
   } finally {
+    await safety.closeAsync();
+    await live.closeAsync();
     await checked.closeAsync();
   }
-
-  const livePath = `${dbDirectory()}${DB_NAME}`;
-  const safetyPath = `${dbDirectory()}${SAFETY_NAME}`;
-  const liveInfo = await FileSystem.getInfoAsync(`file://${livePath}`);
-  if (liveInfo.exists) {
-    await FileSystem.deleteAsync(`file://${safetyPath}`, { idempotent: true });
-    await FileSystem.copyAsync({ from: `file://${livePath}`, to: `file://${safetyPath}` });
-  }
-  await FileSystem.deleteAsync(`file://${livePath}`, { idempotent: true });
-  await FileSystem.copyAsync({ from: `file://${plainPath}`, to: `file://${livePath}` });
   return manifest;
 }
