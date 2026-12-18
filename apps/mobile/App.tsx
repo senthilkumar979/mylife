@@ -23,6 +23,8 @@ import "./src/widgets/registerRoutineWidget";
 import "./src/widgets/registerCaptureWidget";
 import { syncTodayWidget } from "./src/widgets/syncTodayWidget";
 import { runDailyBackupIfDue } from "./src/backup/dailyBackupService";
+import { registerDailyBackupTask } from "./src/backup/backgroundBackupTask";
+import "./src/backup/backgroundBackupTask";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -58,6 +60,10 @@ function MainApp() {
   }, [db]);
 
   useEffect(() => {
+    void registerDailyBackupTask().catch(error => {
+      console.warn("[MyLife] Unable to register iOS daily backup task:", error);
+    });
+
     const attemptDailyBackup = () => {
       void runDailyBackupIfDue(db).catch(error => {
         console.warn("[MyLife] Automatic daily backup failed:", error);
