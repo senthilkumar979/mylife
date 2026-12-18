@@ -1,5 +1,6 @@
 import ExpoModulesCore
 import Foundation
+import CryptoKit
 import Clibsodium
 
 public class MylifeSodiumModule: Module {
@@ -483,6 +484,223 @@ public class MylifeSodiumModule: Module {
         throw Exception(name: "ContainerReadFailed", description: "Unable to extract encrypted payload")
       }
       return header.base64EncodedString()
+
+    AsyncFunction("sha256File") { (inputPath: String) -> [String: Any] in
+      let url = URL(fileURLWithPath: inputPath)
+      guard let input = try? FileHandle(forReadingFrom: url) else {
+        throw Exception(name: "HashReadFailed", description: "Unable to open file for hashing")
+      }
+      defer { try? input.close() }
+      var hasher = SHA256()
+      var totalBytes: UInt64 = 0
+      do {
+        while true {
+          let chunk = try input.read(upToCount: 1024 * 1024) ?? Data()
+          if chunk.isEmpty { break }
+          hasher.update(data: chunk)
+          totalBytes += UInt64(chunk.count)
+        }
+      } catch {
+        throw Exception(name: "HashReadFailed", description: "Unable to read file for hashing")
+      }
+      let digest = hasher.finalize().map { String(format: "%02x", $0) }.joined()
+      return ["sizeBytes": totalBytes, "sha256": digest]
+    }
+
+    AsyncFunction("packBackupPayloadV3") { (manifestBase64: String, databasePath: String, attachmentsJson: String, outputPath: String) -> Void in
+      guard let manifestData = Data(base64Encoded: manifestBase64),
+            manifestData.count > 0, manifestData.count <= 64 * 1024,
+            let manifest = try? JSONSerialization.jsonObject(with: manifestData) as? [String: Any],
+            let databaseInfo = manifest["database"] as? [String: Any],
+            let databaseSize = databaseInfo["sizeBytes"] as? NSNumber,
+            let databaseHash = databaseInfo["sha256"] as? String,
+            let manifestAttachments = manifest["attachments"] as? [[String: Any]],
+            let suppliedAttachmentsData = attachmentsJson.data(using: .utf8),
+            let suppliedAttachments = try? JSONSerialization.jsonObject(with: suppliedAttachmentsData) as? [[String: String]],
+            manifestAttachments.count == suppliedAttachments.count else {
+        throw Exception(name: "InvalidPayloadManifest", description: "Backup manifest or attachment list is invalid")
+      }
+
+      var fileEntries: [(path: String, filePath: String, size: UInt64, sha256: String)] = []
+      fileEntries.append(("database.sqlite", databasePath, databaseSize.uint64Value, databaseHash))
+      for (index, item) in manifestAttachments.enumerated() {
+        guard let relativePath = item["path"] as? String,
+              let expectedSize = item["sizeBytes"] as? NSNumber,
+              let expectedHash = item["sha256"] as? String,
+              let suppliedPath = suppliedAttachments[index]["path"],
+              let absolutePath = suppliedAttachments[index]["absolutePath"],
+              relativePath == suppliedPath,
+              relativePath.hasPrefix("book-covers/"),
+              !relativePath.hasPrefix("/"),
+              !relativePath.contains("\\"),
+              !relativePath.split(separator: "/").contains(".."),
+              expectedSize.uint64Value <= 12 * 1024 * 1024,
+              expectedHash.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil else {
+          throw Exception(name: "InvalidAttachment", description: "Backup attachment metadata is invalid")
+        }
+        fileEntries.append((relativePath, absolutePath, expectedSize.uint64Value, expectedHash))
+      }
+
+      let outputURL = URL(fileURLWithPath: outputPath)
+      try? FileManager.default.removeItem(at: outputURL)
+      guard FileManager.default.createFile(atPath: outputPath, contents: nil),
+            let output = try? FileHandle(forWritingTo: outputURL) else {
+        throw Exception(name: "PayloadWriteFailed", description: "Unable to create backup payload")
+      }
+      defer { try? output.close() }
+
+      func writeUInt64(_ value: UInt64, to handle: FileHandle) throws {
+        var bigEndian = value.bigEndian
+        try withUnsafeBytes(of: &bigEndian) { try handle.write(contentsOf: Data($0)) }
+      }
+
+      do {
+        var manifestLength = UInt32(manifestData.count).bigEndian
+        try withUnsafeBytes(of: &manifestLength) { try output.write(contentsOf: Data($0)) }
+        try output.write(contentsOf: manifestData)
+
+        for entry in fileEntries {
+          let sourceURL = URL(fileURLWithPath: entry.filePath)
+          guard let input = try? FileHandle(forReadingFrom: sourceURL) else {
+            throw Exception(name: "AttachmentMissing", description: "A referenced backup file is missing")
+          }
+          defer { try? input.close() }
+          try writeUInt64(entry.size, to: output)
+          var hasher = SHA256()
+          var copied: UInt64 = 0
+          while true {
+            let chunk = try input.read(upToCount: 1024 * 1024) ?? Data()
+            if chunk.isEmpty { break }
+            copied += UInt64(chunk.count)
+            guard copied <= entry.size else {
+              throw Exception(name: "FileSizeMismatch", description: "A backup file changed while being archived")
+            }
+            hasher.update(data: chunk)
+            try output.write(contentsOf: chunk)
+          }
+          let digest = hasher.finalize().map { String(format: "%02x", $0) }.joined()
+          guard copied == entry.size, digest == entry.sha256 else {
+            throw Exception(name: "FileIntegrityMismatch", description: "A backup file changed or failed SHA-256 verification")
+          }
+        }
+        try output.synchronize()
+      } catch {
+        try? FileManager.default.removeItem(at: outputURL)
+        throw Exception(name: "PayloadWriteFailed", description: "Unable to create a verified backup payload")
+      }
+    }
+
+    AsyncFunction("extractBackupPayloadV3") { (inputPath: String, databasePath: String, attachmentsDirectory: String) -> String in
+      let inputURL = URL(fileURLWithPath: inputPath)
+      guard let input = try? FileHandle(forReadingFrom: inputURL) else {
+        throw Exception(name: "PayloadReadFailed", description: "Unable to open decrypted backup payload")
+      }
+      defer { try? input.close() }
+
+      let lengthData = try input.read(upToCount: 4) ?? Data()
+      guard lengthData.count == 4 else {
+        throw Exception(name: "InvalidPayload", description: "Backup manifest length is missing")
+      }
+      let lengthBytes = [UInt8](lengthData)
+      let manifestLength = (Int(lengthBytes[0]) << 24) | (Int(lengthBytes[1]) << 16) | (Int(lengthBytes[2]) << 8) | Int(lengthBytes[3])
+      guard manifestLength > 0, manifestLength <= 64 * 1024,
+            let manifestData = try input.read(upToCount: manifestLength), manifestData.count == manifestLength,
+            let manifest = try? JSONSerialization.jsonObject(with: manifestData) as? [String: Any],
+            let databaseInfo = manifest["database"] as? [String: Any],
+            let databaseSize = databaseInfo["sizeBytes"] as? NSNumber,
+            let databaseHash = databaseInfo["sha256"] as? String,
+            let manifestAttachments = manifest["attachments"] as? [[String: Any]],
+            manifestAttachments.count <= 1000 else {
+        throw Exception(name: "InvalidPayload", description: "Backup manifest is invalid")
+      }
+
+      let databaseURL = URL(fileURLWithPath: databasePath)
+      let attachmentsURL = URL(fileURLWithPath: attachmentsDirectory).standardizedFileURL
+      try? FileManager.default.removeItem(at: databaseURL)
+      try? FileManager.default.removeItem(at: attachmentsURL)
+      guard FileManager.default.createFile(atPath: databasePath, contents: nil),
+            let databaseOutput = try? FileHandle(forWritingTo: databaseURL) else {
+        throw Exception(name: "PayloadWriteFailed", description: "Unable to create restored database")
+      }
+
+      func readUInt64() throws -> UInt64 {
+        let data = try input.read(upToCount: 8) ?? Data()
+        guard data.count == 8 else { throw Exception(name: "InvalidPayload", description: "Backup file length is truncated") }
+        var value: UInt64 = 0
+        for byte in data { value = (value << 8) | UInt64(byte) }
+        return value
+      }
+
+      func copyVerifiedFile(expectedSize: UInt64, expectedHash: String, output: FileHandle) throws {
+        var remaining = expectedSize
+        var hasher = SHA256()
+        while remaining > 0 {
+          let amount = Int(min(remaining, 1024 * 1024))
+          guard let chunk = try input.read(upToCount: amount), chunk.count == amount else {
+            throw Exception(name: "TruncatedPayload", description: "Backup file content is truncated")
+          }
+          hasher.update(data: chunk)
+          try output.write(contentsOf: chunk)
+          remaining -= UInt64(chunk.count)
+        }
+        let digest = hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        guard digest == expectedHash else {
+          throw Exception(name: "ChecksumMismatch", description: "A backup file failed SHA-256 verification")
+        }
+        try output.synchronize()
+      }
+
+      do {
+        let databaseLength = try readUInt64()
+        guard databaseLength == databaseSize.uint64Value,
+              databaseHash.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil else {
+          throw Exception(name: "InvalidDatabaseMetadata", description: "Database length or checksum metadata is invalid")
+        }
+        try copyVerifiedFile(expectedSize: databaseLength, expectedHash: databaseHash, output: databaseOutput)
+        try databaseOutput.close()
+
+        try FileManager.default.createDirectory(at: attachmentsURL, withIntermediateDirectories: true)
+        for item in manifestAttachments {
+          guard let relativePath = item["path"] as? String,
+                let sizeNumber = item["sizeBytes"] as? NSNumber,
+                let expectedHash = item["sha256"] as? String,
+                relativePath.hasPrefix("book-covers/"),
+                !relativePath.hasPrefix("/"),
+                !relativePath.contains("\\"),
+                !relativePath.split(separator: "/").contains(".."),
+                sizeNumber.uint64Value <= 12 * 1024 * 1024,
+                expectedHash.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil else {
+            throw Exception(name: "InvalidAttachment", description: "Backup attachment metadata is invalid")
+          }
+          let destinationURL = attachmentsURL.appendingPathComponent(relativePath).standardizedFileURL
+          guard destinationURL.path.hasPrefix(attachmentsURL.path + "/") else {
+            throw Exception(name: "UnsafeAttachmentPath", description: "Backup contains an unsafe attachment path")
+          }
+          try FileManager.default.createDirectory(at: destinationURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+          guard FileManager.default.createFile(atPath: destinationURL.path, contents: nil),
+                let attachmentOutput = try? FileHandle(forWritingTo: destinationURL) else {
+            throw Exception(name: "AttachmentWriteFailed", description: "Unable to create restored attachment")
+          }
+          defer { try? attachmentOutput.close() }
+          let length = try readUInt64()
+          guard length == sizeNumber.uint64Value else {
+            throw Exception(name: "AttachmentSizeMismatch", description: "Attachment length does not match the manifest")
+          }
+          try copyVerifiedFile(expectedSize: length, expectedHash: expectedHash, output: attachmentOutput)
+          try attachmentOutput.close()
+        }
+        let trailing = try input.read(upToCount: 1) ?? Data()
+        guard trailing.isEmpty else {
+          throw Exception(name: "TrailingPayloadBytes", description: "Unexpected bytes follow the backup attachments")
+        }
+      } catch {
+        try? databaseOutput.close()
+        try? FileManager.default.removeItem(at: databaseURL)
+        try? FileManager.default.removeItem(at: attachmentsURL)
+        throw Exception(name: "PayloadExtractFailed", description: "Backup payload failed integrity or framing validation")
+      }
+      return manifestData.base64EncodedString()
+    }
     }
   }
 }
