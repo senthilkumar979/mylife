@@ -239,10 +239,7 @@ export function HomeScreen() {
                       style={styles.actionButton}
                       onPress={() => {
                         void convertCaptureToTask(db, item.id)
-                          .then(async () => {
-                            await syncTodayWidget(db);
-                            await refresh();
-                          })
+                          .then(() => refresh())
                           .catch(cause => setError(cause instanceof Error ? cause.message : "Unable to convert capture."));
                       }}
                     >

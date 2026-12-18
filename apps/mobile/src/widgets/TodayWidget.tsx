@@ -1,5 +1,11 @@
 import { HStack, Text, VStack } from "@expo/ui/swift-ui";
-import { containerBackground, font, foregroundStyle, padding } from "@expo/ui/swift-ui/modifiers";
+import {
+  accessibilityLabel,
+  containerBackground,
+  font,
+  foregroundStyle,
+  padding
+} from "@expo/ui/swift-ui/modifiers";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 import { PlatformColor } from "react-native";
 
@@ -17,12 +23,15 @@ const TodayWidgetView = (props: TodayWidgetProps, environment: WidgetEnvironment
   const progress = props.routinesTotal > 0
     ? Math.round((props.routinesCompleted / props.routinesTotal) * 100)
     : 0;
+  const emptyRoutines = props.routinesTotal === 0;
+  const a11y = `MyLife today, ${props.routinesCompleted} of ${props.routinesTotal} routines, inbox ${props.captureInboxCount}, ${props.nextReminder}`;
 
   if (environment.widgetFamily === "systemSmall") {
     return (
       <VStack modifiers={[
         padding({ all: 14 }),
-        containerBackground(PlatformColor("systemBackground"), "widget")
+        containerBackground(PlatformColor("systemBackground"), "widget"),
+        accessibilityLabel(a11y)
       ]}>
         <Text modifiers={[font({ weight: "bold", size: 15 })]}>MyLife</Text>
         <Text modifiers={[font({ size: 12 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
@@ -32,10 +41,10 @@ const TodayWidgetView = (props: TodayWidgetProps, environment: WidgetEnvironment
           {props.routinesCompleted}/{props.routinesTotal}
         </Text>
         <Text modifiers={[font({ size: 12 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
-          routines · {progress}%
+          {emptyRoutines ? "No active routines yet" : `routines · ${progress}%`}
         </Text>
         <Text modifiers={[font({ size: 12 })]}>
-          Inbox: {props.captureInboxCount}
+          {props.captureInboxCount === 0 ? "Inbox clear" : `Inbox: ${props.captureInboxCount}`}
         </Text>
       </VStack>
     );
@@ -45,7 +54,8 @@ const TodayWidgetView = (props: TodayWidgetProps, environment: WidgetEnvironment
     return (
       <VStack modifiers={[
         padding({ all: 20 }),
-        containerBackground(PlatformColor("systemBackground"), "widget")
+        containerBackground(PlatformColor("systemBackground"), "widget"),
+        accessibilityLabel(a11y)
       ]}>
         <HStack>
           <Text modifiers={[font({ weight: "bold", size: 20 })]}>MyLife</Text>
@@ -73,7 +83,9 @@ const TodayWidgetView = (props: TodayWidgetProps, environment: WidgetEnvironment
         </HStack>
         <VStack>
           <Text modifiers={[font({ weight: "bold", size: 12 })]}>YOUR ROUTINES</Text>
-          <Text modifiers={[font({ size: 14 })]}>{props.routineHighlights}</Text>
+          <Text modifiers={[font({ size: 14 })]}>
+            {emptyRoutines ? "No active routines yet" : props.routineHighlights}
+          </Text>
         </VStack>
         <VStack>
           <Text modifiers={[font({ size: 11 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
@@ -88,7 +100,8 @@ const TodayWidgetView = (props: TodayWidgetProps, environment: WidgetEnvironment
   return (
     <VStack modifiers={[
       padding({ all: 16 }),
-      containerBackground(PlatformColor("systemBackground"), "widget")
+      containerBackground(PlatformColor("systemBackground"), "widget"),
+      accessibilityLabel(a11y)
     ]}>
       <HStack>
         <Text modifiers={[font({ weight: "bold", size: 17 })]}>MyLife</Text>
@@ -105,7 +118,7 @@ const TodayWidgetView = (props: TodayWidgetProps, environment: WidgetEnvironment
             {props.routinesCompleted}/{props.routinesTotal}
           </Text>
           <Text modifiers={[font({ size: 12 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
-            {progress}% complete
+            {emptyRoutines ? "No active routines yet" : `${progress}% complete`}
           </Text>
         </VStack>
         <VStack>
@@ -116,7 +129,7 @@ const TodayWidgetView = (props: TodayWidgetProps, environment: WidgetEnvironment
             {props.captureInboxCount}
           </Text>
           <Text modifiers={[font({ size: 12 }), foregroundStyle(PlatformColor("secondaryLabel"))]}>
-            items to process
+            {props.captureInboxCount === 0 ? "Inbox clear" : "items to process"}
           </Text>
         </VStack>
       </HStack>

@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from "expo-sqlite";
+import { afterWidgetSourceChange } from "../widgets/syncTodayWidget";
 
 export type QuickCaptureType = "idea" | "thought" | "quote" | "task" | "bookNote";
 export type QuickCaptureStatus = "inbox" | "processed" | "archived";
@@ -87,6 +88,7 @@ export async function createQuickCapture(
      VALUES (?, ?, ?, ?, ?)`,
     capture.id, capture.content, capture.type, capture.captured_at, capture.status
   );
+  afterWidgetSourceChange(db);
   return capture;
 }
 
@@ -110,6 +112,7 @@ export async function updateQuickCaptureStatus(
   status: QuickCaptureStatus
 ): Promise<void> {
   await db.runAsync("UPDATE quick_captures SET status = ? WHERE id = ?", status, id);
+  afterWidgetSourceChange(db);
 }
 
 function validateLocalDate(value: string | null | undefined, field: string): void {
@@ -165,6 +168,7 @@ export async function createRoutine(
     routine.id, routine.name, routine.description, routine.category,
     routine.daily_target, routine.start_date, routine.end_date, now, now
   );
+  afterWidgetSourceChange(db);
   return routine;
 }
 
@@ -188,6 +192,7 @@ export async function setRoutineActive(
     "UPDATE routines SET is_active = ?, updated_at = ? WHERE id = ?",
     isActive ? 1 : 0, new Date().toISOString(), id
   );
+  afterWidgetSourceChange(db);
 }
 
 function weekdaysToMask(weekdays: number[]): number {
@@ -215,6 +220,7 @@ export async function addRoutineSchedule(
      VALUES (?, ?, ?, ?, ?)`,
     id, routineId, input.localTime, weekdaysMask, createdAt
   );
+  afterWidgetSourceChange(db);
 
   return {
     id, routine_id: routineId, local_time: input.localTime,
@@ -256,6 +262,7 @@ export async function recordRoutineCompletion(
     completion.id, completion.routine_id, completion.local_date,
     completion.completed_at, completion.note, completion.created_at
   );
+  afterWidgetSourceChange(db);
   return completion;
 }
 
@@ -309,6 +316,7 @@ export async function updateRoutine(
     dailyTarget, input.startDate ?? null, input.endDate ?? null,
     new Date().toISOString(), id
   );
+  afterWidgetSourceChange(db);
 }
 
 
@@ -405,6 +413,7 @@ export async function updateRoutineSchedule(
     input.localTime, weekdaysMask, scheduleId
   );
   if (result.changes === 0) throw new Error("Reminder schedule not found.");
+  afterWidgetSourceChange(db);
 }
 
 export async function deleteRoutineSchedule(
@@ -412,6 +421,7 @@ export async function deleteRoutineSchedule(
   scheduleId: string
 ): Promise<void> {
   await db.runAsync("DELETE FROM routine_schedules WHERE id = ?", scheduleId);
+  afterWidgetSourceChange(db);
 }
 
 
@@ -1620,4 +1630,5 @@ export async function undoLatestRoutineCompletion(
     localDate
   );
   if (result.changes === 0) throw new Error("There is no completion to undo for today.");
+  afterWidgetSourceChange(db);
 }
