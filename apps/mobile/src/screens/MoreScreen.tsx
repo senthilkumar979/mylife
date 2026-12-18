@@ -83,7 +83,7 @@ export function MoreScreen({ onNavigate }: Props) {
 function createStyles(colors: ThemeColors, cardRadius: number) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.canvas },
-    content: { paddingTop: 25, paddingBottom: 28, gap: 8 },
+    content: { paddingTop: 20, paddingBottom: 36, gap: 10 },
     list: {
       backgroundColor: colors.surface,
       borderRadius: cardRadius,
