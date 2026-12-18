@@ -494,4 +494,8 @@ Stop and reassess if:
 - native/browser fixtures disagree;
 - any tampered or incomplete stream is accepted.
 
-This is a POC contract only. It does not freeze the envelope framing, public TypeScript API, chunk size, libsodium release, KDF cost parameters or production dependency versions.\n\n## Draft v2 container framing\n\nThe draft v2 container uses `MYLIFEBAK` + a 4-byte big-endian header length + a bounded JSON envelope header + Secretstream ciphertext. The authenticated encrypted plaintext begins with a 4-byte big-endian manifest length and the manifest JSON, followed by the raw SQLite snapshot. The header contains only the KDF/crypto fields required before key derivation; the full manifest remains encrypted. Native file framing copies 1 MiB chunks. v1 JSON archives remain importable for compatibility. This framing is provisional until native compilation, malformed-input fixtures, device round trips and independent interoperability tests pass.\n
+This is a POC contract only. It does not freeze the envelope framing, public TypeScript API, chunk size, libsodium release, KDF cost parameters or production dependency versions.
+
+## Draft v2 container framing
+
+The draft v2 container uses `MYLIFEBAK` + a 4-byte big-endian header length + a bounded JSON envelope header + Secretstream ciphertext. The authenticated encrypted plaintext begins with a 4-byte big-endian manifest length and the manifest JSON, followed by the raw SQLite snapshot. The header contains only the KDF/crypto fields required before key derivation; the full manifest remains encrypted. Native file framing copies 1 MiB chunks. v1 JSON archives remain importable for compatibility. This framing is provisional until native compilation, malformed-input fixtures, device round trips and independent interoperability tests pass.
