@@ -358,5 +358,131 @@ public class MylifeSodiumModule: Module {
       }
       return ["chunkCount": chunks, "bytesWritten": bytesWritten]
     }
+
+    AsyncFunction("prependBytesToFile") { (prefixBase64: String, inputPath: String, outputPath: String) -> Void in
+      guard let prefix = Data(base64Encoded: prefixBase64) else { throw Exception(name: "InvalidPrefix", description: "Prefix must be base64") }
+      let inputURL = URL(fileURLWithPath: inputPath)
+      let outputURL = URL(fileURLWithPath: outputPath)
+      try? FileManager.default.removeItem(at: outputURL)
+      guard FileManager.default.createFile(atPath: outputPath, contents: nil),
+            let input = try? FileHandle(forReadingFrom: inputURL),
+            let output = try? FileHandle(forWritingTo: outputURL) else {
+        try? FileManager.default.removeItem(at: outputURL)
+        throw Exception(name: "FileOpenFailed", description: "Unable to open payload files")
+      }
+      defer { try? input.close(); try? output.close() }
+      do {
+        try output.write(contentsOf: prefix)
+        while true {
+          let chunk = try input.read(upToCount: 1024 * 1024) ?? Data()
+          if chunk.isEmpty { break }
+          try output.write(contentsOf: chunk)
+        }
+        try output.synchronize()
+      } catch {
+        try? FileManager.default.removeItem(at: outputURL)
+        throw Exception(name: "FileCopyFailed", description: "Unable to stream payload file")
+      }
+    }
+
+    AsyncFunction("extractBackupPayload") { (inputPath: String, databasePath: String) -> String in
+      let inputURL = URL(fileURLWithPath: inputPath)
+      let outputURL = URL(fileURLWithPath: databasePath)
+      guard let input = try? FileHandle(forReadingFrom: inputURL) else { throw Exception(name: "ReadFailed", description: "Unable to open decrypted payload") }
+      defer { try? input.close() }
+      let lengthData = try input.read(upToCount: 4) ?? Data()
+      guard lengthData.count == 4 else { throw Exception(name: "InvalidPayload", description: "Backup payload manifest length is missing") }
+      let b = [UInt8](lengthData)
+      let manifestLength = (Int(b[0]) << 24) | (Int(b[1]) << 16) | (Int(b[2]) << 8) | Int(b[3])
+      guard manifestLength > 0, manifestLength <= 64 * 1024,
+            let manifest = try input.read(upToCount: manifestLength), manifest.count == manifestLength else {
+        throw Exception(name: "InvalidPayload", description: "Backup payload manifest is invalid")
+      }
+      try? FileManager.default.removeItem(at: outputURL)
+      guard FileManager.default.createFile(atPath: databasePath, contents: nil),
+            let output = try? FileHandle(forWritingTo: outputURL) else {
+        throw Exception(name: "WriteFailed", description: "Unable to create restored database")
+      }
+      defer { try? output.close() }
+      do {
+        while true {
+          let chunk = try input.read(upToCount: 1024 * 1024) ?? Data()
+          if chunk.isEmpty { break }
+          try output.write(contentsOf: chunk)
+        }
+        try output.synchronize()
+      } catch {
+        try? FileManager.default.removeItem(at: outputURL)
+        throw Exception(name: "FileCopyFailed", description: "Unable to extract restored database")
+      }
+      return manifest.base64EncodedString()
+    }
+
+    AsyncFunction("packBackupContainer") { (headerBase64: String, encryptedPayloadPath: String, outputPath: String) -> Void in
+      guard let header = Data(base64Encoded: headerBase64), !header.isEmpty, header.count <= 16 * 1024 else {
+        throw Exception(name: "InvalidHeader", description: "Backup envelope header is invalid")
+      }
+      var prefix = Data("MYLIFEBAK".utf8)
+      var headerLength = UInt32(header.count).bigEndian
+      withUnsafeBytes(of: &headerLength) { prefix.append(contentsOf: $0) }
+      prefix.append(header)
+      let inputURL = URL(fileURLWithPath: encryptedPayloadPath)
+      let outputURL = URL(fileURLWithPath: outputPath)
+      try? FileManager.default.removeItem(at: outputURL)
+      guard FileManager.default.createFile(atPath: outputPath, contents: nil),
+            let input = try? FileHandle(forReadingFrom: inputURL),
+            let output = try? FileHandle(forWritingTo: outputURL) else {
+        try? FileManager.default.removeItem(at: outputURL)
+        throw Exception(name: "FileOpenFailed", description: "Unable to create backup container")
+      }
+      defer { try? input.close(); try? output.close() }
+      do {
+        try output.write(contentsOf: prefix)
+        while true {
+          let chunk = try input.read(upToCount: 1024 * 1024) ?? Data()
+          if chunk.isEmpty { break }
+          try output.write(contentsOf: chunk)
+        }
+        try output.synchronize()
+      } catch {
+        try? FileManager.default.removeItem(at: outputURL)
+        throw Exception(name: "ContainerWriteFailed", description: "Unable to write backup container")
+      }
+    }
+
+    AsyncFunction("unpackBackupContainer") { (containerPath: String, encryptedPayloadPath: String) -> String in
+      let inputURL = URL(fileURLWithPath: containerPath)
+      let outputURL = URL(fileURLWithPath: encryptedPayloadPath)
+      guard let input = try? FileHandle(forReadingFrom: inputURL) else { throw Exception(name: "ReadFailed", description: "Unable to open backup container") }
+      defer { try? input.close() }
+      let magic = try input.read(upToCount: 9) ?? Data()
+      guard String(data: magic, encoding: .utf8) == "MYLIFEBAK" else { throw Exception(name: "InvalidContainer", description: "Not a MyLife binary backup") }
+      let lengthData = try input.read(upToCount: 4) ?? Data()
+      guard lengthData.count == 4 else { throw Exception(name: "InvalidContainer", description: "Backup header length is missing") }
+      let b = [UInt8](lengthData)
+      let headerLength = (Int(b[0]) << 24) | (Int(b[1]) << 16) | (Int(b[2]) << 8) | Int(b[3])
+      guard headerLength > 0, headerLength <= 16 * 1024,
+            let header = try input.read(upToCount: headerLength), header.count == headerLength else {
+        throw Exception(name: "InvalidContainer", description: "Backup header length is invalid")
+      }
+      try? FileManager.default.removeItem(at: outputURL)
+      guard FileManager.default.createFile(atPath: encryptedPayloadPath, contents: nil),
+            let output = try? FileHandle(forWritingTo: outputURL) else {
+        throw Exception(name: "WriteFailed", description: "Unable to create encrypted staging file")
+      }
+      defer { try? output.close() }
+      do {
+        while true {
+          let chunk = try input.read(upToCount: 1024 * 1024) ?? Data()
+          if chunk.isEmpty { break }
+          try output.write(contentsOf: chunk)
+        }
+        try output.synchronize()
+      } catch {
+        try? FileManager.default.removeItem(at: outputURL)
+        throw Exception(name: "ContainerReadFailed", description: "Unable to extract encrypted payload")
+      }
+      return header.base64EncodedString()
+    }
   }
 }
