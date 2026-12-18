@@ -61,8 +61,8 @@ async function removeFile(path: string): Promise<void> {
 
 type AttachmentSource = { path: string; absolutePath: string };
 
-async function collectReferencedAttachments(databasePath: string): Promise<AttachmentSource[]> {
-  const db = await SQLite.openDatabaseAsync(databasePath);
+async function collectReferencedAttachments(databaseName: string): Promise<AttachmentSource[]> {
+  const db = await SQLite.openDatabaseAsync(databaseName);
   try {
     const rows = await db.getAllAsync<{ cover_path: string }>(
       "SELECT DISTINCT cover_path FROM books WHERE cover_path IS NOT NULL AND trim(cover_path) <> '' ORDER BY cover_path"
@@ -133,7 +133,7 @@ export async function createEncryptedBackup(passphrase: string, appVersion: stri
   const outputPath = `${cachePath}mylife-backup-${createdAt.replace(/[:.]/g, "-")}.mylife`;
 
   try {
-    const referencedAttachments = await collectReferencedAttachments(snapshotPath);
+    const referencedAttachments = await collectReferencedAttachments(SNAPSHOT_NAME);
     const databaseIntegrity = await sha256File(snapshotPath);
     const attachmentMetadata = [];
     for (const attachment of referencedAttachments) {
