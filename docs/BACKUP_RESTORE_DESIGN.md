@@ -1,6 +1,6 @@
 # MyLife Backup and Restore Design
 
-**Status (2026-12-18):** v2 binary container and v3 attachment-aware encrypted backups are implemented. Daily local backup attempts on app launch/foreground, history and seven-successful-backup retention are implemented in the current feature branch. This is app-activation scheduling, not a guaranteed iOS background task. Automatic backups are stored in the app's local Documents directory; iCloud Drive sync is not automatic or confirmed. Physical-device validation of full restore rollback, native v3 build, and the complete retention lifecycle remains required.  
+**Status (2026-12-18):** v2 binary container and v3 attachment-aware encrypted backups are implemented. Daily backup attempts via Expo BackgroundTask (24-hour minimum interval) plus app launch/foreground fallback, history and seven-successful-backup retention are implemented in the current feature branch. iOS decides if and when background work runs; this is not a guaranteed schedule. Automatic backups are stored in the app's local Documents directory; iCloud Drive sync is not automatic or confirmed. Physical-device validation of full restore rollback, native v3 build, and the complete retention lifecycle remains required.  
 **Scope:** iOS v1 local-first data protection  
 **Principle:** A backup is successful only after a complete archive has been written and independently verified.
 
