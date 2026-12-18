@@ -280,7 +280,7 @@ public class MylifeSodiumModule: Module {
       defer { key.withUnsafeMutableBufferPointer { sodium_memzero($0.baseAddress, $0.count) } }
       var state = crypto_secretstream_xchacha20poly1305_state()
       defer { withUnsafeMutableBytes(of: &state) { sodium_memzero($0.baseAddress, $0.count) } }
-      guard let headerData = try? input.read(upToCount: headerBytes), let headerData, headerData.count == headerBytes else {
+      guard let headerData = try? input.read(upToCount: headerBytes), headerData.count == headerBytes else {
         try? FileManager.default.removeItem(at: outputURL)
         throw Exception(name: "Truncated", description: "Ciphertext stream header is incomplete")
       }
