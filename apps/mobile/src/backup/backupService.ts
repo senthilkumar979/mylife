@@ -294,7 +294,10 @@ async function activateVerifiedRestore(
 
     if (attachmentsStagingDirectory) {
       await assertAttachmentReferences(checked, manifest.attachments);
-      await FileSystem.makeDirectoryAsync(stagedAttachments, { intermediates: true });
+      const stagedDirectoryInfo = await FileSystem.getInfoAsync(stagedAttachments);
+      if (!stagedDirectoryInfo.exists) {
+        await FileSystem.makeDirectoryAsync(stagedAttachments, { intermediates: true });
+      }
       for (const attachment of manifest.attachments ?? []) {
         const stagedUri = `${attachmentsStagingDirectory}/${attachment.path}`;
         const info = await FileSystem.getInfoAsync(stagedUri);
