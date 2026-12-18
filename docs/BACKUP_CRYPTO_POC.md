@@ -46,14 +46,14 @@ Reinstall / device restore: Keychain items with this-device-only accessibility d
 ## Production backup / restore (0.6)
 
 - Create: WAL-safe `backupDatabaseAsync` snapshot → Secretstream file encrypt → share JSON backup
-- Restore: pick file → confirm overwrite → validate manifest/KDF bounds → derive key → decrypt to staging → `PRAGMA integrity_check` → copy live DB to a safety file → replace live DB. **The current replacement is not atomic or rollback-safe**; it must not be described as production-safe. It also does not coordinate/close all active SQLite connections.
+- Restore: pick file → confirm overwrite → validate manifest/KDF bounds → derive key → decrypt to staging → integrity + foreign-key + schema checks → SQLite backup API safety copy → SQLite backup API activation with rollback attempt. **This is not yet proven atomic across active app connections or process interruption**; it must not be described as production-safe.
 - Entry point: More → Backup & restore
 
 ## Known implementation gaps (must not be treated as completed gates)
 
 - Native Secretstream file encryption/decryption now reads and writes bounded chunks through `FileHandle`; this removes the native whole-file `Data(contentsOf:)` buffers. The change is not yet compiled or device-tested.
 - The JSON envelope is still read and written as a whole string/base64 payload in JavaScript; overall backup creation and restore therefore remain proportional to archive size despite bounded native crypto buffers.
-- Restore replacement is not atomic and does not prove all active DB connections are closed.
+- Restore now verifies SQLite integrity, foreign-key relationships and manifest/schema consistency; it creates a WAL-aware safety copy and attempts activation/rollback with SQLite's backup API. This is safer than raw file replacement, but it is not an atomic transaction across the app's active database connections and still requires interruption/concurrency testing.
 - The payload contains only the SQLite database; referenced attachments are not included.
 - No independent checksum manifest, seven-successful-backup retention, daily background attempt, or app-launch recovery check is implemented.
 - Manifest validation now checks required v1 fields, exact supported algorithms, salt length, schema/date metadata, and bounds Argon2id parameters before key derivation; regression tests and device verification remain required.
