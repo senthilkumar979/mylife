@@ -274,8 +274,8 @@ function createStyles(
 ) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.canvas },
-    content: { paddingHorizontal: spacing.page, paddingTop: 22, paddingBottom: 26 },
-    header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 22, gap: 12 },
+    content: { paddingHorizontal: spacing.page, paddingTop: 18, paddingBottom: 30 },
+    header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 18, gap: 12 },
     avatar: {
       width: 44,
       height: 44,
@@ -287,9 +287,9 @@ function createStyles(
     hero: {
       backgroundColor: colors.hero,
       borderRadius: radii.card + 4,
-      padding: 21,
+      padding: 20,
       overflow: "hidden",
-      marginBottom: 25
+      marginBottom: 22
     },
     heroGlow: {
       position: "absolute",
@@ -301,7 +301,7 @@ function createStyles(
       right: -75,
       top: -90
     },
-    heroStats: { flexDirection: "row", alignItems: "center", gap: 22, marginTop: 21 },
+    heroStats: { flexDirection: "row", alignItems: "center", gap: 22, marginTop: 18 },
     heroSeparator: { width: 1, height: 34, backgroundColor: colors.heroDivider },
     progressTrack: {
       height: 5,
@@ -318,16 +318,16 @@ function createStyles(
       marginBottom: 12,
       marginTop: 2
     },
-    featureGrid: { flexDirection: "row", flexWrap: "wrap", gap: 11, marginBottom: 24 },
-    featurePressable: { width: "48%", flexGrow: 1 },
-    featureCard: { minHeight: 190, padding: 13, borderRadius: radii.card },
+    featureGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 22 },
+    featurePressable: { width: "47%", flexGrow: 1 },
+    featureCard: { minHeight: 166, padding: 14, borderRadius: radii.card - 2 },
     featureIcon: {
       width: 36,
       height: 36,
       borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 13
+      marginBottom: 10
     },
     inboxCard: { paddingVertical: 4, paddingHorizontal: 15 },
     captureRow: { flexDirection: "row", gap: 11, paddingVertical: 13 },
@@ -349,10 +349,10 @@ function createStyles(
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: radii.control,
-      padding: 16,
-      marginTop: 4,
-      minHeight: 72
+      borderRadius: radii.card - 4,
+      padding: 15,
+      marginTop: 6,
+      minHeight: 76
     }
   });
 }
