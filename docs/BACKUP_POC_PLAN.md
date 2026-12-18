@@ -1,6 +1,6 @@
 # MyLife backup foundation — executable POC plan
 
-**Status (2026-12-18):** Secretstream direction is user-approved. A v2 binary container draft now performs native bounded-memory framing and file streaming, while retaining v1 JSON import compatibility. Production readiness is **not** approved: native compilation/device validation, independent checksums, attachments, recoverable restore activation, retention, scheduling and interoperability remain open.  
+**Status (2026-12-18):** Secretstream direction is user-approved. A v2 binary container is merged; a draft v3 attachment-aware payload adds SHA-256 metadata for the database and referenced book covers. Production readiness is **not** approved: native compilation/device validation, attachment fixtures, recoverable restore activation, retention, scheduling and interoperability remain open.  
 **Target:** Expo SDK 58 / React Native 0.88 / iOS physical device.  
 **Principle:** Prove each native seam independently before implementing production backup or restore.
 
