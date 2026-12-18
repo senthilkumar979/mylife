@@ -1,6 +1,6 @@
 # MyLife backup encryption format decision
 
-**Decision status:** User-approved direction; implementation pending POC validation.  
+**Decision status:** User-approved direction; a native libsodium Secretstream prototype is implemented. Production approval remains pending physical-device validation, bounded-memory verification, interoperability fixtures and security review.  
 **Decision:** Use libsodium `crypto_secretstream_xchacha20poly1305` as the preferred authenticated streaming construction for encrypted backups. Retain one-shot XChaCha20-Poly1305 only as a fallback if Secretstream cannot pass the required gates.
 
 ## Why Secretstream
@@ -11,7 +11,7 @@
 - The construction supports authenticated additional data and automatic rekeying.
 - It preserves the XChaCha20-Poly1305 family while using a streaming protocol.
 
-This decision is not a claim that Secretstream is faster or already compatible with the selected React Native stack. No benchmark or physical-device validation has been run yet.
+The current repository contains a native Expo module exposing Argon2id and Secretstream file APIs. Simulator build/fixture evidence is documented in `BACKUP_CRYPTO_POC.md`; physical-device benchmarks and native/browser interoperability remain unverified. Do not infer production approval from the prototype.
 
 ## Cryptographic envelope direction
 
