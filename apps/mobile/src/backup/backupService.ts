@@ -4,6 +4,9 @@ import * as DocumentPicker from "expo-document-picker";
 import * as SQLite from "expo-sqlite";
 import {
   CHUNK_SIZE,
+  MAX_BACKUP_ATTACHMENTS,
+  MAX_BACKUP_ATTACHMENT_BYTES,
+  MAX_BACKUP_TOTAL_ATTACHMENT_BYTES,
   BACKUP_FORMAT_VERSION,
   BACKUP_MAGIC,
   canonicalAad,
@@ -67,13 +70,22 @@ async function collectReferencedAttachments(databaseName: string): Promise<Attac
     const rows = await db.getAllAsync<{ cover_path: string }>(
       "SELECT DISTINCT cover_path FROM books WHERE cover_path IS NOT NULL AND trim(cover_path) <> '' ORDER BY cover_path"
     );
+    if (rows.length > MAX_BACKUP_ATTACHMENTS) throw new Error("Too many referenced book covers for one backup");
     const attachments: AttachmentSource[] = [];
+    let totalBytes = 0;
     for (const row of rows) {
       const uri = getBookCoverUri(row.cover_path);
       if (!uri) throw new Error(`Book cover path is invalid: ${row.cover_path}`);
       const info = await FileSystem.getInfoAsync(uri);
       if (!info.exists || !("size" in info) || typeof info.size !== "number" || info.size <= 0) {
         throw new Error(`A referenced book cover is missing: ${row.cover_path}`);
+      }
+      if (info.size > MAX_BACKUP_ATTACHMENT_BYTES) {
+        throw new Error(`Book cover exceeds the ${MAX_BACKUP_ATTACHMENT_BYTES / (1024 * 1024)} MiB backup limit: ${row.cover_path}`);
+      }
+      totalBytes += info.size;
+      if (totalBytes > MAX_BACKUP_TOTAL_ATTACHMENT_BYTES) {
+        throw new Error("Referenced book covers exceed the total backup attachment limit");
       }
       attachments.push({ path: row.cover_path, absolutePath: pathFromUri(uri) });
     }
