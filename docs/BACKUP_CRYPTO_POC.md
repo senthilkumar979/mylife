@@ -11,7 +11,7 @@ Gate 1 (SQLite WAL snapshot) is **user-approved without physical iPhone evidence
 - Native dependency: vendored **Clibsodium.xcframework** from [swift-sodium 0.9.1](https://github.com/jedisct1/swift-sodium) (pinned upstream libsodium C API). CocoaPods `Sodium` was **not** used for the production path after Apple Silicon / static-framework linking failures.
 - Exposed: Argon2id key derivation (`crypto_pwhash` / Argon2ID13), Secretstream encrypt/decrypt (single-message and chunked file APIs)
 - Developer tool: More → Crypto POC (`CryptoPocScreen`, `__DEV__` only)
-- Fixtures: module load, Argon2id key, Secretstream round trip, tampered AAD rejection, truncated ciphertext rejection, wrong passphrase rejection
+- Fixtures: module load, Argon2id key, Secretstream round trip, tampered AAD rejection, truncated ciphertext rejection, wrong passphrase rejection, multi-chunk file-stream round trip, empty-stream FINAL-tag round trip, file-stream wrong-passphrase rejection with plaintext staging cleanup, tampered file-ciphertext rejection with plaintext staging cleanup
 
 ### Simulator evidence (2026-12-18)
 
@@ -62,12 +62,13 @@ Reinstall / device restore: Keychain items with this-device-only accessibility d
 
 ## Remaining physical-device checklist
 
-- [ ] Run the expanded Crypto POC on a physical iPhone, including multi-chunk file round trip, empty stream and truncated-stream rejection
+- [ ] Run the expanded Crypto POC on a physical iPhone, including multi-chunk file round trip, empty stream, wrong file passphrase, tampered file ciphertext, and truncated-stream rejection
 - [ ] Crypto POC fixtures on a physical iPhone
 - [ ] Create + share encrypted backup on device Files / iCloud
 - [ ] Restore round-trip with confirmation + safety DB present
 - [ ] Remember / Forget passphrase across app relaunches
 - [ ] Wrong passphrase / tampered file rejection UX
+- [ ] Verify failed restore leaves the existing database and book covers unchanged (real backup archive; physical device)
 
 
 ## Draft v2/v3 binary container work (not device-validated)
