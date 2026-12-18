@@ -35,6 +35,10 @@ interface MylifeSodiumNativeModule {
     outputPath: string,
     aadBase64: string
   ): Promise<FileDecryptResult>;
+  prependBytesToFile(prefixBase64: string, inputPath: string, outputPath: string): Promise<void>;
+  extractBackupPayload(inputPath: string, databasePath: string): Promise<string>;
+  packBackupContainer(headerBase64: string, encryptedPayloadPath: string, outputPath: string): Promise<void>;
+  unpackBackupContainer(containerPath: string, encryptedPayloadPath: string): Promise<string>;
 }
 
 export default requireNativeModule<MylifeSodiumNativeModule>("MylifeSodium");
