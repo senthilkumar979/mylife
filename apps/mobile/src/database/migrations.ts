@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-export const DATABASE_VERSION = 13;
+export const DATABASE_VERSION = 14;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   const result = await db.getFirstAsync<{ user_version: number }>(
@@ -383,6 +383,63 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
         );
         INSERT OR REPLACE INTO app_meta (key, value)
         VALUES ('database_version', '13');
+      `);
+    }
+
+    if (currentVersion < 14) {
+      // Repair feature schema even when an older build or imported database has
+      // an incorrect user_version. Version numbers alone are not proof that the
+      // expected columns and tables actually exist.
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS quick_captures (
+          id TEXT PRIMARY KEY NOT NULL,
+          content TEXT NOT NULL,
+          type TEXT NOT NULL DEFAULT 'thought'
+            CHECK (type IN ('idea', 'thought', 'quote', 'task', 'bookNote')),
+          captured_at TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'inbox'
+            CHECK (status IN ('inbox', 'processed', 'archived'))
+        );
+
+        CREATE TABLE IF NOT EXISTS routine_day_marks (
+          routine_id TEXT NOT NULL
+            REFERENCES routines(id) ON DELETE CASCADE,
+          local_date TEXT NOT NULL
+            CHECK (length(local_date) = 10 AND local_date GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+          mark TEXT NOT NULL CHECK (mark IN ('rest', 'skipped')),
+          note TEXT,
+          created_at TEXT NOT NULL,
+          PRIMARY KEY (routine_id, local_date)
+        );
+      `);
+
+      const captureColumns = await db.getAllAsync<{ name: string }>(
+        "PRAGMA table_info(quick_captures)"
+      );
+      const captureColumnNames = new Set(captureColumns.map(column => column.name));
+      if (!captureColumnNames.has("converted_task_id")) {
+        await db.execAsync(`
+          ALTER TABLE quick_captures ADD COLUMN converted_task_id TEXT
+            REFERENCES quick_tasks(id) ON DELETE SET NULL;
+        `);
+      }
+      if (!captureColumnNames.has("converted_kind")) {
+        await db.execAsync(`
+          ALTER TABLE quick_captures ADD COLUMN converted_kind TEXT
+            CHECK (converted_kind IS NULL OR converted_kind IN ('task', 'note', 'readingIdea'));
+        `);
+      }
+
+      const taskColumns = await db.getAllAsync<{ name: string }>(
+        "PRAGMA table_info(quick_tasks)"
+      );
+      if (!taskColumns.some(column => column.name === "description")) {
+        await db.execAsync("ALTER TABLE quick_tasks ADD COLUMN description TEXT;");
+      }
+
+      await db.execAsync(`
+        INSERT OR REPLACE INTO app_meta (key, value)
+        VALUES ('database_version', '14');
       `);
     }
 
