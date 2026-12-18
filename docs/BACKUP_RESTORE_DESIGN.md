@@ -1,6 +1,6 @@
 # MyLife Backup and Restore Design
 
-**Status:** Target design; partial prototype implemented. Current implementation creates a WAL-aware SQLite snapshot, encrypts the database, and stages/decrypts restore data. It does not yet meet this document's archive, attachment, atomic activation, rollback, retention, scheduling or full verification requirements. Physical-device validation remains pending.  
+**Status (2026-12-18):** Partial prototype implemented. Draft v2 adds a binary container with encrypted manifest and bounded-memory native framing; current payload still contains only the SQLite snapshot. Attachments, checksums, atomic activation, robust rollback, retention, scheduling and full verification remain incomplete. Physical-device validation is pending.  
 **Scope:** iOS v1 local-first data protection  
 **Principle:** A backup is successful only after a complete archive has been written and independently verified.
 
@@ -54,7 +54,7 @@ mylife-backup/
   checksums.sha256
 ```
 
-The logical payload is compressed first, then encrypted as a Secretstream authenticated stream. No plaintext manifest or attachment metadata is exposed outside the encrypted envelope. The versioned envelope contains canonical metadata, the Secretstream initialization header, and unambiguously framed ciphertext chunks. The exact binary framing and authenticated additional-data encoding must be specified and fixture-tested before implementation.
+The logical payload is compressed first, then encrypted as a Secretstream authenticated stream. No plaintext manifest or attachment metadata is exposed outside the encrypted envelope. The versioned envelope contains canonical metadata, the Secretstream initialization header, and unambiguously framed ciphertext chunks. Draft v2 framing is documented in `BACKUP_CRYPTO_POC.md`; it remains provisional until fixture-tested on device and independently interoperable.
 
 ### Manifest fields
 
@@ -245,3 +245,8 @@ The backup archive is an app recovery format. The portable export is a separatel
 3. **Archive and crypto libraries:** select and test maintained ZIP/compression, checksum, native Secretstream binding, and browser Secretstream implementation compatible with the Expo runtime and future web importer. Benchmark one-shot only as a fallback comparison.
 
 The encryption approach is approved as a design decision, but it is not implemented or runtime-validated. This document does not claim that backup or restore is implemented.
+
+
+### Current v2 prototype boundary
+
+The current v2 prototype encrypts the manifest and SQLite snapshot in one Secretstream payload. A small cleartext envelope header carries only format version and bounded Argon2id/crypto parameters needed to derive the key; those fields are authenticated as AAD. The native module frames and copies files in bounded chunks. The implementation is still database-only: it does not yet package attachments, compression, checksums, or a separately versioned portable JSON interchange export.
