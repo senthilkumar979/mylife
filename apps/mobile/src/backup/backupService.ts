@@ -304,7 +304,7 @@ async function activateVerifiedRestore(
       if (attachmentsStagingDirectory) {
         const activeInfo = await FileSystem.getInfoAsync(activeAttachments);
         hadPreviousAttachments = activeInfo.exists;
-        await FileSystem.deleteAsync(`file://${safetyAttachments}`, { idempotent: true });
+        await FileSystem.deleteAsync(safetyAttachments, { idempotent: true });
         if (hadPreviousAttachments) {
           await FileSystem.moveAsync({ from: activeAttachments, to: safetyAttachments });
           movedPreviousAttachments = true;
@@ -337,7 +337,7 @@ async function activateVerifiedRestore(
         });
       }
       if (movedStagedAttachments) {
-        await FileSystem.deleteAsync(`file://${activeAttachments}`, { idempotent: true });
+        await FileSystem.deleteAsync(activeAttachments, { idempotent: true });
       }
       if (movedPreviousAttachments) {
         await FileSystem.moveAsync({ from: safetyAttachments, to: activeAttachments });
@@ -399,7 +399,7 @@ export async function restoreEncryptedBackup(fileUri: string, passphrase: string
   await removeFile(encryptedPath);
   await removeFile(payloadPath);
   await removeFile(plainPath);
-  await FileSystem.deleteAsync(`file://${attachmentsStagingDirectory}`, { idempotent: true });
+  await FileSystem.deleteAsync(attachmentsStagingDirectory, { idempotent: true });
 
   try {
     const headerBase64 = await unpackBackupContainer(pathFromUri(fileUri), encryptedPath);
