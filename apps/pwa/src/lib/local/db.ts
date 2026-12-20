@@ -12,11 +12,13 @@ export interface LocalRecord {
  data:Record<string,unknown>;
  syncState:"pending"|"synced"|"error";
 }
+export interface CachedProfile {id:string;memberId:string;familyId:string;role:"owner"|"member";displayName:string;}
 class MyLifeLocalDatabase extends Dexie {
  records!:EntityTable<LocalRecord,"id">;
+ profiles!:EntityTable<CachedProfile,"id">;
  constructor(){
   super("mylife-pwa");
-  this.version(2).stores({records:"id,remoteId,kind,scope,ownerId,familyId,updatedAt,version,syncState"});
+  this.version(2).stores({records:"id,remoteId,kind,scope,ownerId,familyId,updatedAt,version,syncState",profiles:"id,memberId,familyId"});
  }
 }
 export const localDb=new MyLifeLocalDatabase();

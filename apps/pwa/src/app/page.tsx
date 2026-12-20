@@ -7,7 +7,7 @@ import {getFirebaseAuth,getFirebaseMessaging,getFirestoreDb,getFunctionsClient} 
 import {ensureAnonymousIdentity} from "@/lib/firebase/identity";
 import {flushPending,loadLocalRecords,removeRecord,saveRecord,subscribeToRecords} from "@/lib/sync/records";
 import {createPortableExport,importPortableExport} from "@/lib/portable/export";
-import type {LocalRecord} from "@/lib/local/db";
+import {localDb,type LocalRecord} from "@/lib/local/db";
 import type {UserProfile} from "@/types/domain";
 
 type Notice={kind:"success"|"error"|"info";text:string};
@@ -31,11 +31,19 @@ export default function HomePage(){
      try{
        const user=await ensureAnonymousIdentity();
        if(!user)return;
-       const snap=await getDoc(doc(getFirestoreDb(),"users",user.uid));
-       if(snap.exists()){
-         const p=snap.data() as UserProfile;setProfile(p);
+       let p:UserProfile|null=null;
+       try{
+         const snap=await getDoc(doc(getFirestoreDb(),"users",user.uid));
+         if(snap.exists()){p=snap.data() as UserProfile;await localDb.profiles.put({id:user.uid,...p});}
+       }catch{
+         const cached=await localDb.profiles.get(user.uid);
+         if(cached){const {id:_id,...value}=cached;p=value;}
+       }
+       if(!p){const cached=await localDb.profiles.get(user.uid);if(cached){const {id:_id,...value}=cached;p=value;}}
+       if(p){
+         setProfile(p);
          const local=await loadLocalRecords(p);setRecords(local.filter(item=>!item.deletedAt));
-         stop=subscribeToRecords(p,setRecords,error=>setNotice({kind:"error",text:error.message}));
+         stop=subscribeToRecords(p,setRecords,()=>setNotice({kind:"info",text:"Offline: showing this device's saved data. Sync will resume when connected."}));
          if(navigator.onLine)await flushPending(p);
        }
      }catch(error){setNotice({kind:"error",text:error instanceof Error?error.message:"Unable to start MyLife."});}

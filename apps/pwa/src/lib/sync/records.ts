@@ -17,7 +17,7 @@ export async function saveRecord(profile:UserProfile,input:RecordInput):Promise<
    if(remote&&Number(remote.updatedAtMs??0)>now)return {...remote,__remoteWon:true} as Record<string,unknown>;
    const nextVersion=Number(remote?.version??0)+1;
    tx.set(ref,{id:remoteId,kind:input.kind,scope:input.scope,ownerId:profile.memberId,familyId:profile.familyId,data:local.data,version:nextVersion,updatedAt:serverTimestamp(),updatedAtMs:now,deletedAt:null});
-   return {version:nextVersion,updatedAtMs:now};
+   return {__remoteWon:false,version:nextVersion,updatedAtMs:now};
   });
   if(committed.__remoteWon===true){
    const remoteRecord:LocalRecord={...local,kind:(committed.kind as LocalRecord["kind"])??local.kind,ownerId:String(committed.ownerId??profile.memberId),familyId:profile.familyId,updatedAt:Number(committed.updatedAtMs??now),version:Number(committed.version??local.version),data:(committed.data as Record<string,unknown>)??local.data,deletedAt:committed.deletedAt?Date.now():undefined,syncState:"synced"};
