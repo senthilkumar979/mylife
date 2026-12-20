@@ -28,12 +28,12 @@ self.addEventListener("fetch", event => {
 self.addEventListener("push", event => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; } catch { payload = { body: event.data?.text() ?? "" }; }
-  const title = payload.title || "MyLife";
+  const title = payload.title || payload.notification?.title || "MyLife";
   event.waitUntil(self.registration.showNotification(title, {
-    body: payload.body || "You have an update.",
+    body: payload.body || payload.notification?.body || "You have an update.",
     icon: "/icons/icon-192.png",
     badge: "/icons/badge-72.png",
-    data: payload.data || { url: "/" }
+    data: payload.data || { url: payload.fcmOptions?.link || "/" }
   }));
 });
 

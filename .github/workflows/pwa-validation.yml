@@ -16,8 +16,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: apps/pwa/package-lock.json
       - run: npm install
       - run: npm run typecheck
       - run: npm run build
@@ -31,7 +29,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: apps/pwa/functions/package-lock.json
       - run: npm install
       - run: npm run build

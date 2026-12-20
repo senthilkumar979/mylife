@@ -21,7 +21,7 @@ export async function saveRecord(profile:UserProfile,input:RecordInput):Promise<
   });
   const saved={...local,version:Number(committed.version??local.version),updatedAt:Number(committed.updatedAtMs??now),syncState:"synced" as const};
   await localDb.records.put(saved);return saved;
- }catch(error){await localDb.records.update(key,{syncState:"pending"});throw error;}
+ }catch{const pending={...local,syncState:"pending" as const};await localDb.records.put(pending);return pending;}
 }
 export function subscribeToRecords(profile:UserProfile,onChange:(records:LocalRecord[])=>void,onError:(error:Error)=>void):Unsubscribe{
  const db=getFirestoreDb();let personal:LocalRecord[]=[],family:LocalRecord[]=[];
@@ -38,10 +38,20 @@ export function subscribeToRecords(profile:UserProfile,onChange:(records:LocalRe
 export async function loadLocalRecords(profile:UserProfile){return localDb.records.where("familyId").equals(profile.familyId).toArray();}
 export async function flushPending(profile:UserProfile):Promise<void>{
  const pending=await localDb.records.where("syncState").equals("pending").toArray();
- for(const item of pending){if(item.familyId!==profile.familyId)continue;try{await saveRecord(profile,{id:item.remoteId,kind:item.kind,scope:item.scope,data:item.data});}catch{return;}}
+ for(const item of pending){
+  if(item.familyId!==profile.familyId)continue;
+  try{
+   if(item.deletedAt){const ref=doc(getFirestoreDb(),collectionPath(profile,item.scope),item.remoteId);await runTransaction(getFirestoreDb(),async tx=>{const snap=await tx.get(ref);if(snap.exists())tx.update(ref,{deletedAt:serverTimestamp(),updatedAtMs:item.deletedAt,version:Number(snap.data().version??0)+1});});await localDb.records.delete(item.id);}
+   else await saveRecord(profile,{id:item.remoteId,kind:item.kind,scope:item.scope,data:item.data});
+  }catch{return;}
+ }
 }
 export async function removeRecord(profile:UserProfile,item:LocalRecord):Promise<void>{
- const now=Date.now(),db=getFirestoreDb(),ref=doc(db,collectionPath(profile,item.scope),item.remoteId);
- await runTransaction(db,async tx=>{const snap=await tx.get(ref);if(!snap.exists())return;tx.update(ref,{deletedAt:serverTimestamp(),updatedAtMs:now,version:Number(snap.data().version??0)+1});});
- await localDb.records.delete(item.id);
+ const now=Date.now(),tombstone={...item,deletedAt:now,syncState:"pending" as const};
+ await localDb.records.put(tombstone);
+ try{
+  const db=getFirestoreDb(),ref=doc(db,collectionPath(profile,item.scope),item.remoteId);
+  await runTransaction(db,async tx=>{const snap=await tx.get(ref);if(snap.exists())tx.update(ref,{deletedAt:serverTimestamp(),updatedAtMs:now,version:Number(snap.data().version??0)+1});});
+  await localDb.records.delete(item.id);
+ }catch{/* tombstone remains queued for the next successful sync */}
 }
