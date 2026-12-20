@@ -1,0 +1,35 @@
+import { doc, getDoc } from "firebase/firestore";
+import { ensureAnonymousIdentity } from "@/lib/firebase/identity";
+import { getFirestoreDb } from "@/lib/firebase/config";
+import { localDb } from "@/lib/local/db";
+import { withTimeout } from "@/lib/withTimeout";
+import { loadLocalRecords } from "@/lib/sync/records";
+import type { UserProfile } from "@/types/domain";
+import type { LocalRecord } from "@/lib/local/db";
+
+export async function bootWorkspace(): Promise<{ profile: UserProfile | null; records: LocalRecord[]; error?: string }> {
+  const user = await ensureAnonymousIdentity();
+  if (!user) return { profile: null, records: [] };
+  let profile: UserProfile | null = null;
+  try {
+    const snap = await withTimeout(getDoc(doc(getFirestoreDb(), "users", user.uid)), 8000, "Timed out loading your MyLife profile.");
+    if (snap.exists()) {
+      profile = snap.data() as UserProfile;
+      await localDb.profiles.put({ id: user.uid, ...profile });
+    }
+  } catch {
+    const cached = await localDb.profiles.get(user.uid);
+    if (cached) {
+      profile = { memberId: cached.memberId, familyId: cached.familyId, role: cached.role, displayName: cached.displayName };
+    } else {
+      return { profile: null, records: [], error: "Could not load your cloud profile. Check the connection, then reload." };
+    }
+  }
+  if (!profile) {
+    const cached = await localDb.profiles.get(user.uid);
+    if (cached) profile = { memberId: cached.memberId, familyId: cached.familyId, role: cached.role, displayName: cached.displayName };
+  }
+  if (!profile) return { profile: null, records: [] };
+  const records = (await loadLocalRecords(profile)).filter(item => !item.deletedAt);
+  return { profile, records };
+}

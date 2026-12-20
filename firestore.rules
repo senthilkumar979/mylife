@@ -7,24 +7,25 @@ service cloud.firestore {
   function isMember(memberId){return hasProfile()&&profile().memberId==memberId;}
   function belongsToFamily(familyId){return hasProfile()&&profile().familyId==familyId&&exists(/databases/$(database)/documents/families/$(familyId)/members/$(profile().memberId));}
   function validRecord(recordId){
-   return request.resource.data.keys().hasOnly(['id','kind','scope','ownerId','familyId','data','version','updatedAt','updatedAtMs','deletedAt'])
+    return request.resource.data.keys().hasOnly(['id','kind','scope','ownerId','familyId','data','version','updatedAt','updatedAtMs','deletedAt'])
     && request.resource.data.id==recordId
     && request.resource.data.kind in ['routine','task','capture','portable']
     && request.resource.data.data is map
     && request.resource.data.version is int
     && request.resource.data.updatedAt is timestamp
     && request.resource.data.updatedAtMs is int
+    && request.resource.data.updatedAtMs <= request.time.toMillis() + 300000
     && request.resource.data.scope in ['personal','family'];
   }
   match /users/{uid}{allow read:if signedIn()&&request.auth.uid==uid;allow write:if false;}
   match /families/{familyId}{
    allow read:if belongsToFamily(familyId);allow write:if false;
    match /members/{memberId}{allow read:if belongsToFamily(familyId);allow write:if false;}
-   match /devices/{deviceId}{allow read:if belongsToFamily(familyId)&&deviceId==request.auth.uid;allow write:if false;}
+   match /devices/{deviceId}{allow read:if belongsToFamily(familyId);allow write:if false;}
    match /records/{recordId}{
     allow read:if belongsToFamily(familyId);
     allow create:if belongsToFamily(familyId)&&validRecord(recordId)&&request.resource.data.scope=='family'&&request.resource.data.familyId==familyId&&request.resource.data.ownerId==profile().memberId&&request.resource.data.version==1;
-    allow update:if belongsToFamily(familyId)&&validRecord(recordId)&&request.resource.data.scope=='family'&&request.resource.data.familyId==familyId&&request.resource.data.ownerId==profile().memberId&&request.resource.data.version==resource.data.version+1;
+    allow update:if belongsToFamily(familyId)&&validRecord(recordId)&&request.resource.data.scope=='family'&&request.resource.data.familyId==familyId&&request.resource.data.ownerId==resource.data.ownerId&&request.resource.data.version==resource.data.version+1;
     allow delete:if false;
    }
    match /reminders/{reminderId}{allow read:if belongsToFamily(familyId);allow write:if false;}

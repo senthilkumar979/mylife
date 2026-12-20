@@ -1,39 +1,58 @@
-import { localDb } from "@/lib/local/db";
-import type { LocalRecord } from "@/lib/local/db";
-const collections=["routines","routineSchedules","routineCompletions","routineDayMarks","books","readingSessions","bookJournalEntries","quickCaptures","expenseCategories","expenseTransactions","budgets","quickTasks","todayPriorities","wisdomEntries","personalMilestones","dailyReflections"] as const;
-type CollectionName=typeof collections[number];
-function todayLocalDate(){const parts=new Intl.DateTimeFormat("en-CA",{year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());return parts;}
-export async function createPortableExport():Promise<Record<string,unknown>> {
- const records=await localDb.records.where("scope").equals("personal").toArray();
- const data:Record<string,unknown>={preferences:{},attachments:[]};
- for(const name of collections)data[name]=records.filter(r=>r.kind==="portable"&&r.data.collection===name).map(r=>r.data.value);
- const iso=(value:unknown)=>typeof value==="string"?value:new Date(typeof value==="number"?value:Date.now()).toISOString();
- const localDate=todayLocalDate();
- const routines=records.filter(r=>r.kind==="routine");
- data.routines=routines.map(r=>({id:r.remoteId,name:String(r.data.name??"Routine"),description:null,category:null,dailyTarget:1,isActive:true,startDate:null,endDate:null,createdAt:iso(r.data.createdAt),updatedAt:iso(r.data.updatedAt??r.updatedAt)}));
- const completionMap=new Map((data.routineCompletions as Array<Record<string,unknown>>).map(item=>[String(item.id),item] as const));
- for(const r of routines.filter(item=>item.data.completed===true)){const id=`${r.remoteId}:${localDate}`;completionMap.set(id,{id,routineId:r.remoteId,localDate,completedAt:iso(r.data.updatedAt??r.updatedAt),note:null,createdAt:iso(r.data.createdAt)});}
- data.routineCompletions=[...completionMap.values()];
- data.quickTasks=records.filter(r=>r.kind==="task").map(r=>({id:r.remoteId,title:String(r.data.title??"Task"),description:typeof r.data.description==="string"?r.data.description:null,dueDate:typeof r.data.dueDate==="string"?r.data.dueDate:null,priority:r.data.priority==="high"||r.data.priority==="low"?r.data.priority:"normal",isCompleted:r.data.isCompleted===true,completedAt:typeof r.data.completedAt==="string"?r.data.completedAt:null,createdAt:iso(r.data.createdAt),updatedAt:iso(r.data.updatedAt??r.updatedAt)}));
- data.quickCaptures=records.filter(r=>r.kind==="capture").map(r=>({id:r.remoteId,content:String(r.data.content??""),type:r.data.type==="thought"||r.data.type==="quote"||r.data.type==="task"||r.data.type==="bookNote"?r.data.type:"idea",capturedAt:iso(r.data.capturedAt??r.updatedAt),status:r.data.status==="processed"||r.data.status==="archived"?r.data.status:"inbox",convertedTaskId:typeof r.data.convertedTaskId==="string"?r.data.convertedTaskId:null,convertedKind:r.data.convertedKind==="task"||r.data.convertedKind==="note"||r.data.convertedKind==="readingIdea"?r.data.convertedKind:null}));
+import { localDb, type LocalRecord } from "@/lib/local/db";
+import { todayLocalDate } from "@/lib/dates";
+import { isoValue, portableCollections } from "@/lib/portable/collections";
+import { previewPortableExport, importPortableExport } from "@/lib/portable/importExport";
 
- return {format:"mylife-export",formatVersion:1,exportedAt:new Date().toISOString(),appVersion:"pwa-0.2.0",databaseSchemaVersion:13,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,data};
+export { previewPortableExport, importPortableExport };
+
+export async function createPortableExport(): Promise<Record<string, unknown>> {
+  const records = await localDb.records.where("scope").equals("personal").toArray();
+  const family = await localDb.records.where("scope").equals("family").toArray();
+  const live = records.filter(item => !item.deletedAt);
+  const data: Record<string, unknown> = { preferences: {}, attachments: [], notes: [], recurringExpenses: [] };
+  for (const name of portableCollections) data[name] = live.filter(item => item.kind === "portable" && item.data.collection === name).map(item => item.data.value);
+  data.notes = live.filter(item => item.kind === "portable" && item.data.collection === "notes").map(item => item.data.value);
+  const localDate = todayLocalDate();
+  const routines = live.filter(item => item.kind === "routine");
+  data.routines = routines.map(item => ({
+    id: item.remoteId, name: String(item.data.name ?? "Routine"), description: item.data.description ?? null, category: null,
+    dailyTarget: 1, isActive: item.data.archived !== true, startDate: null, endDate: null,
+    createdAt: isoValue(item.data.createdAt), updatedAt: isoValue(item.data.updatedAt ?? item.updatedAt)
+  }));
+  const completionMap = new Map((data.routineCompletions as Array<Record<string, unknown>>).map(item => [String(item.id), item]));
+  for (const item of routines.filter(record => record.data.completed === true)) {
+    const id = `${item.remoteId}:${localDate}`;
+    completionMap.set(id, { id, routineId: item.remoteId, localDate, completedAt: isoValue(item.data.updatedAt ?? item.updatedAt), note: null, createdAt: isoValue(item.data.createdAt) });
+  }
+  data.routineCompletions = [...completionMap.values()];
+  data.quickTasks = live.filter(item => item.kind === "task").map(mapTask);
+  data.quickCaptures = live.filter(item => item.kind === "capture").map(mapCapture);
+  return {
+    format: "mylife-export", formatVersion: 1, exportedAt: new Date().toISOString(), appVersion: "pwa-0.3.0",
+    databaseSchemaVersion: 13, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, data,
+    pwa: { formatVersion: 1, familyRecords: family.filter(item => !item.deletedAt).map(serializeFamily) }
+  };
 }
-export async function importPortableExport(value:unknown,save:(input:{id:string;kind:LocalRecord["kind"];scope:"personal";data:Record<string,unknown>})=>Promise<unknown>):Promise<number>{
- if(!value||typeof value!=="object")throw new Error("Invalid MyLife export.");
- const doc=value as Record<string,unknown>,data=doc.data as Record<string,unknown>|undefined;
- if(doc.format!=="mylife-export"||doc.formatVersion!==1||!data||typeof data!=="object")throw new Error("This is not a supported MyLife export v1 file.");
- let imported=0;
- for(const name of collections){
-   const list=data[name];if(!Array.isArray(list))throw new Error(`Export is missing ${name}.`);
-   for(const item of list){
-     if(!item||typeof item!=="object")throw new Error(`Invalid record in ${name}.`);
-     const value=item as Record<string,unknown>;
-     const stableId=typeof value.id==="string"?value.id:name==="routineDayMarks"?`${String(value.routineId)}:${String(value.localDate)}`:name==="todayPriorities"?`${String(value.taskId)}:${String(value.localDate)}`:name==="dailyReflections"?String(value.localDate):"";
-     if(!stableId)throw new Error(`Record in ${name} has no stable identifier.`);
-     const kind:LocalRecord["kind"]=name==="routines"?"routine":name==="quickTasks"?"task":name==="quickCaptures"?"capture":"portable";
-     await save({id:stableId,kind,scope:"personal",data:kind==="portable"?{collection:name,value}:value});imported++;
-   }
- }
- return imported;
+
+function mapTask(item: LocalRecord) {
+  return {
+    id: item.remoteId, title: String(item.data.title ?? "Task"), description: typeof item.data.description === "string" ? item.data.description : null,
+    dueDate: typeof item.data.dueDate === "string" ? item.data.dueDate : null, priority: item.data.priority === "high" || item.data.priority === "low" ? item.data.priority : "normal",
+    isCompleted: item.data.isCompleted === true, completedAt: typeof item.data.completedAt === "string" ? item.data.completedAt : null,
+    createdAt: isoValue(item.data.createdAt), updatedAt: isoValue(item.data.updatedAt ?? item.updatedAt),
+    tags: Array.isArray(item.data.tags) ? item.data.tags : [], recurrence: item.data.recurrence ?? "none"
+  };
+}
+
+function mapCapture(item: LocalRecord) {
+  return {
+    id: item.remoteId, content: String(item.data.content ?? ""), type: item.data.type ?? "idea",
+    capturedAt: isoValue(item.data.capturedAt ?? item.updatedAt), status: item.data.status === "processed" || item.data.status === "archived" ? item.data.status : "inbox",
+    convertedTaskId: typeof item.data.convertedTaskId === "string" ? item.data.convertedTaskId : null,
+    convertedKind: item.data.convertedKind === "task" || item.data.convertedKind === "note" || item.data.convertedKind === "readingIdea" ? item.data.convertedKind : null
+  };
+}
+
+function serializeFamily(item: LocalRecord) {
+  return { id: item.remoteId, kind: item.kind, scope: item.scope, ownerId: item.ownerId, data: item.data, version: item.version, updatedAtMs: item.updatedAt };
 }

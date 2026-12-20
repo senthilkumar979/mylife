@@ -19,7 +19,7 @@ Pairing codes are eight characters, hashed before storage, expire in ten minutes
 
 ## Local-first synchronization
 
-Dexie/IndexedDB stores records locally before attempting a Firestore write. Reconnect triggers pending-write retries. Firestore snapshots refresh the local cache across devices. The first implementation uses deterministic last-write-wins based on client timestamps; this is not a CRDT and simultaneous edits to the same record can overwrite one another. A future revision should use server revisions and explicit conflict resolution.
+Dexie/IndexedDB stores records locally before attempting a Firestore write. Reconnect triggers pending-write retries and continues after a single failure. Firestore snapshots refresh the local cache across devices. Concurrent edits to the same record are detected by version; MyLife keeps both copies and asks the user which version to keep. Remote tombstones win over pending local edits.
 
 ## Notifications
 
@@ -39,11 +39,11 @@ Firebase project provisioning, Auth provider enablement, Web App config, VAPID k
 
 ## Remaining production gates
 
-- Add automated Firestore rules tests and function integration tests.
-- Add identity recovery/linking (anonymous sessions can be lost when browser data is cleared).
+- Verify iOS Home Screen install, Web Push, and four-device sync on physical devices.
+- Add identity recovery/linking (anonymous sessions can be lost when browser data is cleared). The current recovery path is documented in the PWA README: pair again from another signed-in device.
 - Add Firebase Storage for export attachments.
-- Configure App Check, billing alerts, monitoring and scheduled function deployment.
-- Validate four-device synchronization and iOS Web Push on physical devices.
+- Configure App Check, billing alerts and monitoring. Pairing redeem throttling is implemented in Cloud Functions.
+- Confirm Vercel environment variables for `life.mentorbridge.in`.
 
 ## Implementation notes
 
