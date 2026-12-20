@@ -7,7 +7,8 @@ A local-first, widget-first personal data app for iPhone.
 - iPhone-first; widgets are a primary experience.
 - Offline-first with SQLite as the local source of truth.
 - User-owned, portable data with verified iCloud Drive backups.
-- Future web companion reads versioned exports; no backend or cloud sync in v1.
+- The native iPhone app remains local-first and uses SQLite as its source of truth.
+- The separate PWA under `apps/pwa` adds Firebase-backed family and multi-device sync; it does not change the native app backend boundary.
 - Keep the product deliberately small.
 
 ## Current implementation status
@@ -20,6 +21,10 @@ This repository is being bootstrapped. The first milestone is the mobile app she
 - Node.js LTS (SDK 58 requires Node.js 22.13 or newer)
 - Xcode compatible with the selected Expo SDK
 - iPhone or iOS Simulator
+
+## PWA companion
+
+The web app is under `apps/pwa`. See [PWA setup and pairing](apps/pwa/README.md) and [PWA architecture](docs/PWA_ARCHITECTURE.md). Configure Firebase before using family pairing, cloud sync or notifications.
 
 ## Bootstrap
 

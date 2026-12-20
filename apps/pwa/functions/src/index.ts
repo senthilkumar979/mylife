@@ -94,7 +94,7 @@ export const scriptableRead=onRequest(async(req,res)=>{
  const snap=await db.doc(`widgetTokens/${digest(token)}`).get(),expires=snap.get("expiresAt") as Timestamp|undefined;
  if(!snap.exists||snap.get("revokedAt")||!expires||expires.toMillis()<=Date.now()){res.status(401).json({error:"invalid_token"});return;}
  const memberId=String(snap.get("memberId")),familyId=String(snap.get("familyId"));
- const [personal,family]=await Promise.all([db.collection("members").doc(memberId).collection("records").get(),db.collection("families").doc(familyId).collection("records").get()]);
+ const [personal,family]=await Promise.all([db.collection("members").doc(memberId).collection("records").limit(100).get(),db.collection("families").doc(familyId).collection("records").limit(100).get()]);
  const items=[...personal.docs,...family.docs].filter(d=>!d.get("deletedAt")).map(d=>({id:d.id,...d.data()}));
  res.set("Cache-Control","no-store").status(200).json({generatedAt:new Date().toISOString(),routines:items.filter(x=>x.kind==="routine"),tasks:items.filter(x=>x.kind==="task"),captures:items.filter(x=>x.kind==="capture")});
 });
