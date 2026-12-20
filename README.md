@@ -51,4 +51,4 @@ For native iOS development, use a development build and Xcode. Expo Go is not th
 
 ## Status
 
-No cloud backend, authentication, Android app, investment tracker, clock or full task-management system is planned for v1.
+The native mobile v1 has no cloud backend or authentication. The separately scoped PWA is the approved Firebase-backed web companion. Android support, investment tracking, clock and full project-management features remain out of scope.

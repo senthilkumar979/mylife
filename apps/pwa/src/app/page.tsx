@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
-import {BookOpen,Check,CheckCircle2,Circle,ClipboardList,Coffee,Heart,Inbox,Lightbulb,ListTodo,Plus,Sparkles,Sun,Target,Cloud,CloudOff,Users,Smartphone,Download,Upload,Bell,Copy,ShieldCheck} from "lucide-react";
+import {Check,CheckCircle2,Circle,ClipboardList,Inbox,Lightbulb,ListTodo,Plus,Sparkles,Sun,Target,Cloud,CloudOff,Users,Download,Upload,Bell,Copy,ShieldCheck} from "lucide-react";
 import {doc,getDoc} from "firebase/firestore";
 import {httpsCallable} from "firebase/functions";
 import {getFirebaseAuth,getFirebaseMessaging,getFirestoreDb,getFunctionsClient} from "@/lib/firebase/config";
@@ -55,11 +55,11 @@ export default function HomePage(){
    const fn=httpsCallable<Record<string,unknown>,T>(getFunctionsClient(),name);return (await fn(data)).data;
  }
  async function createFamily(){
-   setBusy(true);try{const p=await call<UserProfile>("createFamily",{displayName:name,deviceLabel:navigator.userAgent.includes("iPhone")?"iPhone":"Web browser"});setProfile(p);setNotice({kind:"success",text:"Your MyLife family is ready."});window.location.reload();}
+   setBusy(true);try{const p=await call<UserProfile>("createFamily",{displayName:name,deviceLabel:navigator.userAgent.includes("iPhone")?"iPhone":"Web browser"});const uid=getFirebaseAuth().currentUser?.uid;if(uid)await localDb.profiles.put({id:uid,...p});setProfile(p);setNotice({kind:"success",text:"Your MyLife family is ready."});window.location.reload();}
    catch(e){setNotice({kind:"error",text:e instanceof Error?e.message:"Could not create family."});}finally{setBusy(false);}
  }
  async function joinFamily(){
-   setBusy(true);try{const p=await call<UserProfile>("redeemPairingCode",{code:pairCode,displayName:name,deviceLabel:navigator.userAgent.includes("iPhone")?"iPhone":"Web browser"});setProfile(p);setNotice({kind:"success",text:"This device is now paired."});window.location.reload();}
+   setBusy(true);try{const p=await call<UserProfile>("redeemPairingCode",{code:pairCode,displayName:name,deviceLabel:navigator.userAgent.includes("iPhone")?"iPhone":"Web browser"});const uid=getFirebaseAuth().currentUser?.uid;if(uid)await localDb.profiles.put({id:uid,...p});setProfile(p);setNotice({kind:"success",text:"This device is now paired."});window.location.reload();}
    catch(e){setNotice({kind:"error",text:e instanceof Error?e.message:"Could not redeem code."});}finally{setBusy(false);}
  }
  async function generateCode(){
@@ -95,7 +95,7 @@ export default function HomePage(){
    const data=await createPortableExport();const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`mylife-pwa-export-${today()}.json`;a.click();URL.revokeObjectURL(url);
  }
  async function importData(file:File){
-   if(!profile)return;try{const raw=JSON.parse(await file.text()) as unknown;const count=await importPortableExport(raw,input=>saveRecord(profile,input));setNotice({kind:"success",text:`Imported ${count} records. Sync is running.`});}
+   if(!profile)return;try{const raw=JSON.parse(await file.text()) as unknown;const count=await importPortableExport(raw,input=>saveRecord(profile,input));setRecords((await loadLocalRecords(profile)).filter(item=>!item.deletedAt));setNotice({kind:"success",text:`Imported ${count} records. Sync is running.`});}
    catch(e){setNotice({kind:"error",text:e instanceof Error?e.message:"Import failed."});}
  }
  async function scheduleReminder(){

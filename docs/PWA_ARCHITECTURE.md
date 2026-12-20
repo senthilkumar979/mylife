@@ -44,3 +44,7 @@ Firebase project provisioning, Auth provider enablement, Web App config, VAPID k
 - Add Firebase Storage for export attachments.
 - Configure App Check, billing alerts, monitoring and scheduled function deployment.
 - Validate four-device synchronization and iOS Web Push on physical devices.
+
+## Implementation notes
+
+The first PWA release intentionally supports the high-frequency Quick View entities (routines, quick tasks and quick captures) plus portable storage of the other v1 collections. Attachments and preferences are not yet synchronized to cloud storage. Device identity recovery is also still a production gate. The PWA is local-first at the browser layer, but Firebase remains the cross-device synchronization authority.
