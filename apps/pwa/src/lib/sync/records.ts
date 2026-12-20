@@ -8,7 +8,7 @@ function localKey(scope:string,remoteId:string){return `${scope}:${remoteId}`;}
 export async function saveRecord(profile:UserProfile,input:RecordInput):Promise<LocalRecord>{
  const remoteId=input.id??crypto.randomUUID(),now=Date.now(),key=localKey(input.scope,remoteId);
  const existing=await localDb.records.get(key);
- const local:LocalRecord={id:key,remoteId,kind:input.kind,scope:input.scope,ownerId:profile.memberId,familyId:profile.familyId,updatedAt:now,version:existing?.version??0,data:input.data,syncState:"pending"};
+ const local:LocalRecord={id:key,remoteId,kind:input.kind,scope:input.scope,ownerId:profile.memberId,familyId:profile.familyId,updatedAt:now,version:existing?.version??0,data:{...input.data,id:remoteId},syncState:"pending"};
  await localDb.records.put(local);
  try{
   const db=getFirestoreDb(),ref=doc(db,collectionPath(profile,input.scope),remoteId);
