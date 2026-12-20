@@ -11,7 +11,7 @@ export async function createPortableExport():Promise<Record<string,unknown>> {
  const localDate=todayLocalDate();
  const routines=records.filter(r=>r.kind==="routine");
  data.routines=routines.map(r=>({id:r.remoteId,name:String(r.data.name??"Routine"),description:null,category:null,dailyTarget:1,isActive:true,startDate:null,endDate:null,createdAt:iso(r.data.createdAt),updatedAt:iso(r.data.updatedAt??r.updatedAt)}));
- const completionMap=new Map((data.routineCompletions as Array<Record<string,unknown>>).map(item=>[String(item.id),item]));
+ const completionMap=new Map((data.routineCompletions as Array<Record<string,unknown>>).map(item=>[String(item.id),item] as const));
  for(const r of routines.filter(item=>item.data.completed===true)){const id=`${r.remoteId}:${localDate}`;completionMap.set(id,{id,routineId:r.remoteId,localDate,completedAt:iso(r.data.updatedAt??r.updatedAt),note:null,createdAt:iso(r.data.createdAt)});}
  data.routineCompletions=[...completionMap.values()];
  data.quickTasks=records.filter(r=>r.kind==="task").map(r=>({id:r.remoteId,title:String(r.data.title??"Task"),description:typeof r.data.description==="string"?r.data.description:null,dueDate:typeof r.data.dueDate==="string"?r.data.dueDate:null,priority:r.data.priority==="high"||r.data.priority==="low"?r.data.priority:"normal",isCompleted:r.data.isCompleted===true,completedAt:typeof r.data.completedAt==="string"?r.data.completedAt:null,createdAt:iso(r.data.createdAt),updatedAt:iso(r.data.updatedAt??r.updatedAt)}));

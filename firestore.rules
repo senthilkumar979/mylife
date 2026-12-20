@@ -9,7 +9,7 @@ service cloud.firestore {
   function validRecord(recordId){
    return request.resource.data.keys().hasOnly(['id','kind','scope','ownerId','familyId','data','version','updatedAt','updatedAtMs','deletedAt'])
     && request.resource.data.id==recordId
-    && request.resource.data.kind is string
+    && request.resource.data.kind in ['routine','task','capture','portable']
     && request.resource.data.data is map
     && request.resource.data.version is int
     && request.resource.data.updatedAt is timestamp
@@ -23,7 +23,8 @@ service cloud.firestore {
    match /devices/{deviceId}{allow read:if belongsToFamily(familyId)&&deviceId==request.auth.uid;allow write:if false;}
    match /records/{recordId}{
     allow read:if belongsToFamily(familyId);
-    allow create,update:if belongsToFamily(familyId)&&validRecord(recordId)&&request.resource.data.scope=='family'&&request.resource.data.familyId==familyId&&request.resource.data.ownerId==profile().memberId;
+    allow create:if belongsToFamily(familyId)&&validRecord(recordId)&&request.resource.data.scope=='family'&&request.resource.data.familyId==familyId&&request.resource.data.ownerId==profile().memberId&&request.resource.data.version==1;
+    allow update:if belongsToFamily(familyId)&&validRecord(recordId)&&request.resource.data.scope=='family'&&request.resource.data.familyId==familyId&&request.resource.data.ownerId==profile().memberId&&request.resource.data.version==resource.data.version+1;
     allow delete:if false;
    }
    match /reminders/{reminderId}{allow read:if belongsToFamily(familyId);allow write:if false;}

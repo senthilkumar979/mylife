@@ -19,7 +19,7 @@ npm run dev
 4. Add the Firebase web config and VAPID public key to `.env.local`.
 5. Install Firebase CLI and authenticate: `npm install -g firebase-tools && firebase login`.
 6. Select the project: `firebase use --add`.
-7. Install/build Functions: `cd functions && npm install && npm run build`.
+7. Install/build Functions: `cd apps/pwa/functions && npm install && npm run build`.
 8. From repository root run `firebase deploy --only firestore:rules,firestore:indexes,functions`.
 9. Deploy the Next.js app to Vercel and add the same `NEXT_PUBLIC_FIREBASE_*` environment variables.
 
