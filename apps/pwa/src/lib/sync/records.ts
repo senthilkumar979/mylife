@@ -14,25 +14,32 @@ export async function saveRecord(profile:UserProfile,input:RecordInput):Promise<
   const db=getFirestoreDb(),ref=doc(db,collectionPath(profile,input.scope),remoteId);
   const committed=await runTransaction(db,async tx=>{
    const snapshot=await tx.get(ref),remote=snapshot.exists()?snapshot.data():null;
-   if(remote&&Number(remote.updatedAtMs??0)>now)return remote as Record<string,unknown>;
+   if(remote&&Number(remote.updatedAtMs??0)>now)return {...remote,__remoteWon:true} as Record<string,unknown>;
    const nextVersion=Number(remote?.version??0)+1;
    tx.set(ref,{id:remoteId,kind:input.kind,scope:input.scope,ownerId:profile.memberId,familyId:profile.familyId,data:input.data,version:nextVersion,updatedAt:serverTimestamp(),updatedAtMs:now,deletedAt:null});
    return {version:nextVersion,updatedAtMs:now};
   });
+  if(committed.__remoteWon===true){
+   const remoteRecord:LocalRecord={...local,kind:(committed.kind as LocalRecord["kind"])??local.kind,ownerId:String(committed.ownerId??profile.memberId),familyId:profile.familyId,updatedAt:Number(committed.updatedAtMs??now),version:Number(committed.version??local.version),data:(committed.data as Record<string,unknown>)??local.data,deletedAt:committed.deletedAt?Date.now():undefined,syncState:"synced"};
+   await localDb.records.put(remoteRecord);return remoteRecord;
+  }
   const saved={...local,version:Number(committed.version??local.version),updatedAt:Number(committed.updatedAtMs??now),syncState:"synced" as const};
   await localDb.records.put(saved);return saved;
  }catch{const pending={...local,syncState:"pending" as const};await localDb.records.put(pending);return pending;}
 }
 export function subscribeToRecords(profile:UserProfile,onChange:(records:LocalRecord[])=>void,onError:(error:Error)=>void):Unsubscribe{
- const db=getFirestoreDb();let personal:LocalRecord[]=[],family:LocalRecord[]=[];
+ const db=getFirestoreDb();let personal:LocalRecord[]=[],family:LocalRecord[]=[],personalReady=false,familyReady=false;
  const publish=async()=>{
-  const all=[...personal,...family];
+  if(!personalReady||!familyReady)return;
+  const all=[...personal,...family],remoteIds=new Set(all.map(item=>item.id));
   for(const remote of all){const local=await localDb.records.get(remote.id);if(!local||local.syncState!=="pending"||local.updatedAt<=remote.updatedAt)await localDb.records.put(remote);}
+  const cached=await localDb.records.where("familyId").equals(profile.familyId).toArray();
+  for(const local of cached){if(local.syncState==="synced"&&!local.deletedAt&&!remoteIds.has(local.id))await localDb.records.delete(local.id);}
   onChange((await localDb.records.where("familyId").equals(profile.familyId).toArray()).filter(item=>!item.deletedAt));
  };
  const convert=(scope:"personal"|"family",docId:string,data:Record<string,unknown>):LocalRecord=>({id:localKey(scope,docId),remoteId:docId,kind:(data.kind as LocalRecord["kind"])??"portable",scope,ownerId:String(data.ownerId??profile.memberId),familyId:profile.familyId,updatedAt:Number(data.updatedAtMs??Date.now()),version:Number(data.version??1),data:(data.data as Record<string,unknown>)??{},syncState:"synced"});
- const a=onSnapshot(collection(db,collectionPath(profile,"personal")),snap=>{personal=snap.docs.filter(d=>!d.data().deletedAt).map(d=>convert("personal",d.id,d.data()));void publish().catch(e=>onError(e as Error));},onError);
- const b=onSnapshot(collection(db,collectionPath(profile,"family")),snap=>{family=snap.docs.filter(d=>!d.data().deletedAt).map(d=>convert("family",d.id,d.data()));void publish().catch(e=>onError(e as Error));},onError);
+ const a=onSnapshot(collection(db,collectionPath(profile,"personal")),snap=>{personal=snap.docs.filter(d=>!d.data().deletedAt).map(d=>convert("personal",d.id,d.data()));personalReady=true;void publish().catch(e=>onError(e as Error));},onError);
+ const b=onSnapshot(collection(db,collectionPath(profile,"family")),snap=>{family=snap.docs.filter(d=>!d.data().deletedAt).map(d=>convert("family",d.id,d.data()));familyReady=true;void publish().catch(e=>onError(e as Error));},onError);
  return()=>{a();b();};
 }
 export async function loadLocalRecords(profile:UserProfile){return localDb.records.where("familyId").equals(profile.familyId).toArray();}

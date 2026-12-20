@@ -71,7 +71,7 @@ export const dispatchDueReminders=onSchedule("every 1 minutes",async()=>{
   const familyId=reminder.ref.parent.parent?.id;if(!familyId)continue;
   const devices=await db.collection("families").doc(familyId).collection("devices").get();
   const tokens=devices.docs.map(d=>d.get("pushToken")).filter((v):v is string=>typeof v==="string"&&v.length>0);
-  if(tokens.length)await getMessaging().sendEachForMulticast({tokens,notification:{title:String(reminder.get("title")??"MyLife"),body:String(reminder.get("body")??"A reminder is due.")},webpush:{fcmOptions:{link:"/"},notification:{icon:"/icons/icon-192.png",badge:"/icons/badge-72.png"}}});
+  if(tokens.length)await getMessaging().sendEachForMulticast({tokens,notification:{title:String(reminder.get("title")??"MyLife"),body:String(reminder.get("body")??"A reminder is due.")},data:{url:"/"},webpush:{notification:{icon:"/icons/icon-192.png",badge:"/icons/badge-72.png"}}});
   await reminder.ref.update({status:"sent",sentAt:FieldValue.serverTimestamp(),deliveredTo:tokens.length});
  }
 });
