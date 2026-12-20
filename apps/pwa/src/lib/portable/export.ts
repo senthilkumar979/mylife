@@ -20,10 +20,12 @@ export async function importPortableExport(value:unknown,save:(input:{id:string;
  for(const name of collections){
    const list=data[name];if(!Array.isArray(list))throw new Error(`Export is missing ${name}.`);
    for(const item of list){
-     if(!item||typeof item!=="object"||typeof (item as Record<string,unknown>).id!=="string")throw new Error(`Invalid record in ${name}.`);
+     if(!item||typeof item!=="object")throw new Error(`Invalid record in ${name}.`);
      const value=item as Record<string,unknown>;
+     const stableId=typeof value.id==="string"?value.id:name==="routineDayMarks"?`${String(value.routineId)}:${String(value.localDate)}`:name==="todayPriorities"?`${String(value.taskId)}:${String(value.localDate)}`:name==="dailyReflections"?String(value.localDate):"";
+     if(!stableId)throw new Error(`Record in ${name} has no stable identifier.`);
      const kind:LocalRecord["kind"]=name==="routines"?"routine":name==="quickTasks"?"task":name==="quickCaptures"?"capture":"portable";
-     await save({id:String(value.id),kind,scope:"personal",data:kind==="portable"?{collection:name,value}:value});imported++;
+     await save({id:stableId,kind,scope:"personal",data:kind==="portable"?{collection:name,value}:value});imported++;
    }
  }
  return imported;

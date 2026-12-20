@@ -28,7 +28,7 @@ export function subscribeToRecords(profile:UserProfile,onChange:(records:LocalRe
  const publish=async()=>{
   const all=[...personal,...family];
   for(const remote of all){const local=await localDb.records.get(remote.id);if(!local||local.syncState!=="pending"||local.updatedAt<=remote.updatedAt)await localDb.records.put(remote);}
-  onChange(await localDb.records.where("familyId").equals(profile.familyId).toArray());
+  onChange((await localDb.records.where("familyId").equals(profile.familyId).toArray()).filter(item=>!item.deletedAt));
  };
  const convert=(scope:"personal"|"family",docId:string,data:Record<string,unknown>):LocalRecord=>({id:localKey(scope,docId),remoteId:docId,kind:(data.kind as LocalRecord["kind"])??"portable",scope,ownerId:String(data.ownerId??profile.memberId),familyId:profile.familyId,updatedAt:Number(data.updatedAtMs??Date.now()),version:Number(data.version??1),data:(data.data as Record<string,unknown>)??{},syncState:"synced"});
  const a=onSnapshot(collection(db,collectionPath(profile,"personal")),snap=>{personal=snap.docs.filter(d=>!d.data().deletedAt).map(d=>convert("personal",d.id,d.data()));void publish().catch(e=>onError(e as Error));},onError);
