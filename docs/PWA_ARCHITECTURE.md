@@ -39,7 +39,7 @@ Firebase project provisioning, Auth provider enablement, Web App config, VAPID k
 
 ## Remaining production gates
 
-- Add automated Firestore rules tests and function integration tests.
+- Expand Firestore rules coverage and add callable-function integration tests.
 - Add identity recovery/linking (anonymous sessions can be lost when browser data is cleared).
 - Add Firebase Storage for export attachments.
 - Configure App Check, billing alerts, monitoring and scheduled function deployment.
@@ -48,3 +48,8 @@ Firebase project provisioning, Auth provider enablement, Web App config, VAPID k
 ## Implementation notes
 
 The first PWA release intentionally supports the high-frequency Quick View entities (routines, quick tasks and quick captures) plus portable storage of the other v1 collections. Attachments and preferences are not yet synchronized to cloud storage. Device identity recovery is also still a production gate. The PWA is local-first at the browser layer, but Firebase remains the cross-device synchronization authority.
+
+
+## Data confidentiality
+
+Firestore access is restricted by Security Rules and Google encrypts stored data at rest, but this implementation is **not end-to-end encrypted**. Project administrators and privileged server code can access stored records. Do not store passwords, recovery secrets or other credentials in MyLife until a client-side encryption and key-recovery design is added.

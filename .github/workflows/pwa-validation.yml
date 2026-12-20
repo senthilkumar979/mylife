@@ -1,4 +1,6 @@
 name: PWA validation
+permissions:
+  contents: read
 on:
   pull_request:
     paths: ["apps/pwa/**", "firestore.rules", "firebase.json", ".github/workflows/pwa-validation.yml"]

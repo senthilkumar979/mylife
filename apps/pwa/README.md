@@ -63,4 +63,4 @@ npm run typecheck
 cd apps/pwa/functions && npm install && npm run build
 ``
 
-Run the Firestore emulator and add automated rules tests before production use. Real iPhone notification delivery and four-device sync must be tested on your deployed Firebase project.
+Run `npm run test:rules` and add callable-function integration tests before production use. Real iPhone notification delivery and four-device sync must be tested on your deployed Firebase project. Firestore is access-controlled and encrypted at rest by Google, but this PWA is not end-to-end encrypted; project administrators and privileged backend code can access stored records.
