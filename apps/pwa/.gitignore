@@ -1,0 +1,5 @@
+node_modules
+.env.example
+.next
+.env.local
+.env

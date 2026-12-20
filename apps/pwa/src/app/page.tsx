@@ -5,6 +5,7 @@ import {doc,getDoc} from "firebase/firestore";
 import {httpsCallable} from "firebase/functions";
 import {getFirebaseAuth,getFirebaseMessaging,getFirestoreDb,getFunctionsClient} from "@/lib/firebase/config";
 import {ensureAnonymousIdentity} from "@/lib/firebase/identity";
+import {withTimeout} from "@/lib/withTimeout";
 import {flushPending,loadLocalRecords,removeRecord,saveRecord,subscribeToRecords} from "@/lib/sync/records";
 import {createPortableExport,importPortableExport} from "@/lib/portable/export";
 import {localDb,type LocalRecord} from "@/lib/local/db";
@@ -33,11 +34,12 @@ export default function HomePage(){
        if(!user)return;
        let p:UserProfile|null=null;
        try{
-         const snap=await getDoc(doc(getFirestoreDb(),"users",user.uid));
+         const snap=await withTimeout(getDoc(doc(getFirestoreDb(),"users",user.uid)),8000,"Timed out loading your MyLife profile.");
          if(snap.exists()){p=snap.data() as UserProfile;await localDb.profiles.put({id:user.uid,...p});}
        }catch{
          const cached=await localDb.profiles.get(user.uid);
          if(cached){const {id:_id,...value}=cached;p=value;}
+         else setNotice({kind:"error",text:"Could not load your cloud profile. Create Cloud Firestore for this Firebase project, then reload."});
        }
        if(!p){const cached=await localDb.profiles.get(user.uid);if(cached){const {id:_id,...value}=cached;p=value;}}
        if(p){
