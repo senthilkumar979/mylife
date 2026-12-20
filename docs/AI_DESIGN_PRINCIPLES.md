@@ -116,3 +116,8 @@ A UI change is ready for review only when:
 - Physical-device screenshots have been reviewed before design approval.
 
 When evidence is missing, label the work as an implementation draft, not production-ready.
+
+
+## PWA-specific architecture exception
+
+The no-backend and SQLite-only requirements above apply to the native v1 app in `apps/mobile`. The user has explicitly approved a separate Firebase-backed web companion under `apps/pwa` for two-member family sharing and multi-device synchronization. Keep that implementation isolated from the native app. Follow `docs/PWA_ARCHITECTURE.md` for PWA identity, security, sync, notifications and Scriptable boundaries.

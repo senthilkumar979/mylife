@@ -55,3 +55,8 @@ Select archive → validate format and checksums → create safety backup → re
 
 ## Main risks
 Expo/native integration, App Group entitlement configuration, SQLite WAL consistency, background scheduling variability, iCloud sync delay, encryption key recovery and future schema compatibility.
+
+
+## Web companion boundary
+
+The native mobile application remains local-first and SQLite-backed. The separately approved PWA under `apps/pwa` uses Firebase for two-member family sharing and cross-device synchronization. Its identity and data ownership model is documented in [PWA_ARCHITECTURE.md](PWA_ARCHITECTURE.md); do not introduce Firebase dependencies into the native app as part of PWA work.

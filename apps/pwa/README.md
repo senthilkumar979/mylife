@@ -1,6 +1,6 @@
 # MyLife PWA
 
-The web companion lives in `apps/pwa` and is intentionally isolated from the existing Expo app in `apps/mobile`.
+The PWA is a separate web companion under `apps/pwa`; the Expo app under `apps/mobile` remains unchanged. It supports two family members across multiple iPhone and Mac browser installations.
 
 ## Local development
 
@@ -9,36 +9,58 @@ cd apps/pwa
 npm install
 cp .env.example .env.local
 npm run dev
-```
+``
 
-Add the Firebase Web App configuration to `.env.local`. The PWA can render its UI without Firebase configured; identity and cloud sync are not started until configuration is present.
+## Firebase setup and deployment
 
-## Current foundation
+1. Use Node.js 24.12+ locally and in Vercel. Create a Firebase project and register a Web App.
+2. Enable Authentication > Sign-in method > Anonymous.
+3. Enable Cloud Firestore and Cloud Messaging.
+4. Add the Firebase web config and VAPID public key to `.env.local`.
+5. Install Firebase CLI and authenticate: `npm install -g firebase-tools && firebase login`.
+6. Select the project: `firebase use --add`.
+7. Install/build Functions: `cd apps/pwa/functions && npm install && npm run build`.
+8. From repository root run `firebase deploy --only firestore:rules,firestore:indexes,functions`.
+9. Deploy the Next.js app to Vercel and add the same `NEXT_PUBLIC_FIREBASE_*` environment variables.
 
-- Next.js App Router, TypeScript strict mode and responsive dashboard shell.
-- PWA manifest and service-worker registration.
-- IndexedDB/Dexie local record store.
-- Firebase Web SDK boundary with persistent browser auth and anonymous identity bootstrap.
-- Service-worker push event handling.
-- Initial Quick View screen demonstrating routines, tasks and capture interactions.
+## Household pairing
 
-The current dashboard uses clearly temporary in-memory sample records. It is not connected to Firestore and must not be used as if it were synchronized production data.
+- First device: create family workspace; it becomes member 1 and owner.
+- On the same member's next device: generate a **Pair my other device** code and redeem it on the new device. It links the new browser UID to the existing member.
+- For the second person: generate an **Invite family member** code and redeem it on their first device. That creates member 2.
+- The second person can generate a device code to pair their Mac/iPhone as the same member.
+- Pairing codes expire in 10 minutes and are single-use.
 
-## Planned Firebase model
+## Data ownership and sync
 
-- Firebase Anonymous Auth gives each browser installation a persistent UID without a login screen.
-- A member profile is distinct from a device. Your iPhone and Mac will be paired to the same member; your wife's iPhone and Mac will be paired to hers.
-- Family membership is explicit and separate from personal ownership.
-- First-device family creation and additional-device pairing must be implemented through trusted Cloud Functions, with short-lived single-use pairing codes.
-- Firestore Security Rules must verify membership and scope; never rely on client-supplied ownerId/familyId alone.
-- Identity recovery/linking is required before production. Clearing browser storage otherwise loses an unlinked anonymous identity.
-- Push tokens are registered per device and notifications are sent only to devices authorized for that member/family.
+- Personal records live under `members/{memberId}/records`.
+- Shared records live under `families/{familyId}/records`.
+- Firestore rules derive membership from server-created `users/{uid}` mappings; clients cannot write those mappings.
+- Dexie stores local records. Writes are persisted locally first and then sent to Firestore. Pending writes are retried on reconnect.
+- Concurrent edits use last-write-wins by client timestamp. This is simple and deterministic but not a collaborative merge; avoid editing the same record on two devices simultaneously.
+- Import accepts MyLife export v1 JSON. Export emits the same versioned envelope. Attachment payloads are not yet synchronized to Firebase Storage.
 
-## Build and verification
+## Notifications
+
+The user must install the PWA on iOS Home Screen and grant notification permission. Each browser installation registers its own FCM token. Cloud Functions send scheduled reminders to the family's registered devices. Web Push delivery is best-effort; exact-time delivery is not guaranteed.
+
+## Scriptable
+
+Create a Scriptable token in Settings & portability. Store it in Scriptable Keychain and call the deployed `scriptableRead` HTTPS function with `Authorization: Bearer <token>`. Tokens expire after 90 days. While the one-time token is still displayed, use **Revoke this token** in the PWA settings if you need to invalidate it. A starter widget script is included at `apps/pwa/scripts/MyLifeQuickView.js`.
+
+## Security notes
+
+- Firebase client configuration is public by design; Firestore rules and Cloud Functions enforce access.
+- Never add Admin SDK credentials to Vercel environment variables exposed to the browser.
+- Anonymous Auth is convenient but browser storage deletion loses the identity. Add a recovery provider/linking flow before relying on it as the only identity recovery mechanism.
+- App Check and rate limiting should be enabled before public rollout.
+- Cloud Functions require a Firebase project on the Blaze plan for scheduled functions and outbound messaging. The Functions and PWA build are validated by GitHub Actions after the workflow is available on the base branch.
+
+## Verify
 
 ```bash
 npm run typecheck
-npm run build
-```
+cd apps/pwa/functions && npm install && npm run build
+``
 
-Do not claim cloud sync, family pairing or push notifications are complete until Firebase project configuration, security rules, Cloud Functions and real-device PWA notification tests are in place.
+Run the Firestore emulator and add automated rules tests before production use. Real iPhone notification delivery and four-device sync must be tested on your deployed Firebase project.
