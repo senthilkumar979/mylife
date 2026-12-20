@@ -46,7 +46,7 @@ The user must install the PWA on iOS Home Screen and grant notification permissi
 
 ## Scriptable
 
-Create a Scriptable token in Settings & portability. Store it in Scriptable Keychain and call the deployed `scriptableRead` HTTPS function with `Authorization: Bearer <token>`. Tokens expire after 90 days and can be revoked by deleting/revoking them in Firebase console for now.
+Create a Scriptable token in Settings & portability. Store it in Scriptable Keychain and call the deployed `scriptableRead` HTTPS function with `Authorization: Bearer <token>`. Tokens expire after 90 days. While the one-time token is still displayed, use **Revoke this token** in the PWA settings if you need to invalidate it.
 
 ## Security notes
 
@@ -60,7 +60,7 @@ Create a Scriptable token in Settings & portability. Store it in Scriptable Keyc
 
 ```bash
 npm run typecheck
-cd functions && npm install && npm run build
+cd apps/pwa/functions && npm install && npm run build
 ``
 
 Run the Firestore emulator and add automated rules tests before production use. Real iPhone notification delivery and four-device sync must be tested on your deployed Firebase project.

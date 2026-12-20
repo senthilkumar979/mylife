@@ -19,6 +19,7 @@ jobs:
       - run: npm install
       - run: npm run typecheck
       - run: npm run build
+      - run: npm run test:rules
   functions:
     runs-on: ubuntu-latest
     defaults:

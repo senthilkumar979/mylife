@@ -31,7 +31,8 @@ service cloud.firestore {
   }
   match /members/{memberId}/records/{recordId}{
    allow read:if isMember(memberId);
-   allow create,update:if isMember(memberId)&&validRecord(recordId)&&request.resource.data.scope=='personal'&&request.resource.data.ownerId==memberId;
+   allow create:if isMember(memberId)&&validRecord(recordId)&&request.resource.data.scope=='personal'&&request.resource.data.ownerId==memberId&&request.resource.data.familyId==profile().familyId&&request.resource.data.version==1;
+   allow update:if isMember(memberId)&&validRecord(recordId)&&request.resource.data.scope=='personal'&&request.resource.data.ownerId==memberId&&request.resource.data.familyId==profile().familyId&&request.resource.data.version==resource.data.version+1;
    allow delete:if false;
   }
   match /{document=**}{allow read,write:if false;}
