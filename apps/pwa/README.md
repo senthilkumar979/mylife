@@ -46,7 +46,7 @@ The user must install the PWA on iOS Home Screen and grant notification permissi
 
 ## Scriptable
 
-Create a Scriptable token in Settings & portability. Store it in Scriptable Keychain and call the deployed `scriptableRead` HTTPS function with `Authorization: Bearer <token>`. Tokens expire after 90 days. While the one-time token is still displayed, use **Revoke this token** in the PWA settings if you need to invalidate it.
+Create a Scriptable token in Settings & portability. Store it in Scriptable Keychain and call the deployed `scriptableRead` HTTPS function with `Authorization: Bearer <token>`. Tokens expire after 90 days. While the one-time token is still displayed, use **Revoke this token** in the PWA settings if you need to invalidate it. A starter widget script is included at `apps/pwa/scripts/MyLifeQuickView.js`.
 
 ## Security notes
 

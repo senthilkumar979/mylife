@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:rules": "cd ../.. && npx firebase emulators:exec --project demo-mylife --only firestore \"cd apps/pwa && npx vitest run tests/firestore.rules.test.ts\""
+    "test:rules": "cd ../.. && firebase emulators:exec --project demo-mylife --only firestore \"cd apps/pwa && npx vitest run tests/firestore.rules.test.ts\""
   },
   "dependencies": {
     "dexie": "^4.0.11",
