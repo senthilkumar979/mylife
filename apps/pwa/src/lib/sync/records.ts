@@ -16,7 +16,7 @@ export async function saveRecord(profile:UserProfile,input:RecordInput):Promise<
    const snapshot=await tx.get(ref),remote=snapshot.exists()?snapshot.data():null;
    if(remote&&Number(remote.updatedAtMs??0)>now)return {...remote,__remoteWon:true} as Record<string,unknown>;
    const nextVersion=Number(remote?.version??0)+1;
-   tx.set(ref,{id:remoteId,kind:input.kind,scope:input.scope,ownerId:profile.memberId,familyId:profile.familyId,data:input.data,version:nextVersion,updatedAt:serverTimestamp(),updatedAtMs:now,deletedAt:null});
+   tx.set(ref,{id:remoteId,kind:input.kind,scope:input.scope,ownerId:profile.memberId,familyId:profile.familyId,data:local.data,version:nextVersion,updatedAt:serverTimestamp(),updatedAtMs:now,deletedAt:null});
    return {version:nextVersion,updatedAtMs:now};
   });
   if(committed.__remoteWon===true){

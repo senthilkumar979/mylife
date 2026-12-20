@@ -54,7 +54,7 @@ Create a Scriptable token in Settings & portability. Store it in Scriptable Keyc
 - Never add Admin SDK credentials to Vercel environment variables exposed to the browser.
 - Anonymous Auth is convenient but browser storage deletion loses the identity. Add a recovery provider/linking flow before relying on it as the only identity recovery mechanism.
 - App Check and rate limiting should be enabled before public rollout.
-- Cloud Functions require a Firebase project on the Blaze plan for scheduled functions and outbound messaging.
+- Cloud Functions require a Firebase project on the Blaze plan for scheduled functions and outbound messaging. The Functions and PWA build are validated by GitHub Actions after the workflow is available on the base branch.
 
 ## Verify
 

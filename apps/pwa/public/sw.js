@@ -31,8 +31,8 @@ self.addEventListener("push", event => {
   const title = payload.title || payload.notification?.title || "MyLife";
   event.waitUntil(self.registration.showNotification(title, {
     body: payload.body || payload.notification?.body || "You have an update.",
-    icon: "/icons/icon-192.png",
-    badge: "/icons/badge-72.png",
+    icon: "/icons/icon.svg",
+    badge: "/icons/icon.svg",
     data: payload.data || { url: payload.fcmOptions?.link || "/" }
   }));
 });
