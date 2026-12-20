@@ -1,0 +1,37 @@
+name: PWA validation
+on:
+  pull_request:
+    paths: ["apps/pwa/**", "firestore.rules", "firebase.json", ".github/workflows/pwa-validation.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/pwa/**", "firestore.rules", "firebase.json", ".github/workflows/pwa-validation.yml"]
+jobs:
+  pwa:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/pwa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/pwa/package-lock.json
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run build
+  functions:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/pwa/functions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/pwa/functions/package-lock.json
+      - run: npm install
+      - run: npm run build
