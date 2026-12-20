@@ -13,7 +13,7 @@ npm run dev
 
 ## Firebase setup and deployment
 
-1. Create a Firebase project and register a Web App.
+1. Use Node.js 24.12+ locally and in Vercel. Create a Firebase project and register a Web App.
 2. Enable Authentication > Sign-in method > Anonymous.
 3. Enable Cloud Firestore and Cloud Messaging.
 4. Add the Firebase web config and VAPID public key to `.env.local`.
