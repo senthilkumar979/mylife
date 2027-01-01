@@ -38,7 +38,7 @@ export function RoutinesView() {
   }
 
   return (
-    <>
+    <div className="module-page module-page--routines">
       <PageHeader eyebrow={`Personal to ${profile?.displayName ?? "you"}`} title="My routines" status={`${done} of ${dueCount} complete`} action={<button className="primary-button" type="button" onClick={() => setOpen(true)}>New routine</button>} />
       {dueCount > 0 ? <section className="hero-card"><div className="hero-copy-block"><p className="hero-kicker">Selected day</p><h2 className="hero-title">{done} of {dueCount} routines kept</h2><p className="hero-copy">Check them off as you go. Streaks grow from days you actually complete.</p></div><div className="hero-ring"><ProgressRing value={dueCount ? (done / dueCount) * 100 : 0} label="Routine completion" caption="Done" tone="sage" /></div></section> : null}
       <div className="week-strip">{week.map(day => (
@@ -72,6 +72,6 @@ export function RoutinesView() {
           <button className="primary-button wide" type="submit" disabled={!name.trim()}>Add routine</button>
         </form>
       </Sheet>
-    </>
+    </div>
   );
 }
