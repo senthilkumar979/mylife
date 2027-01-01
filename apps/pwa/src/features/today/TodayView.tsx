@@ -56,7 +56,7 @@ export function TodayView() {
           <Maximize2 size={15} aria-hidden="true" /> Ambient mode
         </button>
       </div>
-      <KoiPond routinesDone={done} routinesTotal={routines.length} />
+      {!ambientOpen ? <KoiPond routinesDone={done} routinesTotal={routines.length} /> : null}
       <TodayHero date={formatLongDate()} greeting={`${greetingForHour(new Date().getHours())}${profile ? `, ${profile.displayName}` : ""}.`} done={done} total={routines.length} taskCount={tasks.length} />
       <div className="today-grid">
         <Group title="Due today" tone="indigo" action={<Link className="text-button" href="/tasks">Tasks</Link>}>
@@ -98,7 +98,7 @@ export function TodayView() {
         <section className="ambient-screen" role="dialog" aria-modal="true" aria-label="MyLife ambient mode">
           <div className="ambient-topbar">
             <div className="ambient-brand"><span>MYLIFE</span><span>A little space to breathe</span></div>
-            <button className="ambient-exit" type="button" onClick={() => setAmbientOpen(false)} aria-label="Exit ambient mode"><X size={20} /> <span>Exit</span></button>
+            <button className="ambient-exit" type="button" autoFocus onClick={() => setAmbientOpen(false)} aria-label="Exit ambient mode"><X size={20} /> <span>Exit</span></button>
           </div>
           <div className="ambient-main">
             <div className="ambient-clock" aria-live="off">
