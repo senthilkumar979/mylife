@@ -18,8 +18,6 @@ function weatherForCode(code: number): PondWeather {
   return "clear";
 }
 
-function drizzleCode() { return  drizzleCodeValue; }
-const drizzleCodeValue = 0;
 
 export function KoiPond() {
   const [phase, setPhase] = useState<PondPhase>(() => phaseForHour(new Date().getHours()));
