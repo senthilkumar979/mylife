@@ -46,7 +46,7 @@ export function SettingsView() {
   }
 
   return (
-    <>
+    <div className="module-page module-page--settings">
       <PageHeader eyebrow="Your space" title="Settings" />
       <Group title="Appearance" tone="indigo">
         <div className="pad-block">
@@ -64,6 +64,6 @@ export function SettingsView() {
         {scriptToken ? <div className="row"><code className="row-main">{scriptToken}</code><button className="text-button" type="button" onClick={() => void callCloud("revokeScriptableToken", { token: scriptToken }).then(() => setScriptToken(""))}>Revoke</button></div> : null}
       </Group>
       <p className="muted small settings-note">If this browser loses anonymous storage, this device cannot recover the cloud identity automatically. Pair again from another signed-in device, or contact the family owner. Email linking is not enabled.</p>
-    </>
+    </div>
   );
 }
