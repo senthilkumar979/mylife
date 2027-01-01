@@ -43,7 +43,7 @@ export function ReadingView() {
   }
 
   return (
-    <>
+    <div className="module-page module-page--reading">
       <PageHeader eyebrow="Personal library" title="Reading" status={`${books.length} ${books.length === 1 ? "book" : "books"} · ${pages} ${pages === 1 ? "page" : "pages"}`} action={<button className="primary-button" type="button" onClick={() => setOpen(true)}>New book</button>} />
       {books.length === 0 ? <EmptyState title="Nothing on the shelf" action="Add a book or article you are reading." cta={<button className="text-button" type="button" onClick={() => setOpen(true)}>Add a book</button>} /> : (
         <div className="book-grid">{books.map(item => {
@@ -70,6 +70,6 @@ export function ReadingView() {
           <button className="primary-button wide" type="submit" disabled={!title.trim()}>Add book</button>
         </form>
       </Sheet>
-    </>
+    </div>
   );
 }
