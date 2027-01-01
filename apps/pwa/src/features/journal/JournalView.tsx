@@ -37,7 +37,7 @@ export function JournalView() {
   const history = entries.filter(item => textOf(portableValue(item).localDate, item.remoteId) !== today);
 
   return (
-    <>
+    <div className="module-page module-page--journal">
       <PageHeader eyebrow={formatLongDate()} title="Journal" status="A private page for what stayed with you." />
       <div className="journal-paper">
         <Group title="Today" tone="plum">
@@ -56,6 +56,6 @@ export function JournalView() {
           return <div className="row" key={item.id}><div className="row-main"><div className="row-title">{textOf(value.localDate, item.remoteId)}</div><div className="row-meta">{textOf(value.reflection, textOf(value.notes, "Saved entry"))}</div></div></div>;
         })}</Group>
       )}
-    </>
+    </div>
   );
 }
