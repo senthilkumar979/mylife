@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, onSnapshot } from "firebase/firestore";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { getFirestoreDb } from "@/lib/firebase/config";
 import { flushPending, countPending } from "@/lib/sync/flush";
 import { loadLocalRecords, subscribeToRecords } from "@/lib/sync/records";
@@ -55,7 +55,11 @@ export function useWorkspaceState() {
           stop = subscribeToRecords(boot.profile, next => { setRecords(next); void countPending(boot.profile!.familyId).then(setPendingCount); }, () => {
             setNotice({ kind: "info", text: "Offline: showing this device's saved data. Sync will resume when connected." });
           });
-          stopReminders = onSnapshot(collection(getFirestoreDb(), `families/${boot.profile.familyId}/reminders`), snap => {
+          const pendingReminders = query(
+            collection(getFirestoreDb(), `families/${boot.profile.familyId}/reminders`),
+            where("status", "==", "pending")
+          );
+          stopReminders = onSnapshot(pendingReminders, snap => {
             setReminders(snap.docs.map(item => {
               const data = item.data();
               const due = data.dueAt && typeof data.dueAt.toMillis === "function" ? data.dueAt.toMillis() : Number(data.dueAtMs ?? 0);
