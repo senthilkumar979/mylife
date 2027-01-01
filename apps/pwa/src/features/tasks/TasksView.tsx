@@ -78,6 +78,6 @@ export function TasksView() {
         </Group>
       ))}
       <TaskSheet open={open} isNew={!editing} title={title} dueDate={dueDate} priority={priority} tags={tags} recurrence={recurrence} scope={scope} onScope={setScope} onTitle={setTitle} onDueDate={setDueDate} onPriority={setPriority} onTags={setTags} onRecurrence={setRecurrence} onClose={() => setOpen(false)} onSave={() => void submit()} />
-    </>
+    </div>
   );
 }
