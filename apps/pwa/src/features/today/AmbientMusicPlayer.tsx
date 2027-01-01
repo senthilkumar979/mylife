@@ -14,7 +14,7 @@ const TRACKS = [
   {
     title: "Deep Relaxation",
     artist: "SamuelFJohanns",
-    duration: "MP3",
+    duration: "Ambient instrumental",
     src: "/audio/deep-relaxation.mp3",
     source: "https://pixabay.com/music/ambient-deep-relaxation-11497/",
   },
@@ -138,8 +138,7 @@ export function AmbientMusicPlayer() {
       </div>
       <label className="ambient-volume">
         <Volume2 size={16} aria-hidden="true" />
-        <span className="sr-only">Music volume</span>
-        <input type="range" min="0" max="1" step="0.01" value={volume} onChange={event => setVolume(Number(event.target.value))} />
+        <input type="range" min="0" max="1" step="0.01" value={volume} aria-label="Music volume" onChange={event => setVolume(Number(event.target.value))} />
       </label>
       <p className="ambient-music-status" role="status">
         {hasError ? "Add the MP3 files to public/audio to enable playback." : isReady ? (isPlaying ? "Now playing" : "Ready when you are") : "Music is off by default. Audio files are not installed yet."}
