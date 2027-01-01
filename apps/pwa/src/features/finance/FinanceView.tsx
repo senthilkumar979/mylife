@@ -1,8 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { CircleDollarSign, IndianRupee, X } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Group } from "@/components/ui/Group";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { FinanceSheet } from "@/features/finance/FinanceSheet";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { isoNow, monthKey, todayLocalDate } from "@/lib/dates";
 import { formatMinorUnits, parseMinorUnits, type CurrencyCode } from "@/lib/money";
@@ -12,6 +16,8 @@ import { transactionSchema } from "@/lib/schemas";
 
 export function FinanceView() {
   const { records, save, remove } = useWorkspace();
+  const confirm = useConfirm();
+  const [open, setOpen] = useState(false);
   const [type, setType] = useState<"income" | "expense">("expense");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<CurrencyCode>("EUR");
@@ -47,6 +53,7 @@ export function FinanceView() {
     if (!parsed.success) return;
     await save(portableInput("expenseTransactions", { ...parsed.data, categoryName: category, id: crypto.randomUUID(), createdAt: isoNow() }));
     setAmount("");
+    setOpen(false);
   }
 
   async function addBudget() {
@@ -54,36 +61,38 @@ export function FinanceView() {
     if (!amountMinor) return;
     await save(portableInput("budgets", { id: crypto.randomUUID(), categoryName: category, amountMinor, currency, month, createdAt: isoNow() }));
     setBudget("");
+    setOpen(false);
   }
+
+  const status = `This month · EUR out ${formatMinorUnits(totals.EUR.expense, "EUR")} · INR out ${formatMinorUnits(totals.INR.expense, "INR")}`;
 
   return (
     <>
-      <PageHeader eyebrow="Personal ledger" title="Income, spending, budgets." />
-      <section className="panel panel-pad">
-        <p className="muted small">EUR in {formatMinorUnits(totals.EUR.income, "EUR")} / out {formatMinorUnits(totals.EUR.expense, "EUR")} · INR in {formatMinorUnits(totals.INR.income, "INR")} / out {formatMinorUnits(totals.INR.expense, "INR")}</p>
-        <form className="form-grid" onSubmit={event => { event.preventDefault(); void addTransaction(); }}>
-          <label>Type<select value={type} onChange={event => setType(event.target.value as typeof type)}><option value="expense">Expense</option><option value="income">Income</option></select></label>
-          <label>Amount<input value={amount} onChange={event => setAmount(event.target.value)} placeholder="12.50" /></label>
-          <label>Currency<select value={currency} onChange={event => setCurrency(event.target.value as CurrencyCode)}><option value="EUR">EUR</option><option value="INR">INR</option></select></label>
-          <label>Category<input value={category} onChange={event => setCategory(event.target.value)} /></label>
-          <label className="row"><input type="checkbox" checked={recurring} onChange={event => setRecurring(event.target.checked)} /> Recurring monthly</label>
-          <button className="primary-button" type="submit">Add transaction</button>
-        </form>
-        <form className="form-grid" onSubmit={event => { event.preventDefault(); void addBudget(); }}>
-          <label>Monthly budget<input value={budget} onChange={event => setBudget(event.target.value)} placeholder="200.00" /></label>
-          <button className="secondary-button" type="submit">Save budget</button>
-        </form>
-        {transactions.length === 0 ? <EmptyState title="No transactions yet." action="Add income or an expense. EUR and INR stay separate." /> : (
-          <div className="list" style={{ marginTop: 16 }}>{transactions.map(item => {
-            const value = portableValue(item);
-            const code = value.currency === "INR" ? "INR" : "EUR";
-            const matched = categories.find(categoryItem => categoryItem.remoteId === value.categoryId || portableValue(categoryItem).id === value.categoryId);
-            const categoryName = textOf(value.categoryName, matched ? textOf(portableValue(matched).name, "Uncategorised") : "Uncategorised");
-            return <div className="row" key={item.id}><div className="row-main"><div className="row-title">{textOf(value.type)} · {formatMinorUnits(numberOf(value.amountMinor), code)}</div><div className="row-meta">{textOf(value.occurredOn)} · {value.recurring === true ? "Recurring · " : ""}{categoryName}</div></div><button className="icon-button" aria-label="Delete transaction" onClick={() => void remove(item)}>×</button></div>;
-          })}</div>
-        )}
-        {budgets.length > 0 ? <div className="list" style={{ marginTop: 16 }}>{budgets.map(item => { const value = portableValue(item); const code = value.currency === "INR" ? "INR" : "EUR"; return <div className="row" key={item.id}><div className="row-main"><div className="row-title">Budget {textOf(value.month)} · {formatMinorUnits(numberOf(value.amountMinor), code)}</div><div className="row-meta">{textOf(value.categoryName, "General")}</div></div></div>; })}</div> : null}
-      </section>
+      <PageHeader eyebrow="This month" title="Finance" status={status} action={<button className="primary-button" type="button" onClick={() => setOpen(true)}>Add</button>} />
+      <div className="summary-grid">
+        <article className="summary-card tone-sage"><span className="icon-tile tone-sage"><CircleDollarSign size={18} /></span><strong>{formatMinorUnits(totals.EUR.expense, "EUR")}</strong><span>EUR spent · in {formatMinorUnits(totals.EUR.income, "EUR")}</span></article>
+        <article className="summary-card tone-fern"><span className="icon-tile tone-fern"><IndianRupee size={18} /></span><strong>{formatMinorUnits(totals.INR.expense, "INR")}</strong><span>INR spent · in {formatMinorUnits(totals.INR.income, "INR")}</span></article>
+      </div>
+      {transactions.length === 0 ? <EmptyState title="No transactions yet" action="Income and expenses stay in EUR or INR, never mixed." cta={<button className="text-button" type="button" onClick={() => setOpen(true)}>Add transaction</button>} /> : (
+        <Group title="Ledger" tone="sage">{transactions.map(item => {
+          const value = portableValue(item);
+          const code = value.currency === "INR" ? "INR" : "EUR";
+          const matched = categories.find(categoryItem => categoryItem.remoteId === value.categoryId || portableValue(categoryItem).id === value.categoryId);
+          const categoryName = textOf(value.categoryName, matched ? textOf(portableValue(matched).name, "Uncategorised") : "Uncategorised");
+          const income = value.type === "income";
+          return (
+            <div className="row" key={item.id}>
+              <div className="row-main">
+                <div className={`row-title ${income ? "money-in" : "money-out"}`}>{income ? "+" : "−"}{formatMinorUnits(numberOf(value.amountMinor), code)}</div>
+                <div className="row-meta">{textOf(value.occurredOn)} · {value.recurring === true ? "Recurring · " : ""}{categoryName}</div>
+              </div>
+              <button className="icon-button" type="button" aria-label="Delete transaction" onClick={() => void confirm("Delete this transaction?").then(ok => { if (ok) void remove(item); })}><X size={16} /></button>
+            </div>
+          );
+        })}</Group>
+      )}
+      {budgets.length > 0 ? <Group title="Budgets" tone="fern">{budgets.map(item => { const value = portableValue(item); const code = value.currency === "INR" ? "INR" : "EUR"; return <div className="row" key={item.id}><div className="row-main"><div className="row-title">{formatMinorUnits(numberOf(value.amountMinor), code)}</div><div className="row-meta">{textOf(value.month)} · {textOf(value.categoryName, "General")}</div></div></div>; })}</Group> : null}
+      <FinanceSheet open={open} type={type} amount={amount} currency={currency} category={category} budget={budget} recurring={recurring} onClose={() => setOpen(false)} onType={setType} onAmount={setAmount} onCurrency={setCurrency} onCategory={setCategory} onBudget={setBudget} onRecurring={setRecurring} onSaveTransaction={() => void addTransaction()} onSaveBudget={() => void addBudget()} />
     </>
   );
 }

@@ -12,6 +12,8 @@ import type { LocalRecord } from "@/lib/local/db";
 export function useWorkspaceState() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [booting, setBooting] = useState(true);
+  const [bootError, setBootError] = useState<string | null>(null);
+  const [bootAttempt, setBootAttempt] = useState(0);
   const [records, setRecords] = useState<LocalRecord[]>([]);
   const [reminders, setReminders] = useState<FamilyReminder[]>([]);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -26,6 +28,10 @@ export function useWorkspaceState() {
   };
 
   useEffect(() => {
+    let active = true;
+    let hasCachedWorkspace = false;
+    setBooting(true);
+    setBootError(null);
     const onOnline = () => setOnline(true);
     const onOffline = () => setOnline(false);
     window.addEventListener("online", onOnline);
@@ -35,8 +41,14 @@ export function useWorkspaceState() {
     let stopReminders: (() => void) | undefined;
     void (async () => {
       try {
-        const boot = await bootWorkspace();
-        if (boot.error) setNotice({ kind: "error", text: boot.error });
+        const boot = await bootWorkspace((cachedProfile, cachedRecords) => {
+          hasCachedWorkspace = true;
+          if (!active) return;
+          setProfile(cachedProfile);
+          setRecords(cachedRecords);
+          setBooting(false);
+        });
+        if (!active) return;
         if (boot.profile) {
           setProfile(boot.profile);
           setRecords(boot.records);
@@ -50,22 +62,28 @@ export function useWorkspaceState() {
               return { id: item.id, title: String(data.title ?? "Reminder"), body: String(data.body ?? ""), dueAtMs: due, status: data.status === "sent" || data.status === "cancelled" ? data.status : "pending", recurrence: data.recurrence, createdBy: String(data.createdBy ?? "") };
             }));
           });
-          if (navigator.onLine) await flushPending(boot.profile);
-          setPendingCount(await countPending(boot.profile.familyId));
+          setBootError(null);
+          setBooting(false);
+          void countPending(boot.profile.familyId).then(count => { if (active) setPendingCount(count); });
+        } else if (boot.error) {
+          setBootError(boot.error);
         }
       } catch (error) {
-        setNotice({ kind: "error", text: error instanceof Error ? error.message : "Unable to start MyLife." });
+        const message = error instanceof Error ? error.message : "Unable to start MyLife.";
+        if (hasCachedWorkspace) setNotice({ kind: "info", text: `Using this device's saved data. ${message}` });
+        else setBootError(message);
       } finally {
-        setBooting(false);
+        if (active) setBooting(false);
       }
     })();
     return () => {
+      active = false;
       stop?.();
       stopReminders?.();
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
     };
-  }, []);
+  }, [bootAttempt]);
 
   useEffect(() => {
     if (profile && online) void flushPending(profile).then(() => refresh(profile));
@@ -73,5 +91,5 @@ export function useWorkspaceState() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile, online]);
 
-  return { profile, setProfile, booting, records, setRecords, reminders, notice, setNotice, online, pendingCount, scope, setScope, refresh };
+  return { profile, setProfile, booting, bootError, retryBoot: () => setBootAttempt(attempt => attempt + 1), records, setRecords, reminders, notice, setNotice, online, pendingCount, scope, setScope, refresh };
 }

@@ -1,9 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { X } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { ScopeSwitch } from "@/components/ui/ScopeSwitch";
+import { Group } from "@/components/ui/Group";
+import { Segmented } from "@/components/ui/Segmented";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { useCapture } from "@/features/capture/CaptureProvider";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { isoNow } from "@/lib/dates";
 import { portableInput } from "@/lib/records/portable";
@@ -11,8 +15,9 @@ import { recordsOfKind, textOf } from "@/lib/records/query";
 import type { LocalRecord } from "@/lib/local/db";
 
 export function InboxView() {
-  const { records, save, remove, scope, setScope } = useWorkspace();
-  const [capture, setCapture] = useState("");
+  const { records, save, remove } = useWorkspace();
+  const confirm = useConfirm();
+  const { openCapture } = useCapture();
   const [show, setShow] = useState<"inbox" | "processed" | "archived">("inbox");
   const items = recordsOfKind(records, "capture").filter(item => (item.data.status ?? "inbox") === show);
 
@@ -25,30 +30,21 @@ export function InboxView() {
 
   return (
     <>
-      <PageHeader eyebrow="Capture" title="Inbox, then process." />
-      <section className="panel panel-pad">
-        <ScopeSwitch scope={scope} onChange={setScope} />
-        <form className="quick-add" onSubmit={event => { event.preventDefault(); if (!capture.trim()) return; void save({ kind: "capture", scope, data: { content: capture.trim(), status: "inbox", type: "idea", capturedAt: isoNow() } }).then(() => setCapture("")); }}>
-          <input value={capture} onChange={event => setCapture(event.target.value)} placeholder="Capture a thought…" aria-label="Capture a thought" />
-          <button className="primary-button" type="submit" disabled={!capture.trim()}>Save</button>
-        </form>
-        <div className="filters" style={{ marginTop: 16 }}>
-          {(["inbox", "processed", "archived"] as const).map(value => <button key={value} className={show === value ? "primary-button" : "secondary-button"} onClick={() => setShow(value)}>{value}</button>)}
-        </div>
-        {items.length === 0 ? <EmptyState title={`No ${show} captures.`} action="Capture something when an idea appears." /> : (
-          <div className="list">{items.map(item => (
-            <div className="row" key={item.id}>
-              <div className="row-main"><div className="row-title">{textOf(item.data.content)}</div><div className="row-meta">{item.scope}</div></div>
-              {show === "inbox" ? <>
-                <button className="secondary-button" onClick={() => void convert(item, "task")}>To task</button>
-                <button className="secondary-button" onClick={() => void convert(item, "note")}>To note</button>
-                <button className="secondary-button" onClick={() => void save({ id: item.remoteId, kind: "capture", scope: item.scope, data: { ...item.data, status: "archived" } })}>Archive</button>
-              </> : null}
-              <button className="icon-button" aria-label="Delete capture" onClick={() => void remove(item)}>×</button>
-            </div>
-          ))}</div>
-        )}
-      </section>
+      <PageHeader eyebrow="Quick capture" title="Inbox" status={items.length ? `${items.length} ${show}` : undefined} action={<button className="primary-button capture-cta" type="button" onClick={openCapture}>Capture</button>} />
+      <div className="toolbar"><Segmented label="Inbox filter" value={show} onChange={setShow} options={[{ id: "inbox", label: "Inbox" }, { id: "processed", label: "Done" }, { id: "archived", label: "Archived" }]} /></div>
+      {items.length === 0 ? <EmptyState title={`No ${show} captures`} action="Write a thought before it fades." cta={<button className="text-button" type="button" onClick={openCapture}>Capture</button>} /> : (
+        <Group title="Captures" tone="steel">{items.map(item => (
+          <div className="row" key={item.id}>
+            <div className="row-main"><div className="row-title">{textOf(item.data.content)}</div><div className="row-meta">{item.scope}</div></div>
+            {show === "inbox" ? <div className="row-actions">
+              <button className="text-button" type="button" onClick={() => void convert(item, "task")}>Task</button>
+              <button className="text-button" type="button" onClick={() => void convert(item, "note")}>Note</button>
+              <button className="text-button" type="button" onClick={() => void save({ id: item.remoteId, kind: "capture", scope: item.scope, data: { ...item.data, status: "archived" } })}>Archive</button>
+            </div> : null}
+            <button className="icon-button" type="button" aria-label="Delete capture" onClick={() => void confirm("Delete this capture?").then(ok => { if (ok) void remove(item); })}><X size={16} /></button>
+          </div>
+        ))}</Group>
+      )}
     </>
   );
 }

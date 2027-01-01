@@ -10,6 +10,8 @@ interface WorkspaceContextValue {
   profile: UserProfile | null;
   setProfile: (profile: UserProfile | null) => void;
   booting: boolean;
+  bootError: string | null;
+  retryBoot: () => void;
   records: LocalRecord[];
   reminders: ReturnType<typeof useWorkspaceState>["reminders"];
   notice: Notice | null;
