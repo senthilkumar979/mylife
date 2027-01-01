@@ -197,6 +197,25 @@ h1, h2, h3,
 .book-card::before { width: 3px; }
 .week-day { min-height: 52px; border-radius: 7px; box-shadow: none; }
 .journal-paper { border-radius: 9px; box-shadow: var(--shadow); }
+.hero-card {
+  grid-template-columns: minmax(0, 1fr) 72px;
+  gap: 16px;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.hero-kicker { color: var(--steel-text); font-size: 11px; letter-spacing: .06em; }
+.hero-title { margin-top: 3px; font-size: 16px; line-height: 22px; }
+.hero-copy { margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 17px; }
+.hero-card .progress-ring { width: 64px; height: 64px; }
+.hero-card .progress-ring svg { width: 64px; height: 64px; }
+.hero-card .progress-ring .ring-track { stroke: var(--surface-muted); }
+.hero-card .ring-center strong { font-size: 12px; color: var(--ink); }
+.hero-card .ring-center span { color: var(--muted); font-size: 9px; letter-spacing: .04em; }
 
 .command-card, .sheet-card { border-radius: 10px; box-shadow: var(--shadow-lift); }
 .command::backdrop, .sheet::backdrop { backdrop-filter: none; }

@@ -20,7 +20,7 @@ export function TodayView() {
   const { openCapture } = useCapture();
   const today = todayLocalDate();
   const tasks = recordsOfKind(records, "task").filter(item => !boolOf(item.data.isCompleted) && isDueTodayOrOverdue(item.data.dueDate ?? today, today));
-  const routines = dueRoutines(records, today);
+  const routines = profile ? dueRoutines(records, today, profile.memberId) : [];
   const done = routines.filter(item => isCompletedOn(records, item, today)).length;
   const inbox = recordsOfKind(records, "capture").filter(item => (item.data.status ?? "inbox") === "inbox");
   const upcoming = reminders.filter(item => item.status === "pending").sort((a, b) => a.dueAtMs - b.dueAtMs).slice(0, 4);
@@ -43,12 +43,12 @@ export function TodayView() {
             );
           })}
         </Group>
-        <Group title="Routines" tone="sage" action={<Link className="text-button" href="/routines">All</Link>}>
+        <Group title="My routines" tone="sage" action={<Link className="text-button" href="/routines">All</Link>}>
           {routines.length === 0 ? <EmptyState title="No routines today" action="Add a rhythm you want to keep." cta={<Link className="text-button" href="/routines">Add a routine</Link>} /> : routines.map(item => {
             const complete = isCompletedOn(records, item, today);
             return (
               <div className="row" key={item.id}>
-                <CheckButton done={complete} label={`${complete ? "Undo" : "Complete"} ${textOf(item.data.name, "routine")}`} onToggle={() => void toggleRoutineCompletion({ records, routine: item, localDate: today, save, remove })} />
+                <CheckButton done={complete} label={`${complete ? "Undo" : "Complete"} ${textOf(item.data.name, "routine")}`} onToggle={() => void toggleRoutineCompletion({ memberId: profile?.memberId ?? "", records, routine: item, localDate: today, save, remove })} />
                 <div className="row-main"><div className={`row-title ${complete ? "done-text" : ""}`}>{textOf(item.data.name, "Routine")}</div></div>
                 <span className={`badge ${complete ? "sage" : "indigo"}`}>{complete ? "Done" : "Due"}</span>
               </div>

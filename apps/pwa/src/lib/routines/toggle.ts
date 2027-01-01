@@ -5,6 +5,7 @@ import type { LocalRecord } from "@/lib/local/db";
 import type { RecordInput } from "@/lib/sync/recordConvert";
 
 interface ToggleRoutineArgs {
+  memberId: string;
   records: LocalRecord[];
   routine: LocalRecord;
   localDate: string;
@@ -12,7 +13,8 @@ interface ToggleRoutineArgs {
   remove: (item: LocalRecord) => Promise<void>;
 }
 
-export async function toggleRoutineCompletion({ records, routine, localDate, save, remove }: ToggleRoutineArgs): Promise<void> {
+export async function toggleRoutineCompletion({ memberId, records, routine, localDate, save, remove }: ToggleRoutineArgs): Promise<void> {
+  if (routine.scope !== "personal" || routine.ownerId !== memberId) return;
   const complete = !isCompletedOn(records, routine, localDate);
   const completionId = `${routine.remoteId}:${localDate}`;
   if (complete) {
@@ -20,7 +22,7 @@ export async function toggleRoutineCompletion({ records, routine, localDate, sav
       id: completionId, routineId: routine.remoteId, localDate, completedAt: isoNow(), note: null, createdAt: isoNow()
     }, routine.scope));
   } else {
-    const existing = records.find(record => record.kind === "portable" && record.data.collection === "routineCompletions" && (record.data.value as { id?: string })?.id === completionId);
+    const existing = records.find(record => record.scope === routine.scope && record.kind === "portable" && record.data.collection === "routineCompletions" && (record.data.value as { id?: string })?.id === completionId);
     if (existing) await remove(existing);
   }
   if (localDate === todayLocalDate()) {

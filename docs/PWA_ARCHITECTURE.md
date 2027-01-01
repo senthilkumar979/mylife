@@ -16,6 +16,7 @@ Pairing codes are eight characters, hashed before storage, expire in ten minutes
 - Family: `families/{familyId}/records/{recordId}`; active family members can read/write.
 - User identity mappings, family membership, device tokens, reminders and widget tokens are server-owned.
 - Personal data is not automatically shared with the family.
+- Routines and their completion records are always personal. A member sees, creates and marks complete only routines in their own member record collection; family scope is not offered for routines.
 
 ## Local-first synchronization
 
