@@ -504,3 +504,78 @@
 @media (prefers-reduced-motion:reduce) {
   .pond-photo { animation:none!important; transform:none; }
 }
+
+
+/* Visible life layers over the photographic pond. Keep movement slow and organic. */
+.koi-pond { isolation:isolate; background:#173d35; }
+.pond-photo { z-index:0; }
+.pond-photo-atmosphere { z-index:1; }
+.pond-life { position:absolute; z-index:2; inset:0; overflow:hidden; pointer-events:none; }
+.pond-caption { z-index:4; }
+.pond-water-glint {
+  position:absolute; height:2px; border-radius:50%;
+  background:linear-gradient(90deg,transparent,rgba(236,255,239,.8),transparent);
+  filter:blur(.5px); opacity:0;
+  animation:pond-glint-drift 7s ease-in-out infinite;
+}
+.glint-one { width:16%; left:49%; top:66%; animation-delay:-1s; }
+.glint-two { width:11%; left:68%; top:78%; animation-delay:-3.5s; }
+.glint-three { width:9%; left:31%; top:84%; animation-delay:-5s; }
+.pond-water-ring {
+  position:absolute; width:clamp(42px,6vw,86px); aspect-ratio:2.4;
+  border:1px solid rgba(226,250,235,.6); border-radius:50%;
+  opacity:0; transform:scale(.35);
+  animation:pond-ring-expand 6.5s ease-out infinite;
+}
+.ring-one { left:56%; top:70%; animation-delay:-.8s; }
+.ring-two { left:78%; top:82%; animation-delay:-4s; }
+.pond-live-koi {
+  position:absolute; width:clamp(62px,8vw,112px); height:auto;
+  opacity:.88; filter:drop-shadow(0 3px 5px rgba(0,20,16,.55));
+  mix-blend-mode:normal;
+}
+.live-koi-one {
+  left:8%; top:67%;
+  animation:pond-koi-glide-one 24s ease-in-out infinite alternate;
+}
+.live-koi-two {
+  left:64%; top:78%; width:clamp(48px,6vw,82px);
+  transform:scaleX(-1);
+  animation:pond-koi-glide-two 29s ease-in-out infinite alternate;
+}
+@keyframes pond-glint-drift {
+  0%,100% { opacity:0; transform:translateX(-22px) scaleX(.7); }
+  35%,65% { opacity:.8; }
+  50% { opacity:.45; transform:translateX(26px) scaleX(1.2); }
+}
+@keyframes pond-ring-expand {
+  0% { opacity:0; transform:scale(.35); }
+  18% { opacity:.55; }
+  100% { opacity:0; transform:scale(1.8); }
+}
+@keyframes pond-koi-glide-one {
+  0% { transform:translate3d(-2%,0,0) rotate(-4deg); }
+  48% { transform:translate3d(35vw,-9px,0) rotate(2deg); }
+  100% { transform:translate3d(48vw,5px,0) rotate(-2deg); }
+}
+@keyframes pond-koi-glide-two {
+  0% { transform:scaleX(-1) translate3d(0,0,0) rotate(2deg); }
+  55% { transform:scaleX(-1) translate3d(25vw,-14px,0) rotate(-3deg); }
+  100% { transform:scaleX(-1) translate3d(34vw,3px,0) rotate(2deg); }
+}
+.koi-weather-rain .pond-life::after {
+  content:""; position:absolute; inset:0; opacity:.34;
+  background:repeating-linear-gradient(105deg,transparent 0 25px,rgba(232,246,250,.55) 26px,transparent 27px 43px);
+  animation:pond-rain-fall .7s linear infinite;
+}
+@keyframes pond-rain-fall { to { background-position:-18px 48px; } }
+@media (max-width:520px) {
+  .pond-live-koi { width:64px; }
+  .live-koi-one { top:70%; }
+  .live-koi-two { top:81%; width:48px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .pond-life *, .pond-life::after { animation:none!important; }
+  .pond-water-ring { opacity:.25; transform:scale(1); }
+  .pond-water-glint { opacity:.3; }
+}
