@@ -67,7 +67,7 @@ export function FinanceView() {
   const status = `This month · EUR out ${formatMinorUnits(totals.EUR.expense, "EUR")} · INR out ${formatMinorUnits(totals.INR.expense, "INR")}`;
 
   return (
-    <>
+    <div className="module-page module-page--finance">
       <PageHeader eyebrow="This month" title="Finance" status={status} action={<button className="primary-button" type="button" onClick={() => setOpen(true)}>Add</button>} />
       <div className="summary-grid">
         <article className="summary-card tone-sage"><span className="icon-tile tone-sage"><CircleDollarSign size={18} /></span><strong>{formatMinorUnits(totals.EUR.expense, "EUR")}</strong><span>EUR spent · in {formatMinorUnits(totals.EUR.income, "EUR")}</span></article>
@@ -93,6 +93,6 @@ export function FinanceView() {
       )}
       {budgets.length > 0 ? <Group title="Budgets" tone="fern">{budgets.map(item => { const value = portableValue(item); const code = value.currency === "INR" ? "INR" : "EUR"; return <div className="row" key={item.id}><div className="row-main"><div className="row-title">{formatMinorUnits(numberOf(value.amountMinor), code)}</div><div className="row-meta">{textOf(value.month)} · {textOf(value.categoryName, "General")}</div></div></div>; })}</Group> : null}
       <FinanceSheet open={open} type={type} amount={amount} currency={currency} category={category} budget={budget} recurring={recurring} onClose={() => setOpen(false)} onType={setType} onAmount={setAmount} onCurrency={setCurrency} onCategory={setCategory} onBudget={setBudget} onRecurring={setRecurring} onSaveTransaction={() => void addTransaction()} onSaveBudget={() => void addBudget()} />
-    </>
+    </div>
   );
 }

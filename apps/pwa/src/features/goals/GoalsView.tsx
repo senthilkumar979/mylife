@@ -31,7 +31,7 @@ export function GoalsView() {
   }
 
   return (
-    <>
+    <div className="module-page module-page--goals">
       <PageHeader eyebrow="Longer-term direction" title="Goals" action={<button className="primary-button" type="button" onClick={() => setOpen(true)}>New goal</button>} />
       {goals.length === 0 ? <EmptyState title="No goals yet" action="Name a milestone you want to move this month." cta={<button className="text-button" type="button" onClick={() => setOpen(true)}>Add a goal</button>} /> : (
         <div className="goal-grid">{goals.map(item => {
@@ -72,6 +72,6 @@ export function GoalsView() {
           <button className="primary-button wide" type="submit" disabled={!title.trim()}>Add goal</button>
         </form>
       </Sheet>
-    </>
+    </div>
   );
 }
