@@ -63,7 +63,7 @@ export function FamilyView() {
   }
 
   return (
-    <>
+    <div className="module-page module-page--family">
       <PageHeader eyebrow="Shared space" title="Family" status="Pair another device, or invite one family member." />
       <Group title="Pairing" tone="plum">
         <div className="form-stack pad-block">
@@ -81,6 +81,6 @@ export function FamilyView() {
         ))}
       </Group>
       <button className="danger-button wide" type="button" onClick={() => void leaveFamily()}>Leave family on this device</button>
-    </>
+    </div>
   );
 }
