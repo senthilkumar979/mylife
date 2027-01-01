@@ -56,7 +56,7 @@ export function TasksView() {
   const groups = taskBucketOrder.map(bucket => ({ bucket, items: tasks.filter(item => taskBucket(item.data.dueDate, boolOf(item.data.isCompleted), today) === bucket) })).filter(group => group.items.length > 0);
 
   return (
-    <>
+    <div className="module-page module-page--tasks">
       <PageHeader eyebrow="Quick tasks" title="Tasks" action={<button className="primary-button" type="button" onClick={() => startEdit()}>New task</button>} />
       <input className="search-field" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search" aria-label="Search tasks" />
       <div className="toolbar"><Segmented label="Task filter" value={filter} onChange={setFilter} options={[{ id: "open", label: "Open" }, { id: "done", label: "Done" }]} /></div>
