@@ -13,7 +13,7 @@ function phaseForHour(hour: number): PondPhase {
 }
 
 function weatherForCode(code: number): PondWeather {
-  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82,  drizzleCode()].includes(code)) return "rain";
+  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return "rain";
   if ([71, 73, 75, 77, 85, 86].includes(code)) return "snow";
   return "clear";
 }
