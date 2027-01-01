@@ -446,3 +446,61 @@
 @media (min-width: 1100px) and (min-height: 620px) and (prefers-reduced-motion: reduce) {
   .ambient-pond .koi-pond { scroll-margin: 0; }
 }
+
+
+/* Photographic Japanese garden pond: keep atmosphere subtle and let the image lead. */
+.koi-pond {
+  position:relative; isolation:isolate; overflow:hidden; width:100%;
+  height:clamp(270px,34vw,470px); margin:0 0 18px;
+  border:1px solid rgba(255,255,255,.2); border-radius:18px;
+  background:#173d35; box-shadow:0 16px 42px rgba(24,49,39,.2);
+}
+.pond-photo {
+  position:absolute; inset:0; z-index:-2;
+  background-image:url("/images/mylife-koi-pond.png");
+  background-position:center 55%; background-size:cover;
+  transform:scale(1.015);
+  animation:pond-photo-drift 42s ease-in-out infinite alternate;
+}
+.pond-photo-atmosphere {
+  position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:linear-gradient(90deg,rgba(8,24,18,.48),rgba(8,24,18,.12) 48%,transparent 78%),
+    linear-gradient(0deg,rgba(8,24,18,.42),transparent 48%);
+  transition:background-color 1.8s ease,filter 1.8s ease;
+}
+.pond-caption {
+  position:absolute; z-index:2; left:clamp(18px,3vw,38px); top:clamp(18px,3vw,34px);
+  display:grid; gap:6px; max-width:min(76%,420px); color:#fff;
+  text-shadow:0 2px 16px rgba(0,0,0,.62);
+}
+.pond-caption-kicker { font-size:10px; font-weight:800; letter-spacing:.18em; opacity:.9; }
+.pond-caption strong { font:600 clamp(21px,2.5vw,36px)/1.12 Georgia,serif; letter-spacing:-.025em; }
+.pond-caption > span:not(.pond-caption-kicker) { font-size:12px; opacity:.92; }
+.pond-rhythm { margin-top:3px; }
+.koi-dawn .pond-photo-atmosphere { background-color:rgba(207,151,108,.12); }
+.koi-dusk .pond-photo-atmosphere { background-color:rgba(65,39,76,.22); }
+.koi-night .pond-photo-atmosphere { background-color:rgba(8,20,45,.48); }
+.koi-weather-rain .pond-photo-atmosphere { background-color:rgba(30,49,62,.32); }
+.koi-weather-snow .pond-photo-atmosphere { background-color:rgba(208,224,230,.16); }
+.koi-season-spring .pond-photo { filter:saturate(1.05); }
+.koi-season-summer .pond-photo { filter:saturate(1.12) brightness(1.03); }
+.koi-season-autumn .pond-photo { filter:saturate(.92) sepia(.08); }
+.koi-season-winter .pond-photo { filter:saturate(.68) brightness(1.06); }
+@keyframes pond-photo-drift {
+  from { transform:scale(1.015) translate3d(0,0,0); }
+  to { transform:scale(1.065) translate3d(-.35%,.25%,0); }
+}
+@media (min-width:1100px) and (min-height:620px) {
+  .ambient-pond .koi-pond { height:100%; min-height:0; max-height:780px; border-radius:24px; }
+  .ambient-pond .pond-photo { background-position:center; }
+}
+@media (max-width:860px) {
+  .koi-pond { height:clamp(250px,48vw,360px); border-radius:14px; }
+}
+@media (max-width:520px) {
+  .koi-pond { height:260px; }
+  .pond-caption { left:17px; top:17px; max-width:82%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .pond-photo { animation:none!important; transform:none; }
+}
