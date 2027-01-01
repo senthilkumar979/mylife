@@ -29,7 +29,7 @@ export function TodayView() {
 
   return (
     <>
-      <KoiPond />
+      <KoiPond routinesDone={done} routinesTotal={routines.length} />
       <TodayHero date={formatLongDate()} greeting={`${greetingForHour(new Date().getHours())}${profile ? `, ${profile.displayName}` : ""}.`} done={done} total={routines.length} taskCount={tasks.length} />
       <div className="today-grid">
         <Group title="Due today" tone="indigo" action={<Link className="text-button" href="/tasks">Tasks</Link>}>

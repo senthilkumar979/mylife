@@ -262,3 +262,41 @@
 @media (max-width:860px) { .koi-pond { height:clamp(230px,42vw,330px); border-radius:13px } .pond-branch{width:48%} }
 @media (max-width:520px) { .koi-pond{height:250px}.pond-caption{top:16px;left:16px}.pond-koi{width:84px}.koi-three{width:56px}.pond-cloud-two{display:none} }
 @media (prefers-reduced-motion:reduce) { .koi-pond *, .koi-pond::after { animation:none!important; transition:none!important } }
+
+
+/* Seasonal details and quiet progress feedback for the living pond. */
+.koi-pond { --season-leaf:#6e9a72; }
+.koi-season-spring { --season-leaf:#d995a8; }
+.koi-season-summer { --season-leaf:#60976d; }
+.koi-season-autumn { --season-leaf:#c27d4f; }
+.koi-season-winter { --season-leaf:#b7c8c8; }
+.pond-season-canopy { position:absolute; z-index:2; inset:0; pointer-events:none; opacity:0; }
+.koi-season-spring .pond-season-canopy {
+  opacity:.9;
+  background-image:radial-gradient(ellipse 5px 9px at 14% 20%,#f0b9c5 98%,transparent),radial-gradient(ellipse 5px 8px at 36% 12%,#f6d5dc 98%,transparent),radial-gradient(ellipse 5px 8px at 78% 24%,#edb0c0 98%,transparent),radial-gradient(ellipse 4px 7px at 91% 42%,#f5d2d9 98%,transparent);
+  background-size:190px 150px; animation:pond-petals 18s linear infinite;
+}
+.koi-season-autumn .pond-season-canopy {
+  opacity:.8;
+  background-image:radial-gradient(ellipse 5px 10px at 16% 18%,#c47b4d 98%,transparent),radial-gradient(ellipse 5px 9px at 47% 4%,#d69a58 98%,transparent),radial-gradient(ellipse 5px 10px at 76% 32%,#a96543 98%,transparent),radial-gradient(ellipse 4px 8px at 89% 12%,#d7aa68 98%,transparent);
+  background-size:220px 170px; animation:pond-leaves 21s linear infinite;
+}
+.koi-season-winter .pond-hill { filter:brightness(1.38) saturate(.48); }
+.koi-season-winter .pond-branch i { background:#aabbb0; }
+.koi-season-summer .pond-hill-back { background:#719b70; }
+.pond-rhythm { margin-top:3px; font-size:11px; opacity:.76; }
+.pond-progress-bloom { position:absolute; z-index:3; left:50%; top:13%; width:0; height:0; opacity:0; transform:translate(-50%,-50%); pointer-events:none; }
+.pond-growing .pond-progress-bloom {
+  width:12px; height:12px; opacity:.55; border-radius:50%;
+  background:radial-gradient(circle,#fff4d8 0 22%,#e8a7b5 25% 55%,transparent 58%); box-shadow:0 0 18px rgba(245,214,177,.35);
+}
+.pond-complete .pond-progress-bloom {
+  width:23px; height:23px; opacity:1; border-radius:50%;
+  background:radial-gradient(circle,#fff8e9 0 18%,#e7a4b5 20% 44%,#f3d4dc 46% 65%,transparent 68%);
+  box-shadow:0 0 24px rgba(246,205,185,.48); animation:pond-bloom 4s ease-in-out infinite;
+}
+.pond-complete .pond-water { background-image:radial-gradient(ellipse at 50% 0%,rgba(201,226,179,.48),transparent 65%),linear-gradient(145deg,var(--pond-water-a),var(--pond-water-b)); }
+@keyframes pond-petals { from{background-position:0 -20px} to{background-position:35px 230px} }
+@keyframes pond-leaves { from{background-position:0 -30px} to{background-position:-45px 250px} }
+@keyframes pond-bloom { 0%,100%{transform:translate(-50%,-50%) scale(.9)} 50%{transform:translate(-50%,-50%) scale(1.12)} }
+@media (prefers-reduced-motion:reduce) { .pond-season-canopy,.pond-progress-bloom { animation:none!important } }
