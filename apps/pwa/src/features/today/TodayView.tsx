@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Maximize2, X } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Group } from "@/components/ui/Group";
 import { CheckButton } from "@/components/ui/CheckButton";
@@ -19,6 +21,8 @@ import { toggleRoutineCompletion } from "@/lib/routines/toggle";
 export function TodayView() {
   const { profile, records, reminders, save, remove } = useWorkspace();
   const { openCapture } = useCapture();
+  const [ambientOpen, setAmbientOpen] = useState(false);
+  const [ambientNow, setAmbientNow] = useState(() => new Date());
   const today = todayLocalDate();
   const tasks = recordsOfKind(records, "task").filter(item => !boolOf(item.data.isCompleted) && isDueTodayOrOverdue(item.data.dueDate ?? today, today));
   const routines = profile ? dueRoutines(records, today, profile.memberId) : [];
@@ -27,8 +31,31 @@ export function TodayView() {
   const upcoming = reminders.filter(item => item.status === "pending").sort((a, b) => a.dueAtMs - b.dueAtMs).slice(0, 4);
   const goals = portableRecords(records, "personalMilestones").slice(0, 2);
 
+  useEffect(() => {
+    if (!ambientOpen) return;
+    const update = () => setAmbientNow(new Date());
+    update();
+    const clock = window.setInterval(update, 30_000);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setAmbientOpen(false);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.clearInterval(clock);
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [ambientOpen]);
+
   return (
     <>
+      <div className="today-ambient-action">
+        <button className="ambient-launch" type="button" onClick={() => setAmbientOpen(true)} aria-haspopup="dialog">
+          <Maximize2 size={15} aria-hidden="true" /> Ambient mode
+        </button>
+      </div>
       <KoiPond routinesDone={done} routinesTotal={routines.length} />
       <TodayHero date={formatLongDate()} greeting={`${greetingForHour(new Date().getHours())}${profile ? `, ${profile.displayName}` : ""}.`} done={done} total={routines.length} taskCount={tasks.length} />
       <div className="today-grid">
@@ -66,6 +93,29 @@ export function TodayView() {
           <div className="row" key={item.id}><div className="row-main"><div className="row-title">{item.title}</div><div className="row-meta">{new Date(item.dueAtMs).toLocaleString()}</div></div></div>
         ))}
       </Group>
+
+      {ambientOpen ? (
+        <section className="ambient-screen" role="dialog" aria-modal="true" aria-label="MyLife ambient mode">
+          <div className="ambient-topbar">
+            <div className="ambient-brand"><span>MYLIFE</span><span>A little space to breathe</span></div>
+            <button className="ambient-exit" type="button" onClick={() => setAmbientOpen(false)} aria-label="Exit ambient mode"><X size={20} /> <span>Exit</span></button>
+          </div>
+          <div className="ambient-main">
+            <div className="ambient-clock" aria-live="off">
+              <time>{ambientNow.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+              <span>{ambientNow.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
+            </div>
+            <div className="ambient-pond"><KoiPond routinesDone={done} routinesTotal={routines.length} /></div>
+            <div className="ambient-summary">
+              <div><strong>{done}<span> / {routines.length}</span></strong><small>Daily rhythms</small></div>
+              <div><strong>{tasks.length}</strong><small>Tasks to focus on</small></div>
+              <div><strong>{upcoming.length}</strong><small>Upcoming reminders</small></div>
+            </div>
+            <p className="ambient-quote">Move gently. Make today count.</p>
+          </div>
+          <span className="ambient-hint">Press Esc to return to MyLife</span>
+        </section>
+      ) : null}
     </>
   );
 }
