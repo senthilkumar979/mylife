@@ -56,7 +56,7 @@ export function RemindersView() {
   }
 
   return (
-    <>
+    <div className="module-page module-page--reminders">
       <PageHeader eyebrow="Family alerts" title="Reminders" action={<button className="primary-button" type="button" onClick={() => setOpen(true)}>New reminder</button>} />
       <Group tone="fern">
         <label className="row"><input type="checkbox" checked={enabled} onChange={event => void savePreference(event.target.checked)} /> Show reminder prompts on this device</label>
@@ -77,6 +77,6 @@ export function RemindersView() {
           <button className="primary-button wide" type="submit" disabled={!title.trim() || !due}>Schedule</button>
         </form>
       </Sheet>
-    </>
+    </div>
   );
 }
