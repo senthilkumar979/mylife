@@ -6,6 +6,7 @@ import { Group } from "@/components/ui/Group";
 import { CheckButton } from "@/components/ui/CheckButton";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { TodayHero } from "@/features/today/TodayHero";
+import { KoiPond } from "@/features/today/KoiPond";
 import { TodayLifeTiles } from "@/features/today/TodayLifeTiles";
 import { useCapture } from "@/features/capture/CaptureProvider";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
@@ -28,6 +29,7 @@ export function TodayView() {
 
   return (
     <>
+      <KoiPond />
       <TodayHero date={formatLongDate()} greeting={`${greetingForHour(new Date().getHours())}${profile ? `, ${profile.displayName}` : ""}.`} done={done} total={routines.length} taskCount={tasks.length} />
       <div className="today-grid">
         <Group title="Due today" tone="indigo" action={<Link className="text-button" href="/tasks">Tasks</Link>}>
