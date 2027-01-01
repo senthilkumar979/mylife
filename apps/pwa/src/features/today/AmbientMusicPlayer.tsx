@@ -38,6 +38,7 @@ export function AmbientMusicPlayer() {
   const [hasError, setHasError] = useState(false);
   const [loop, setLoop] = useState(true);
   const [shuffle, setShuffle] = useState(false);
+  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
 
   const track = TRACKS[trackIndex];
 
@@ -50,16 +51,19 @@ export function AmbientMusicPlayer() {
       if (typeof parsed.volume === "number" && parsed.volume >= 0 && parsed.volume <= 1) setVolume(parsed.volume);
     } catch {
       // Ignore unavailable or malformed local preferences.
+    } finally {
+      setPreferencesLoaded(true);
     }
   }, []);
 
   useEffect(() => {
+    if (!preferencesLoaded) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ trackIndex, volume }));
     } catch {
       // Playback remains available when storage is disabled.
     }
-  }, [trackIndex, volume]);
+  }, [trackIndex, volume, preferencesLoaded]);
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume;
@@ -107,7 +111,7 @@ export function AmbientMusicPlayer() {
       <audio
         ref={audioRef}
         src={track.src}
-        preload="none"
+        preload="auto"
         loop={loop}
         onCanPlay={() => { setIsReady(true); setHasError(false); if (audioRef.current) audioRef.current.volume = volume; }}
         onPlay={() => setIsPlaying(true)}
