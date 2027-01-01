@@ -69,7 +69,13 @@
   --leading-hero: 1.25;
   --tab-height: 72px;
   --safe-bottom: env(safe-area-inset-bottom);
-  --paper: #fffefa;\n  --paper-muted: #f0eee7;\n  --sakura: #c98291;\n  --sakura-soft: #f6e9ec;\n  --landscape-overlay: rgba(28, 43, 48, 0.62);\n  --illustration-radius: 14px;\n  --accent: var(--steel);
+  --paper: #fffefa;
+  --paper-muted: #f0eee7;
+  --sakura: #c98291;
+  --sakura-soft: #f6e9ec;
+  --landscape-overlay: rgba(28, 43, 48, 0.62);
+  --illustration-radius: 14px;
+  --accent: var(--steel);
   --accent-soft: var(--steel-soft);
   --accent-text: var(--steel-text);
   --page-max: 1320px;
@@ -119,7 +125,12 @@ html[data-theme="dark"] {
   --overlay: rgba(5, 9, 14, 0.68);
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   --shadow-lift: 0 8px 24px rgba(0, 0, 0, 0.36);
-  --focus: 0 0 0 3px rgba(122, 170, 215, 0.34);\n  --paper: #202a30;\n  --paper-muted: #29343a;\n  --sakura: #d99aaa;\n  --sakura-soft: #3b2b32;\n  --landscape-overlay: rgba(10, 16, 20, 0.72);
+  --focus: 0 0 0 3px rgba(122, 170, 215, 0.34);
+  --paper: #202a30;
+  --paper-muted: #29343a;
+  --sakura: #d99aaa;
+  --sakura-soft: #3b2b32;
+  --landscape-overlay: rgba(10, 16, 20, 0.72);
   --glass: rgba(32, 42, 48, 0.96);
 }
 
