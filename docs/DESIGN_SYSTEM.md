@@ -34,21 +34,21 @@ The initial token module is `apps/mobile/src/design/tokens.ts`. Screen-level sty
 
 ## PWA visual system
 
-The web companion under `apps/pwa` uses a separate palette drawn from [Coolors](https://coolors.co/79b473-70a37f-41658a-414073-4c3957). Native tokens stay unchanged.
+The web companion under `apps/pwa` uses a CRM-inspired workspace layout while keeping MyLife's personal-life modules and their meaning. Native tokens stay unchanged. The visual language is calm, information-dense and operational: neutral surfaces, clear navigation, compact summaries and record lists, with steel blue as the main interaction color.
 
 | Token | Value | Intended use |
 |---|---|---|
-| Sage | #79B473 | Routines, finance, completion |
-| Fern | #70A37F | Reminders, budgets, secondary growth |
-| Steel | #41658A | Today, capture, reading, inbox |
-| Indigo | #414073 | Tasks, notes, settings |
-| Plum | #4C3957 | Journal, goals, family |
+| Sage | #4E8B61 | Routines, finance, completion |
+| Fern | #427D63 | Reminders, budgets, secondary growth |
+| Steel | #356A9A | Main actions, navigation, focus |
+| Indigo | #3F5682 | Tasks, notes, settings |
+| Plum | #72546F | Journal, goals, family |
 
-Sage and fern are light, so text on those fills uses ink. Steel, indigo, and plum take light text. Dark mode lightens the same five hues so they stay readable on a plum-black canvas (`#16121A`).
+Surface colors stay neutral; feature colors appear in status labels, progress, and small icon details. Active navigation uses a restrained steel tint. Light surfaces use a cool gray canvas and white panels. Dark mode uses slate surfaces and softened accents.
 
-PWA tokens live in `apps/pwa/src/app/tokens.css`. Display type is Fraunces; UI type is Plus Jakarta Sans.
+PWA tokens live in `apps/pwa/src/app/tokens.css`. Use the system sans stack throughout so the interface renders quickly without a font request. Keep headings compact, labels clear, and secondary metadata quiet but readable.
 
-Layout uses an 8-point grid: spacing 8 / 16 / 24 / 32 / 40 / 48 / 64, with 4 as a half-step. Type scale is 12 / 14 / 16 / 20 / 24 / 32 / 40 / 48. Today and Routines use a full-bleed hero across the main column, with ambient sage, steel, and plum light behind the shell. Each screen keeps one dominant accent for atmosphere, active navigation, and the primary action.
+Use a compact spacing scale for tables, filters and record lists. Cards use small radii and subtle borders. Avoid full-bleed gradient heroes, ambient blurred color fields and oversized display type. Dashboard summaries should show useful counts beside the records they describe. Navigation and actions should feel like a practical workbench on desktop and remain touch-friendly on mobile.
 
 ## Component and interaction standards
 

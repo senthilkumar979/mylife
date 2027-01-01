@@ -1,21 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import { Providers } from "@/app/providers";
 import { WorkspaceProvider } from "@/features/workspace/WorkspaceProvider";
 import { AppGate } from "@/features/workspace/AppGate";
 import "./globals.css";
-
-const display = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-display",
-  display: "swap"
-});
-
-const ui = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-ui",
-  display: "swap"
-});
 
 export const metadata: Metadata = {
   title: "MyLife",
@@ -39,7 +26,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${display.variable} ${ui.variable}`}>
+    <html lang="en">
       <body>
         <Providers>
           <WorkspaceProvider>
