@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Group } from "@/components/ui/Group";
 import { Segmented } from "@/components/ui/Segmented";
 import { SettingsData } from "@/features/settings/SettingsData";
+import { FinanceCategoriesSettings } from "@/features/settings/FinanceCategoriesSettings";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { callCloud, deviceLabel } from "@/lib/firebase/call";
 import { getFirebaseMessaging } from "@/lib/firebase/config";
@@ -56,6 +57,7 @@ export function SettingsView() {
       <Group title="Notifications" tone="fern">
         <button className="row" type="button" onClick={() => void enableNotifications()}><div className="row-main"><div className="row-title">Enable this device</div><div className="row-meta">Allow reminder alerts in this browser</div></div></button>
       </Group>
+      <FinanceCategoriesSettings />
       <SettingsData />
       <Group title="Scriptable widget" tone="sage">
         <button className="row" type="button" onClick={() => void callCloud<{ token: string }>("createScriptableToken").then(result => { setScriptToken(result.token); setNotice({ kind: "success", text: "Scriptable token created. Copy it now; it is shown only once." }); }).catch(error => setNotice({ kind: "error", text: error instanceof Error ? error.message : "Could not create token." }))}>

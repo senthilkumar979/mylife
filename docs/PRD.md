@@ -28,7 +28,7 @@ Weekly Reflection and Personal Memories are deferred.
 - Routine & Reminders: schedules, local notifications, completion logs, daily-target-based streaks and glanceable routine widgets. iOS delivery and background execution are not exact-time guarantees.
 - Reading Tracker: books, reading sessions, progress, notes, quotes, page references, characters and reading statistics.
 - Quick Capture: fast capture of ideas, thoughts, quotes, tasks and book notes.
-- Expense Tracker: lightweight income/expense ledger, EUR default, INR support, budgets and spending summaries. No bank sync or investment tracking.
+- Expense Tracker: lightweight income/expense ledger, EUR default, INR support, budgets and spending summaries. Categories are managed in Settings and shared across family members. No bank sync or investment tracking.
 - Quick Tasks: tiny today/upcoming list. No projects, subtasks, dependencies, Kanban or team workflows.
 - Random Wisdom: user-curated quotes and lessons, including Tamil literature and book-linked quotes.
 - Year in Review: derived summaries from existing module data; no duplicate data entry.
