@@ -15,17 +15,17 @@
   --steel-soft: #eaf0f6;
   --indigo-soft: #ebeff6;
   --plum-soft: #f2edf2;
-  --canvas: #f4f6f9;
-  --surface: #ffffff;
-  --surface-muted: #f1f3f6;
+  --canvas: #f5f4ef;
+  --surface: #fffefa;
+  --surface-muted: #efeee8;
   --ink: #202b3c;
   --ink-soft: #3f4b5c;
   --muted: #667386;
-  --line: #dce2e9;
+  --line: #e2e0d8;
   --danger: #a33e49;
   --white: #ffffff;
   --font-ui: Inter;
-  --font-display: Inter;
+  --font-display: Georgia;
   --hero: #356a9a;
   --hero-end: #3f5682;
   --on-hero: #ffffff;
@@ -41,7 +41,7 @@
   --focus: 0 0 0 3px rgba(53, 106, 154, 0.24);
   --radius-sm: 4px;
   --radius-control: 8px;
-  --radius-card: 10px;
+  --radius-card: 12px;
   --radius-sheet: 12px;
   --space-1: 4px;
   --space-2: 8px;
@@ -69,7 +69,7 @@
   --leading-hero: 1.25;
   --tab-height: 72px;
   --safe-bottom: env(safe-area-inset-bottom);
-  --accent: var(--steel);
+  --paper: #fffefa;\n  --paper-muted: #f0eee7;\n  --sakura: #c98291;\n  --sakura-soft: #f6e9ec;\n  --landscape-overlay: rgba(28, 43, 48, 0.62);\n  --illustration-radius: 14px;\n  --accent: var(--steel);
   --accent-soft: var(--steel-soft);
   --accent-text: var(--steel-text);
   --page-max: 1320px;
@@ -79,7 +79,7 @@
   --z-fab: 25;
   --z-sheet: 40;
   --ease: 180ms ease;
-  --glass: rgba(255, 255, 255, 0.96);
+  --glass: rgba(255, 254, 250, 0.96);
 }
 
 html[data-theme="dark"] {
@@ -99,13 +99,13 @@ html[data-theme="dark"] {
   --steel-soft: #1d2b3a;
   --indigo-soft: #232d3d;
   --plum-soft: #322632;
-  --canvas: #151a22;
-  --surface: #1d2530;
-  --surface-muted: #27313e;
+  --canvas: #171d23;
+  --surface: #202a30;
+  --surface-muted: #29343a;
   --ink: #edf2f7;
   --ink-soft: #d1dae4;
   --muted: #a6b2c1;
-  --line: #34404e;
+  --line: #3a474c;
   --danger: #e28b94;
   --hero: #263b51;
   --hero-end: #303b54;
@@ -119,8 +119,8 @@ html[data-theme="dark"] {
   --overlay: rgba(5, 9, 14, 0.68);
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   --shadow-lift: 0 8px 24px rgba(0, 0, 0, 0.36);
-  --focus: 0 0 0 3px rgba(122, 170, 215, 0.34);
-  --glass: rgba(29, 37, 48, 0.96);
+  --focus: 0 0 0 3px rgba(122, 170, 215, 0.34);\n  --paper: #202a30;\n  --paper-muted: #29343a;\n  --sakura: #d99aaa;\n  --sakura-soft: #3b2b32;\n  --landscape-overlay: rgba(10, 16, 20, 0.72);
+  --glass: rgba(32, 42, 48, 0.96);
 }
 
 @media (max-width: 860px) {
