@@ -1,103 +1,106 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
-type PondWeather = "clear" | "rain" | "snow";
-type PondPhase = "dawn" | "day" | "dusk" | "night";
-type PondSeason = "spring" | "summer" | "autumn" | "winter";
-
-function phaseForHour(hour: number): PondPhase {
-  if (hour < 7) return "dawn";
-  if (hour < 17) return "day";
-  if (hour < 20) return "dusk";
-  return "night";
-}
-
-function seasonForDate(date: Date): PondSeason {
-  const month = date.getMonth();
-  if (month >= 2 && month <= 4) return "spring";
-  if (month >= 5 && month <= 7) return "summer";
-  if (month >= 8 && month <= 10) return "autumn";
-  return "winter";
-}
-
-function weatherForCode(code: number): PondWeather {
-  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return "rain";
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return "snow";
-  return "clear";
-}
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { PondCanvas, type PondCanvasHandle } from "@/features/today/PondCanvas";
+import { fetchPondWeather, resolvePondPlace, type PondPlace } from "@/lib/pond/location";
+import { pondWeatherClass, type PondSky } from "@/lib/pond/live/sky";
+import {
+  hourInTimeZone,
+  monthInTimeZone,
+  POND_PHASE_LABELS,
+  phaseForHour,
+  phaseForSun,
+  seasonForMonth,
+  type PondPhase,
+  type PondSeason
+} from "@/lib/pond/scene";
 
 export function KoiPond({ routinesDone, routinesTotal }: { routinesDone: number; routinesTotal: number }) {
+  const pondRef = useRef<PondCanvasHandle>(null);
   const [phase, setPhase] = useState<PondPhase>(() => phaseForHour(new Date().getHours()));
-  const [weather, setWeather] = useState<PondWeather>("clear");
-  const [weatherLabel, setWeatherLabel] = useState("Local conditions");
-  const [season, setSeason] = useState<PondSeason>(() => seasonForDate(new Date()));
+  const [sky, setSky] = useState<PondSky>("sunny");
+  const [weatherLabel, setWeatherLabel] = useState("Reading local sky");
+  const [season, setSeason] = useState<PondSeason>(() => seasonForMonth(new Date().getMonth(), 0));
+  const weather = pondWeatherClass(sky);
 
   useEffect(() => {
+    let active = true;
+    let place: PondPlace | null = null;
+    let sunriseMs = Number.NaN;
+    let sunsetMs = Number.NaN;
+
     const updateClock = () => {
       const now = new Date();
-      setPhase(phaseForHour(now.getHours()));
-      setSeason(seasonForDate(now));
+      const timeZone = place?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const latitude = place?.latitude ?? 0;
+      setSeason(seasonForMonth(monthInTimeZone(now, timeZone), latitude));
+      if (Number.isFinite(sunriseMs) && Number.isFinite(sunsetMs)) setPhase(phaseForSun(now.getTime(), sunriseMs, sunsetMs));
+      else setPhase(phaseForHour(hourInTimeZone(now, timeZone)));
     };
-    updateClock();
-    const clock = window.setInterval(updateClock, 60_000);
-    let active = true;
-    const loadWeather = async () => {
+
+    const loadScene = async () => {
+      place = place ?? await resolvePondPlace();
+      if (!active) return;
+      updateClock();
+      if (!place.hasCoordinates) {
+        setWeatherLabel("Local time scene");
+        return;
+      }
       try {
-        const response = await fetch("https://api.open-meteo.com/v1/forecast?latitude=51.1917&longitude=5.1167&current=temperature_2m,weather_code,is_day,rain,snowfall&timezone=Europe%2FBrussels");
-        if (!response.ok) throw new Error("Weather unavailable");
-        const data = await response.json();
+        const reading = await fetchPondWeather(place);
         if (!active) return;
-        const next = weatherForCode(Number(data.current?.weather_code ?? 0));
-        setWeather(next);
-        setWeatherLabel(next === "rain" ? "Rain over Mol" : next === "snow" ? "Snow over Mol" : "Weather in Mol");
-        if (typeof data.current?.is_day === "number") setPhase(data.current.is_day === 0 ? "night" : phaseForHour(new Date().getHours()));
+        place = { ...place, timeZone: reading.timeZone };
+        sunriseMs = reading.sunriseMs;
+        sunsetMs = reading.sunsetMs;
+        setSky(reading.sky);
+        setWeatherLabel(reading.label);
+        updateClock();
       } catch {
         if (active) setWeatherLabel("Weather unavailable · local time scene");
       }
     };
-    void loadWeather();
-    const refresh = window.setInterval(() => void loadWeather(), 30 * 60_000);
-    return () => { active = false; window.clearInterval(clock); window.clearInterval(refresh); };
+
+    updateClock();
+    void loadScene();
+    const clock = window.setInterval(updateClock, 60_000);
+    const refresh = window.setInterval(() => void loadScene(), 30 * 60_000);
+    return () => {
+      active = false;
+      window.clearInterval(clock);
+      window.clearInterval(refresh);
+    };
   }, []);
 
-  const labels: Record<PondPhase, string> = { dawn: "A quiet morning", day: "A little moment of calm", dusk: "Evening by the pond", night: "A peaceful night" };
   const progress = routinesTotal > 0 ? Math.min(1, routinesDone / routinesTotal) : 0;
   const mood = progress >= 1 && routinesTotal > 0 ? "pond-complete" : progress >= 0.5 ? "pond-growing" : "pond-calm";
+
+  const feedPond = (event: PointerEvent<HTMLElement>) => {
+    if ((event.target as HTMLElement).closest("button")) return;
+    pondRef.current?.feedAt(event.clientX, event.clientY);
+  };
 
   return (
     <section
       className={`koi-pond koi-${phase} koi-weather-${weather} koi-season-${season} ${mood}`}
-      aria-label={`Japanese garden koi pond. ${labels[phase]}. ${weatherLabel}. ${routinesDone} of ${routinesTotal} routines completed today.`}
+      aria-label={`Animated koi pond. Tap the water to feed the koi. ${POND_PHASE_LABELS[phase]}. ${weatherLabel}. ${routinesDone} of ${routinesTotal} routines completed today.`}
+      onPointerDown={feedPond}
     >
-      <div className="pond-photo" aria-hidden="true" />
-      <div className="pond-photo-atmosphere" aria-hidden="true" />
-      <div className="pond-life" aria-hidden="true">
-        <span className="pond-water-glint glint-one" />
-        <span className="pond-water-glint glint-two" />
-        <span className="pond-water-glint glint-three" />
-        <span className="pond-water-ring ring-one" />
-        <span className="pond-water-ring ring-two" />
-        <svg className="pond-live-koi live-koi-one" viewBox="0 0 160 72">
-          <path d="M22 36 C42 8 105 8 132 35 C105 64 42 64 22 36Z" fill="#f4eee0" />
-          <path d="M24 36 2 14 8 36 2 58Z" fill="#c85e3f" />
-          <path d="M58 17 Q76 36 58 55 Q43 36 58 17Z" fill="#c85e3f" />
-          <path d="M99 15 Q116 36 99 57 Q84 36 99 15Z" fill="#c85e3f" />
-          <circle cx="124" cy="29" r="2.8" fill="#24332d" />
-        </svg>
-        <svg className="pond-live-koi live-koi-two" viewBox="0 0 160 72">
-          <path d="M22 36 C42 8 105 8 132 35 C105 64 42 64 22 36Z" fill="#e7a64e" />
-          <path d="M24 36 2 14 8 36 2 58Z" fill="#fff1d7" />
-          <path d="M78 14 Q96 36 78 58 Q63 36 78 14Z" fill="#fff1d7" />
-          <circle cx="124" cy="29" r="2.8" fill="#24332d" />
-        </svg>
+      <div className="pond-window">
+        <PondCanvas ref={pondRef} phase={phase} sky={sky} season={season} />
+        <div className="pond-scrim" />
+        <div className="pond-glass" />
+        <div className="pond-weather-layer" />
       </div>
+      <div className="pond-sill" aria-hidden="true" />
       <div className="pond-caption">
-        <span className="pond-caption-kicker">YOUR LITTLE SANCTUARY</span>
-        <strong>{labels[phase]}</strong>
+        <span className="pond-caption-kicker">OUTSIDE YOUR WINDOW</span>
+        <strong>{POND_PHASE_LABELS[phase]}</strong>
         <span>{weatherLabel}</span>
         <span className="pond-rhythm">{routinesTotal > 0 ? `${routinesDone} of ${routinesTotal} daily rhythms` : "A new day, at your own pace"}</span>
       </div>
+      <button type="button" className="pond-add" onPointerDown={event => event.stopPropagation()} onClick={() => pondRef.current?.addFish()}>
+        Add koi
+      </button>
     </section>
   );
 }
