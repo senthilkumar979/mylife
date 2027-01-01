@@ -200,3 +200,65 @@
   .module-page--notes .row { flex-wrap: wrap; }
   .module-page--notes .row-main { flex-basis: 100%; }
 }
+
+
+/* Living koi pond — responsive ambient scene for the Today dashboard. */
+.koi-pond {
+  --pond-sky-a: #b7d5d0; --pond-sky-b: #e7d8bd; --pond-water-a: #397d79; --pond-water-b: #174e50;
+  position: relative; isolation: isolate; overflow: hidden; width: 100%; height: clamp(240px, 30vw, 390px);
+  margin: 0 0 18px; border: 1px solid rgba(255,255,255,.24); border-radius: 16px;
+  background: linear-gradient(180deg,var(--pond-sky-a),var(--pond-sky-b) 56%,var(--pond-water-a) 56%,var(--pond-water-b));
+  box-shadow: 0 12px 30px rgba(28,57,54,.12);
+}
+.pond-sky { position:absolute; inset:0 0 43%; overflow:hidden; background:linear-gradient(180deg,var(--pond-sky-a),var(--pond-sky-b)); transition:background 1.8s ease; }
+.pond-sun { position:absolute; width:clamp(38px,5vw,62px); aspect-ratio:1; top:14%; right:17%; border-radius:50%; background:#fff0bd; box-shadow:0 0 45px 16px rgba(255,229,166,.32); }
+.pond-moon { position:absolute; width:42px; aspect-ratio:1; top:12%; right:18%; border-radius:50%; background:#e9e9d8; box-shadow:0 0 34px 12px rgba(224,235,239,.16); opacity:0; }
+.pond-cloud { position:absolute; width:100px; height:24px; border-radius:50px; background:rgba(255,255,255,.34); filter:blur(1px); top:32%; left:16%; }
+.pond-cloud::before,.pond-cloud::after { content:""; position:absolute; bottom:4px; width:42px; height:35px; border-radius:50%; background:inherit; }
+.pond-cloud::before { left:16px }.pond-cloud::after { right:15px; width:30px; height:27px }
+.pond-cloud-two { top:15%; left:58%; transform:scale(.7); opacity:.7 }
+.pond-hill { position:absolute; bottom:-22%; width:70%; height:60%; border-radius:50% 50% 0 0; background:#668c70; }
+.pond-hill-back { left:-12%; background:#88a88a; transform:rotate(-8deg) }
+.pond-hill-front { right:-15%; bottom:-30%; background:#4d765f; transform:rotate(8deg) }
+.pond-branch { position:absolute; z-index:2; top:-8px; left:3%; width:34%; height:44%; border-top:8px solid #665b46; border-radius:50%; transform:rotate(8deg); }
+.pond-branch i { position:absolute; width:28px; height:13px; border-radius:100% 0 100% 0; background:#557d59; transform:rotate(-28deg); }
+.pond-branch i:nth-child(1){left:15%;top:8px}.pond-branch i:nth-child(2){left:37%;top:17px}.pond-branch i:nth-child(3){left:55%;top:3px}.pond-branch i:nth-child(4){left:70%;top:20px}.pond-branch i:nth-child(5){left:86%;top:8px}
+.pond-water { position:absolute; inset:55% 0 0; overflow:hidden; background:radial-gradient(ellipse at 50% 0%,rgba(147,204,182,.42),transparent 65%),linear-gradient(145deg,var(--pond-water-a),var(--pond-water-b)); }
+.pond-koi { position:absolute; width:clamp(72px,10vw,128px); filter:drop-shadow(0 5px 5px rgba(7,39,39,.2)); }
+.koi-one { top:18%; left:8%; animation:koi-swim-one 19s ease-in-out infinite alternate }
+.koi-two { top:49%; left:54%; transform:scaleX(-1); animation:koi-swim-two 23s ease-in-out infinite alternate }
+.koi-three { top:12%; left:70%; width:clamp(50px,7vw,88px); animation:koi-swim-three 26s ease-in-out infinite alternate }
+.pond-ripple { position:absolute; width:90px; height:26px; border:1px solid rgba(206,239,222,.32); border-radius:50%; }
+.ripple-one { left:28%; top:28%; animation:pond-ripple 5s infinite }.ripple-two { right:13%; bottom:13%; animation:pond-ripple 6s 1s infinite }.ripple-three { left:55%; top:68%; animation:pond-ripple 7s 2s infinite }
+.pond-lily { position:absolute; width:36px; height:18px; border-radius:100% 0 100% 0; background:#6b9b70; box-shadow:inset -3px -2px 0 rgba(20,65,49,.16); }
+.lily-one { left:8%; bottom:12%; transform:rotate(18deg) }.lily-two { right:9%; top:12%; transform:rotate(-24deg) }.lily-three { left:43%; bottom:8%; transform:rotate(40deg) scale(.8) }
+.pond-plant { position:absolute; bottom:0; width:50px; height:95px; border-left:4px solid #477e60; border-radius:50%; transform:rotate(12deg); }
+.pond-plant::before,.pond-plant::after { content:""; position:absolute; width:23px; height:48px; border-radius:100% 0 100% 0; background:#60936d; }
+.pond-plant::before { left:2px; top:12px; transform:rotate(-28deg) }.pond-plant::after { left:8px; top:42px; transform:rotate(20deg) }
+.plant-left { left:2% }.plant-right { right:3%; transform:scaleX(-1) rotate(8deg) }
+.pond-stone { position:absolute; bottom:4%; width:34px; height:13px; border-radius:50%; background:#8a9b88; opacity:.5 }.stone-one{left:23%}.stone-two{right:25%;transform:scale(.7)}
+.pond-caption { position:absolute; z-index:4; left:clamp(16px,3vw,34px); top:clamp(16px,3vw,30px); display:grid; gap:4px; color:#29484a; text-shadow:0 1px 10px rgba(255,255,255,.22); }
+.pond-caption-kicker { font-size:10px; font-weight:800; letter-spacing:.16em; opacity:.8 }
+.pond-caption strong { font:600 clamp(19px,2.4vw,30px)/1.15 Georgia,serif; letter-spacing:-.03em }
+.pond-caption > span:last-child { font-size:12px; opacity:.82 }
+.koi-dawn { --pond-sky-a:#9eb9c4;--pond-sky-b:#f0c99e;--pond-water-a:#477f7d;--pond-water-b:#1d5557 }
+.koi-day { --pond-sky-a:#8fc6d1;--pond-sky-b:#e8e1c4;--pond-water-a:#428c80;--pond-water-b:#145657 }
+.koi-dusk { --pond-sky-a:#8c91aa;--pond-sky-b:#e0a17e;--pond-water-a:#3b6870;--pond-water-b:#193e4e }
+.koi-night { --pond-sky-a:#172b45;--pond-sky-b:#394b61;--pond-water-a:#234f59;--pond-water-b:#102b3c }
+.koi-night .pond-sun { opacity:0 }.koi-night .pond-moon { opacity:1 }.koi-night .pond-cloud { background:rgba(185,202,218,.14) }
+.koi-night .pond-caption { color:#f0eee0;text-shadow:0 2px 14px rgba(0,0,0,.4) }.koi-night .pond-hill-back{background:#304c4b}.koi-night .pond-hill-front{background:#203c3b}
+.koi-weather-rain::after,.koi-weather-snow::after { content:""; position:absolute; z-index:3; inset:0; pointer-events:none; }
+.koi-weather-rain::after { opacity:.48; background:repeating-linear-gradient(105deg,transparent 0 18px,rgba(226,242,246,.48) 19px,transparent 20px 34px); animation:pond-rain .55s linear infinite }
+.koi-weather-rain .pond-sky { filter:saturate(.7) brightness(.84) }.koi-weather-rain .pond-cloud { opacity:.9;background:rgba(71,88,98,.4) }
+.koi-weather-snow::after { opacity:.85; background-image:radial-gradient(3px 3px at 12% 18%,#fff 98%,transparent),radial-gradient(2px 2px at 37% 63%,#fff 98%,transparent),radial-gradient(3px 3px at 69% 26%,#fff 98%,transparent),radial-gradient(2px 2px at 88% 78%,#fff 98%,transparent); background-size:150px 130px; animation:pond-snow 8s linear infinite }
+.koi-weather-snow .pond-hill { filter:brightness(1.35) saturate(.55) }.koi-weather-snow .pond-plant::before,.koi-weather-snow .pond-plant::after{background:#a9c2ad}
+@keyframes koi-swim-one { from{transform:translate(0,0) rotate(-5deg)} to{transform:translate(42vw,12px) rotate(4deg)} }
+@keyframes koi-swim-two { from{transform:scaleX(-1) translateX(0)} to{transform:scaleX(-1) translateX(34vw) translateY(-18px)} }
+@keyframes koi-swim-three { from{transform:translate(0,0)} to{transform:translate(-28vw,22px)} }
+@keyframes pond-ripple { 0%,100%{transform:scale(.7);opacity:.2} 50%{transform:scale(1.25);opacity:.65} }
+@keyframes pond-rain { from{background-position:0 0} to{background-position:-20px 40px} }
+@keyframes pond-snow { from{background-position:0 -20px} to{background-position:40px 160px} }
+@media (min-width:1500px) { .koi-pond { height:clamp(360px,34vh,520px) } }
+@media (max-width:860px) { .koi-pond { height:clamp(230px,42vw,330px); border-radius:13px } .pond-branch{width:48%} }
+@media (max-width:520px) { .koi-pond{height:250px}.pond-caption{top:16px;left:16px}.pond-koi{width:84px}.koi-three{width:56px}.pond-cloud-two{display:none} }
+@media (prefers-reduced-motion:reduce) { .koi-pond *, .koi-pond::after { animation:none!important; transition:none!important } }
