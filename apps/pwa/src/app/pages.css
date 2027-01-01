@@ -200,3 +200,51 @@
   .module-page--notes .row { flex-wrap: wrap; }
   .module-page--notes .row-main { flex-basis: 100%; }
 }
+
+
+/* Shared-device spaces — reminders, family and settings. */
+.module-page--reminders .row,
+.module-page--family .row,
+.module-page--settings .row { min-width: 0; align-items: center; padding-block: 15px; }
+.module-page--reminders .row-main,
+.module-page--family .row-main,
+.module-page--settings .row-main { min-width: 0; }
+.module-page--reminders .row-title,
+.module-page--family .row-title,
+.module-page--settings .row-title { font-family: var(--font-display), Georgia, serif; font-size: var(--type-body); }
+.module-page--reminders .row-meta,
+.module-page--family .row-meta,
+.module-page--settings .row-meta { line-height: 1.45; }
+.module-page--reminders .row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--fern); flex: 0 0 auto; }
+.module-page--reminders .sheet-form,
+.module-page--family .form-stack { gap: var(--space-3); }
+.module-page--reminders .sheet-form label,
+.module-page--family .form-stack > label { gap: 8px; }
+.module-page--reminders .sheet-form input,
+.module-page--reminders .sheet-form select { min-height: 44px; }
+.module-page--reminders .row .text-button,
+.module-page--family .row .text-button { flex: 0 0 auto; }
+.module-page--family .pair-code {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 0;
+  padding: 10px 14px; border: 1px dashed color-mix(in srgb, var(--plum) 45%, var(--line));
+  border-radius: var(--radius-control); background: var(--plum-soft);
+  color: var(--ink); font-size: clamp(1.1rem, 3vw, 1.5rem); letter-spacing: .12em;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.module-page--family .check-row { justify-content: space-between; flex-wrap: wrap; }
+.module-page--family > .danger-button { margin-top: var(--space-2); }
+.module-page--settings .settings-note {
+  padding: var(--space-3) var(--space-4); border-left: 3px solid var(--indigo);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  background: var(--indigo-soft); line-height: 1.55;
+}
+.module-page--settings .row:focus-visible,
+.module-page--reminders button:focus-visible,
+.module-page--family button:focus-visible { outline: 2px solid var(--sage); outline-offset: 3px; }
+.module-page--settings .row { width: 100%; text-align: left; }
+.module-page--settings code { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (max-width: 600px) {
+  .module-page--family .form-stack { padding-inline: var(--space-3); }
+  .module-page--family .check-row { align-items: center; }
+  .module-page--settings .row { align-items: flex-start; }
+}
