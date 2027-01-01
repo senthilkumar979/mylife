@@ -300,3 +300,53 @@
 @keyframes pond-leaves { from{background-position:0 -30px} to{background-position:-45px 250px} }
 @keyframes pond-bloom { 0%,100%{transform:translate(-50%,-50%) scale(.9)} 50%{transform:translate(-50%,-50%) scale(1.12)} }
 @media (prefers-reduced-motion:reduce) { .pond-season-canopy,.pond-progress-bloom { animation:none!important } }
+
+
+/* Optional full-screen ambient view for a quiet room display. */
+.today-ambient-action { display:flex; justify-content:flex-end; margin:0 0 10px; }
+.ambient-launch {
+  display:inline-flex; align-items:center; gap:8px; min-height:36px; padding:0 13px;
+  border:1px solid var(--line,rgba(74,91,78,.2)); border-radius:999px;
+  background:var(--surface,rgba(255,255,255,.55)); color:var(--ink,#34483e);
+  font:600 12px/1 inherit; cursor:pointer; transition:background .2s ease,border-color .2s ease;
+}
+.ambient-launch:hover { background:var(--surface-raised,#fff); border-color:var(--accent,#8b9f82); }
+.ambient-launch:focus-visible,.ambient-exit:focus-visible { outline:3px solid var(--focus,#7b9b8b); outline-offset:3px; }
+.ambient-screen {
+  position:fixed; z-index:1000; inset:0; overflow:auto; display:flex; flex-direction:column;
+  padding:clamp(16px,3vw,42px); color:#f3f0e5;
+  background:radial-gradient(ellipse at 50% 0%,#314b49 0%,#1d3335 48%,#142628 100%);
+}
+.ambient-topbar { display:flex; align-items:center; justify-content:space-between; width:100%; max-width:1800px; margin:0 auto; }
+.ambient-brand { display:grid; gap:3px; }
+.ambient-brand span:first-child { font-size:11px; font-weight:800; letter-spacing:.2em; }
+.ambient-brand span:last-child { color:rgba(243,240,229,.62); font:italic 13px Georgia,serif; }
+.ambient-exit { display:inline-flex; align-items:center; gap:8px; min-height:42px; padding:0 14px; border:1px solid rgba(243,240,229,.24); border-radius:999px; background:rgba(255,255,255,.07); color:inherit; cursor:pointer; }
+.ambient-exit:hover { background:rgba(255,255,255,.14); }
+.ambient-main { width:100%; max-width:1500px; margin:auto; display:grid; justify-items:center; gap:clamp(14px,2.2vh,28px); padding:22px 0 38px; }
+.ambient-clock { display:grid; justify-items:center; gap:5px; text-align:center; }
+.ambient-clock time { font:400 clamp(54px,8vw,112px)/.95 Georgia,serif; letter-spacing:-.065em; font-variant-numeric:tabular-nums; }
+.ambient-clock span { color:rgba(243,240,229,.7); font-size:clamp(12px,1.3vw,16px); letter-spacing:.06em; }
+.ambient-pond { width:100%; }
+.ambient-pond .koi-pond { height:clamp(300px,43vh,560px); min-height:280px; border-radius:22px; box-shadow:0 26px 90px rgba(0,0,0,.24); }
+.ambient-pond .pond-caption { left:clamp(20px,3vw,42px); top:clamp(20px,3vw,38px); }
+.ambient-pond .pond-caption strong { font-size:clamp(22px,2.7vw,38px); }
+.ambient-summary { display:flex; justify-content:center; flex-wrap:wrap; gap:clamp(28px,7vw,110px); width:100%; }
+.ambient-summary div { display:grid; justify-items:center; gap:4px; min-width:110px; }
+.ambient-summary strong { font:400 clamp(25px,3vw,38px)/1 Georgia,serif; font-variant-numeric:tabular-nums; }
+.ambient-summary strong span { color:rgba(243,240,229,.52); font-size:.62em; }
+.ambient-summary small { color:rgba(243,240,229,.66); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+.ambient-quote { margin:2px 0 0; color:rgba(243,240,229,.66); font:italic clamp(14px,1.5vw,18px) Georgia,serif; letter-spacing:.02em; }
+.ambient-hint { position:fixed; right:clamp(16px,3vw,42px); bottom:clamp(12px,2vh,24px); color:rgba(243,240,229,.38); font-size:10px; letter-spacing:.04em; }
+@media (max-width:700px) {
+  .ambient-screen { padding:14px; }
+  .ambient-main { gap:16px; padding:24px 0 52px; }
+  .ambient-pond .koi-pond { height:clamp(260px,43vh,390px); min-height:250px; border-radius:15px; }
+  .ambient-summary { gap:18px 26px; }
+  .ambient-summary div { min-width:82px; }
+  .ambient-summary small { font-size:9px; text-align:center; }
+  .ambient-hint { display:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .ambient-launch,.ambient-exit { transition:none; }
+}
