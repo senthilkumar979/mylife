@@ -35,7 +35,7 @@ export function NotesView() {
   }
 
   return (
-    <>
+    <div className="module-page module-page--notes">
       <PageHeader eyebrow="Knowledge" title="Notes" action={<button className="primary-button" type="button" onClick={() => setOpen(true)}>New note</button>} />
       <input className="search-field" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search" aria-label="Search notes" />
       {notes.length === 0 ? <EmptyState title="No notes match" action="Write a note, or convert a capture from Inbox." cta={<button className="text-button" type="button" onClick={() => setOpen(true)}>New note</button>} /> : (
@@ -58,6 +58,6 @@ export function NotesView() {
           <button className="primary-button wide" type="submit">Save note</button>
         </form>
       </Sheet>
-    </>
+    </div>
   );
 }
