@@ -72,6 +72,26 @@ export function KoiPond({ routinesDone, routinesTotal }: { routinesDone: number;
     >
       <div className="pond-photo" aria-hidden="true" />
       <div className="pond-photo-atmosphere" aria-hidden="true" />
+      <div className="pond-life" aria-hidden="true">
+        <span className="pond-water-glint glint-one" />
+        <span className="pond-water-glint glint-two" />
+        <span className="pond-water-glint glint-three" />
+        <span className="pond-water-ring ring-one" />
+        <span className="pond-water-ring ring-two" />
+        <svg className="pond-live-koi live-koi-one" viewBox="0 0 160 72">
+          <path d="M22 36 C42 8 105 8 132 35 C105 64 42 64 22 36Z" fill="#f4eee0" />
+          <path d="M24 36 2 14 8 36 2 58Z" fill="#c85e3f" />
+          <path d="M58 17 Q76 36 58 55 Q43 36 58 17Z" fill="#c85e3f" />
+          <path d="M99 15 Q116 36 99 57 Q84 36 99 15Z" fill="#c85e3f" />
+          <circle cx="124" cy="29" r="2.8" fill="#24332d" />
+        </svg>
+        <svg className="pond-live-koi live-koi-two" viewBox="0 0 160 72">
+          <path d="M22 36 C42 8 105 8 132 35 C105 64 42 64 22 36Z" fill="#e7a64e" />
+          <path d="M24 36 2 14 8 36 2 58Z" fill="#fff1d7" />
+          <path d="M78 14 Q96 36 78 58 Q63 36 78 14Z" fill="#fff1d7" />
+          <circle cx="124" cy="29" r="2.8" fill="#24332d" />
+        </svg>
+      </div>
       <div className="pond-caption">
         <span className="pond-caption-kicker">YOUR LITTLE SANCTUARY</span>
         <strong>{labels[phase]}</strong>
