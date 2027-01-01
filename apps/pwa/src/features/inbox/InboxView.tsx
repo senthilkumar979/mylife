@@ -29,7 +29,7 @@ export function InboxView() {
   }
 
   return (
-    <>
+    <div className="module-page module-page--inbox">
       <PageHeader eyebrow="Quick capture" title="Inbox" status={items.length ? `${items.length} ${show}` : undefined} action={<button className="primary-button capture-cta" type="button" onClick={openCapture}>Capture</button>} />
       <div className="toolbar"><Segmented label="Inbox filter" value={show} onChange={setShow} options={[{ id: "inbox", label: "Inbox" }, { id: "processed", label: "Done" }, { id: "archived", label: "Archived" }]} /></div>
       {items.length === 0 ? <EmptyState title={`No ${show} captures`} action="Write a thought before it fades." cta={<button className="text-button" type="button" onClick={openCapture}>Capture</button>} /> : (
@@ -45,6 +45,6 @@ export function InboxView() {
           </div>
         ))}</Group>
       )}
-    </>
+    </div>
   );
 }
