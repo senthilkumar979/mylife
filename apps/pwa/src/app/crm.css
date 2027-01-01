@@ -249,3 +249,50 @@ h1, h2, h3,
   .metric-card > small, .metric-track { grid-column: 1 / -1; }
   .page-header { align-items: flex-start; }
 }
+
+
+/* MyLife PWA — quiet seasonal workspace refinement */
+.dashboard-overview {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  border-color: color-mix(in srgb, var(--sakura) 20%, var(--line));
+  background:
+    radial-gradient(ellipse at 94% 0%, color-mix(in srgb, var(--sakura-soft) 80%, transparent), transparent 42%),
+    linear-gradient(115deg, var(--paper) 0%, var(--surface) 72%);
+}
+.dashboard-overview::after {
+  content: "";
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  right: -88px;
+  top: -110px;
+  border: 1px solid color-mix(in srgb, var(--sakura) 35%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.dashboard-heading, .dashboard-metrics { position: relative; z-index: 1; }
+.dashboard-heading .eyebrow { color: var(--sage-text); }
+.dashboard-heading .large-title {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -.035em;
+}
+.metric-card {
+  background: color-mix(in srgb, var(--paper) 78%, var(--surface));
+  border-color: color-mix(in srgb, var(--line) 75%, transparent);
+}
+.metric-track span { background: var(--fern); }
+.shortcut-card {
+  background: var(--paper);
+  border-color: var(--line);
+}
+.shortcut-card strong { font-family: var(--font-ui), system-ui, sans-serif; }
+.group-body { background: var(--paper); }
+@media (max-width: 860px) {
+  .dashboard-overview { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shortcut-card, .book-card, .goal-card { transition: none; }
+}
