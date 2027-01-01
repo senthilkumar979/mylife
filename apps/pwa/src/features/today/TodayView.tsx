@@ -9,6 +9,7 @@ import { CheckButton } from "@/components/ui/CheckButton";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { TodayHero } from "@/features/today/TodayHero";
 import { KoiPond } from "@/features/today/KoiPond";
+import { AmbientMusicPlayer } from "@/features/today/AmbientMusicPlayer";
 import { TodayLifeTiles } from "@/features/today/TodayLifeTiles";
 import { useCapture } from "@/features/capture/CaptureProvider";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
@@ -112,6 +113,7 @@ export function TodayView() {
               <div><strong>{upcoming.length}</strong><small>Upcoming reminders</small></div>
             </div>
             <p className="ambient-quote">Move gently. Make today count.</p>
+            <AmbientMusicPlayer />
           </div>
           <span className="ambient-hint">Press Esc to return to MyLife</span>
         </section>
