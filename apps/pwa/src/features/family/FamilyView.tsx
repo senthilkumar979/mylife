@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { collection, getDocs } from "firebase/firestore";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Group } from "@/components/ui/Group";
+import { Segmented } from "@/components/ui/Segmented";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { callCloud, deviceLabel } from "@/lib/firebase/call";
 import { getFirestoreDb } from "@/lib/firebase/config";
@@ -11,6 +14,7 @@ import type { DeviceRegistration } from "@/types/domain";
 
 export function FamilyView() {
   const { profile, setNotice } = useWorkspace();
+  const confirm = useConfirm();
   const [purpose, setPurpose] = useState<"member" | "device">("member");
   const [invite, setInvite] = useState("");
   const [devices, setDevices] = useState<DeviceRegistration[]>([]);
@@ -38,6 +42,7 @@ export function FamilyView() {
   }
 
   async function revoke(deviceId: string) {
+    if (!await confirm("Revoke this device?")) return;
     try {
       await callCloud("revokeDevice", { deviceId });
       await loadDevices();
@@ -48,7 +53,7 @@ export function FamilyView() {
   }
 
   async function leaveFamily() {
-    if (!window.confirm("Leave this family on this device? Local data on this browser will stay until you clear it.")) return;
+    if (!await confirm("Leave this family on this device? Local data on this browser will stay until you clear it.")) return;
     try {
       await callCloud("leaveFamily", { deviceLabel: deviceLabel() });
       window.location.assign("/");
@@ -59,26 +64,23 @@ export function FamilyView() {
 
   return (
     <>
-      <PageHeader eyebrow="Household" title="Family and devices." />
-      <section className="panel panel-pad">
-        <p className="muted small">Pair another device to your profile, or invite your family member.</p>
-        <select value={purpose} onChange={event => setPurpose(event.target.value as "member" | "device")} aria-label="Pairing purpose">
-          <option value="member">Invite family member</option>
-          <option value="device">Pair my other device</option>
-        </select>
-        <button className="secondary-button wide" onClick={() => void generateCode()}>Generate pairing code</button>
-        {invite ? <div className="row" style={{ marginTop: 12 }}><strong style={{ letterSpacing: 3 }}>{invite}</strong><button className="secondary-button" onClick={() => void navigator.clipboard.writeText(invite)}>Copy</button></div> : null}
-        <h2 className="section-title" style={{ marginTop: 24 }}>Devices</h2>
-        {devices.length === 0 ? <EmptyState title="No devices listed yet." /> : (
-          <div className="list">{devices.map(item => (
-            <div className="row" key={item.id}>
-              <div className="row-main"><div className="row-title">{item.label}</div><div className="row-meta">{item.memberId === profile?.memberId ? "Your device" : "Family device"}</div></div>
-              <button className="secondary-button" onClick={() => void revoke(item.id)}>Revoke</button>
-            </div>
-          ))}</div>
-        )}
-        <button className="danger-button wide" style={{ marginTop: 16 }} onClick={() => void leaveFamily()}>Leave family on this device</button>
-      </section>
+      <PageHeader eyebrow="Shared space" title="Family" status="Pair another device, or invite one family member." />
+      <Group title="Pairing" tone="plum">
+        <div className="form-stack pad-block">
+          <Segmented label="Pairing purpose" value={purpose} onChange={setPurpose} options={[{ id: "member", label: "Family" }, { id: "device", label: "My device" }]} />
+          <button className="primary-button wide" type="button" onClick={() => void generateCode()}>Generate code</button>
+          {invite ? <div className="row check-row"><strong className="pair-code">{invite}</strong><button className="text-button" type="button" onClick={() => void navigator.clipboard.writeText(invite)}>Copy</button></div> : null}
+        </div>
+      </Group>
+      <Group title="Devices" tone="indigo">
+        {devices.length === 0 ? <EmptyState title="No devices listed yet" /> : devices.map(item => (
+          <div className="row" key={item.id}>
+            <div className="row-main"><div className="row-title">{item.label}</div><div className="row-meta">{item.memberId === profile?.memberId ? "Your device" : "Family device"}</div></div>
+            <button className="text-button" type="button" onClick={() => void revoke(item.id)}>Revoke</button>
+          </div>
+        ))}
+      </Group>
+      <button className="danger-button wide" type="button" onClick={() => void leaveFamily()}>Leave family on this device</button>
     </>
   );
 }

@@ -32,6 +32,24 @@ The first implementation uses a light canvas and a deep indigo identity, with fe
 
 The initial token module is `apps/mobile/src/design/tokens.ts`. Screen-level styles are being migrated to consume shared tokens; avoid introducing new arbitrary hex values.
 
+## PWA visual system
+
+The web companion under `apps/pwa` uses a separate palette drawn from [Coolors](https://coolors.co/79b473-70a37f-41658a-414073-4c3957). Native tokens stay unchanged.
+
+| Token | Value | Intended use |
+|---|---|---|
+| Sage | #79B473 | Routines, finance, completion |
+| Fern | #70A37F | Reminders, budgets, secondary growth |
+| Steel | #41658A | Today, capture, reading, inbox |
+| Indigo | #414073 | Tasks, notes, settings |
+| Plum | #4C3957 | Journal, goals, family |
+
+Sage and fern are light, so text on those fills uses ink. Steel, indigo, and plum take light text. Dark mode lightens the same five hues so they stay readable on a plum-black canvas (`#16121A`).
+
+PWA tokens live in `apps/pwa/src/app/tokens.css`. Display type is Fraunces; UI type is Plus Jakarta Sans.
+
+Layout uses an 8-point grid: spacing 8 / 16 / 24 / 32 / 40 / 48 / 64, with 4 as a half-step. Type scale is 12 / 14 / 16 / 20 / 24 / 32 / 40 / 48. Today and Routines use a full-bleed hero across the main column, with ambient sage, steel, and plum light behind the shell. Each screen keeps one dominant accent for atmosphere, active navigation, and the primary action.
+
 ## Component and interaction standards
 
 - Cards: consistent corner radius, subtle borders, deliberate elevation only when it improves hierarchy.

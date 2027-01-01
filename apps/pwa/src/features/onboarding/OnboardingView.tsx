@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
 import { callCloud, deviceLabel } from "@/lib/firebase/call";
 import { getFirebaseAuth } from "@/lib/firebase/config";
 import { localDb } from "@/lib/local/db";
@@ -47,16 +46,18 @@ export function OnboardingView() {
 
   return (
     <main className="onboarding">
-      <div className="brand"><div className="brand-mark"><Sparkles size={18} /></div>MyLife</div>
-      <div className="onboarding-card">
-        <div className="eyebrow">Your personal space</div>
-        <h1 className="page-title">One life. All your devices.</h1>
-        <p className="muted">Create your family space on the first device, then pair your other devices and invite one family member.</p>
-        <label>Your display name<input value={name} onChange={event => setName(event.target.value)} placeholder="Name" /></label>
-        <button className="primary-button wide" disabled={busy || !name.trim()} onClick={() => void createFamily()}>Create family workspace</button>
-        <div className="or">or pair this device</div>
-        <label>8-character pairing code<input value={pairCode} onChange={event => setPairCode(event.target.value.toUpperCase())} placeholder="ABCD2345" maxLength={8} /></label>
-        <button className="secondary-button wide" disabled={busy || pairCode.length !== 8} onClick={() => void joinFamily()}>Pair device / join family</button>
+      <div className="onboarding-inner">
+        <div className="brand"><span className="brand-mark">M</span><span className="brand-copy"><span className="brand-name">MyLife</span><span className="brand-meta">A warm place for your day</span></span></div>
+        <p className="eyebrow">Welcome</p>
+        <h1 className="large-title">Start with your name</h1>
+        <p className="onboarding-copy">Create a private family space on this device, or pair with a code from a device you already use.</p>
+        <div className="form-stack">
+          <label>Your name<input value={name} onChange={event => setName(event.target.value)} placeholder="Name" autoComplete="name" /></label>
+          <button className="primary-button wide capture-cta" type="button" disabled={busy || !name.trim()} onClick={() => void createFamily()}>Create family</button>
+          <div className="or">or pair this device</div>
+          <label>Pairing code<input value={pairCode} onChange={event => setPairCode(event.target.value.toUpperCase())} placeholder="ABCD2345" maxLength={8} autoCapitalize="characters" /></label>
+          <button className="secondary-button wide" type="button" disabled={busy || pairCode.length !== 8} onClick={() => void joinFamily()}>Pair device</button>
+        </div>
         {notice ? <NoticeBanner notice={notice} onDismiss={() => setNotice(null)} /> : null}
       </div>
     </main>

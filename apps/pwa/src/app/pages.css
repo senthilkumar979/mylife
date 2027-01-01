@@ -1,0 +1,90 @@
+.hero-card {
+  position: relative; overflow: hidden;
+  width: 100%; margin: 0 0 var(--space-4); padding: var(--space-6) max(var(--page-pad), calc((100% - var(--page-max)) / 2));
+  border-radius: 0; border: 0;
+  background:
+    radial-gradient(480px 240px at 12% 0%, color-mix(in srgb, var(--sage) 55%, transparent), transparent 70%),
+    radial-gradient(420px 220px at 92% 20%, color-mix(in srgb, #ffffff 28%, transparent), transparent 68%),
+    linear-gradient(135deg, var(--hero) 0%, var(--indigo) 58%, var(--hero-end) 100%);
+  color: var(--on-hero); box-shadow: none;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4); align-items: center;
+}
+.hero-copy-block { position: relative; z-index: 1; }
+.hero-kicker { margin: 0; color: var(--on-hero-muted); font-size: var(--type-caption); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.hero-title {
+  margin: var(--space-2) 0 0; max-width: 36rem; font-family: var(--font-display), Georgia, serif;
+  font-size: var(--type-hero); line-height: var(--leading-hero); letter-spacing: -.8px; font-weight: 600;
+}
+.hero-copy { margin: var(--space-2) 0 0; max-width: 36rem; color: var(--on-hero-muted); font-size: var(--type-body); }
+.hero-stats { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-4); }
+.hero-stat strong { display: block; font-family: var(--font-display), Georgia, serif; font-size: var(--type-section); letter-spacing: -.4px; font-weight: 600; line-height: var(--leading-section); }
+.hero-stat span { color: var(--on-hero-muted); font-size: var(--type-caption); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.hero-divider { width: 1px; height: 32px; background: color-mix(in srgb, var(--on-hero) 24%, transparent); }
+.hero-ring { position: relative; z-index: 1; }
+
+.today-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: var(--space-3); margin-bottom: var(--space-3); }
+.shortcut-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-3); }
+.shortcut-card, .summary-card, .book-card, .goal-card {
+  display: block; padding: var(--space-4); border-radius: var(--radius-card); background: var(--surface);
+  border: 1px solid var(--line); text-decoration: none; color: inherit; box-shadow: var(--shadow);
+  transition: transform var(--ease), border-color var(--ease), box-shadow var(--ease);
+}
+.shortcut-card:hover, .book-card:hover, .goal-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+.shortcut-card strong, .summary-card strong {
+  display: block; margin-top: var(--space-3); font-family: var(--font-display), Georgia, serif;
+  font-size: var(--type-title); letter-spacing: -.4px; font-weight: 600; line-height: var(--leading-title);
+}
+.shortcut-card > span:last-of-type, .summary-card > span:not(.icon-tile) { display: block; margin-top: var(--space-1); color: var(--muted); font-size: var(--type-small); }
+.shortcut-card .icon-tile, .summary-card .icon-tile, .book-card .icon-tile { display: grid; margin-top: 0; }
+.summary-grid, .book-grid, .goal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin-bottom: var(--space-3); }
+.shortcut-card.tone-sage { background: linear-gradient(180deg, var(--sage-soft), var(--surface) 58%); }
+.shortcut-card.tone-fern { background: linear-gradient(180deg, var(--fern-soft), var(--surface) 58%); }
+.shortcut-card.tone-steel { background: linear-gradient(180deg, var(--steel-soft), var(--surface) 58%); }
+.shortcut-card.tone-indigo { background: linear-gradient(180deg, var(--indigo-soft), var(--surface) 58%); }
+.shortcut-card.tone-plum { background: linear-gradient(180deg, var(--plum-soft), var(--surface) 58%); }
+.summary-card.tone-sage { background: linear-gradient(180deg, var(--sage-soft), var(--surface) 62%); }
+.summary-card.tone-fern { background: linear-gradient(180deg, var(--fern-soft), var(--surface) 62%); }
+
+.book-card { position: relative; padding-left: var(--space-4); }
+.book-card::before {
+  content: ""; position: absolute; left: 0; top: var(--space-3); bottom: var(--space-3); width: 8px; border-radius: 999px;
+  background: linear-gradient(180deg, var(--steel), var(--indigo));
+}
+.goal-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+.goal-card .progress-ring { width: 80px; height: 80px; }
+.goal-card .progress-ring svg { width: 80px; height: 80px; }
+.goal-card .ring-center strong { font-size: var(--type-body); }
+.goal-card .ring-track { stroke: var(--plum-soft); }
+.goal-card .ring-fill { stroke: var(--plum); }
+.goal-card .ring-center span { color: var(--muted); }
+.goal-copy { min-width: 0; }
+
+.week-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); margin-bottom: var(--space-3); }
+.week-day {
+  min-height: 64px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--muted);
+  display: grid; justify-items: center; align-content: center; gap: var(--space-1); box-shadow: var(--shadow);
+}
+.week-day .dow { font-size: var(--type-caption); font-weight: 800; }
+.week-day .dom { font-size: var(--type-body); font-weight: 800; color: var(--ink); }
+.week-day.selected { background: var(--sage); color: var(--on-sage); border-color: var(--sage); box-shadow: 0 8px 16px color-mix(in srgb, var(--sage) 28%, transparent); }
+.week-day.selected .dom, .week-day.selected .dow { color: var(--on-sage); }
+
+.journal-paper {
+  background: linear-gradient(180deg, var(--plum-soft), var(--surface));
+  border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow); padding: var(--space-2);
+}
+.journal-body textarea { min-height: 112px; background: transparent; border-color: transparent; }
+.journal-body textarea:focus { background: var(--surface); }
+.money-in { color: var(--sage-text); }
+.money-out { color: var(--plum-text); }
+.settings-note { margin-top: var(--space-3); }
+
+@media (max-width: 860px) {
+  .today-grid, .shortcut-grid, .summary-grid, .book-grid, .goal-grid { grid-template-columns: 1fr; }
+  .hero-card { grid-template-columns: 1fr; padding: var(--space-5) var(--page-pad); }
+  .goal-card { grid-template-columns: auto minmax(0, 1fr); }
+}
+
+@media (min-width: 861px) and (max-width: 1100px) {
+  .shortcut-grid, .summary-grid, .book-grid, .goal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

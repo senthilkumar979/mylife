@@ -1,4 +1,4 @@
-const CACHE_NAME = "mylife-pwa-v3";
+const CACHE_NAME = "mylife-pwa-v15";
 const APP_SHELL = ["/", "/today", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", event => {
@@ -25,13 +25,13 @@ self.addEventListener("fetch", event => {
     return;
   }
   if (["script", "style", "image", "font"].includes(request.destination)) {
-    event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
+    event.respondWith(fetch(request).then(response => {
       if (response.ok) {
         const copy = response.clone();
         void caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
       }
       return response;
-    })));
+    }).catch(() => caches.match(request)));
   }
 });
 

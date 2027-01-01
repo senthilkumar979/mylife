@@ -1,77 +1,69 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { Check, ClipboardList, Inbox } from "lucide-react";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { ScopeSwitch } from "@/components/ui/ScopeSwitch";
+import { Group } from "@/components/ui/Group";
+import { CheckButton } from "@/components/ui/CheckButton";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { TodayHero } from "@/features/today/TodayHero";
+import { TodayLifeTiles } from "@/features/today/TodayLifeTiles";
+import { useCapture } from "@/features/capture/CaptureProvider";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { formatLongDate, isDueTodayOrOverdue, isoNow, todayLocalDate } from "@/lib/dates";
-import { boolOf, recordsOfKind, textOf } from "@/lib/records/query";
+import { greetingForHour } from "@/lib/greeting";
+import { boolOf, numberOf, portableRecords, portableValue, recordsOfKind, textOf } from "@/lib/records/query";
 import { dueRoutines, isCompletedOn } from "@/lib/routines/progress";
+import { toggleRoutineCompletion } from "@/lib/routines/toggle";
 
 export function TodayView() {
-  const { records, reminders, save, scope, setScope, online, pendingCount } = useWorkspace();
-  const [capture, setCapture] = useState("");
+  const { profile, records, reminders, save, remove } = useWorkspace();
+  const { openCapture } = useCapture();
   const today = todayLocalDate();
   const tasks = recordsOfKind(records, "task").filter(item => !boolOf(item.data.isCompleted) && isDueTodayOrOverdue(item.data.dueDate ?? today, today));
   const routines = dueRoutines(records, today);
   const done = routines.filter(item => isCompletedOn(records, item, today)).length;
   const inbox = recordsOfKind(records, "capture").filter(item => (item.data.status ?? "inbox") === "inbox");
   const upcoming = reminders.filter(item => item.status === "pending").sort((a, b) => a.dueAtMs - b.dueAtMs).slice(0, 4);
-
-  async function addCapture() {
-    if (!capture.trim()) return;
-    await save({ kind: "capture", scope, data: { content: capture.trim(), status: "inbox", capturedAt: isoNow(), type: "idea" } });
-    setCapture("");
-  }
+  const goals = portableRecords(records, "personalMilestones").slice(0, 2);
 
   return (
     <>
-      <PageHeader eyebrow={formatLongDate()} title="Your day, in focus." />
-      <section className="hero">
-        <div className="eyebrow" style={{ color: "#c7c8d9" }}>Daily overview</div>
-        <div className="hero-title">Make today count.</div>
-        <div className="hero-sub">{online ? (pendingCount ? `${pendingCount} changes waiting to sync` : "Local data is in sync") : "Offline · showing this device"}</div>
-        <div className="stat-row">
-          <div className="stat"><div className="stat-icon"><Check size={15} /></div><div><div className="stat-value">{done}/{routines.length}</div><div className="stat-label">Routines complete</div></div></div>
-          <div className="stat"><div className="stat-icon"><ClipboardList size={15} /></div><div><div className="stat-value">{tasks.length}</div><div className="stat-label">Tasks due</div></div></div>
-          <div className="stat"><div className="stat-icon"><Inbox size={15} /></div><div><div className="stat-value">{inbox.length}</div><div className="stat-label">Inbox</div></div></div>
-        </div>
-      </section>
-      <div className="dashboard-grid" style={{ marginTop: 18 }}>
-        <div className="stack">
-          <section className="panel panel-pad">
-            <div className="section-head"><h2 className="section-title">Routines today</h2><Link href="/routines">Open</Link></div>
-            {routines.length === 0 ? <EmptyState title="No routines scheduled today." action="Add a routine to start a daily rhythm." /> : (
-              <div className="list">{routines.map(item => <div className="row" key={item.id}><div className="row-main"><div className="row-title">{textOf(item.data.name, "Routine")}</div><div className="row-meta">{isCompletedOn(records, item, today) ? "Complete" : "Still open"}</div></div></div>)}</div>
-            )}
-          </section>
-          <section className="panel panel-pad">
-            <div className="section-head"><h2 className="section-title">Tasks due today</h2><Link href="/tasks">Open</Link></div>
-            {tasks.length === 0 ? <EmptyState title="Nothing due today." /> : (
-              <div className="list">{tasks.map(item => <div className="row" key={item.id}><div className="row-main"><div className="row-title">{textOf(item.data.title, "Task")}</div><div className="row-meta">{textOf(item.data.dueDate, "Today")}</div></div></div>)}</div>
-            )}
-          </section>
-        </div>
-        <div className="stack">
-          <section className="panel panel-pad">
-            <div className="section-head"><h2 className="section-title">Quick capture</h2></div>
-            <ScopeSwitch scope={scope} onChange={setScope} />
-            <form className="quick-add" onSubmit={event => { event.preventDefault(); void addCapture(); }}>
-              <input value={capture} onChange={event => setCapture(event.target.value)} placeholder="Capture a thought…" aria-label="Capture a thought" />
-              <button className="primary-button" type="submit" disabled={!capture.trim()}>Save</button>
-            </form>
-          </section>
-          <section className="panel panel-pad">
-            <div className="section-head"><h2 className="section-title">Upcoming reminders</h2><Link href="/reminders">Open</Link></div>
-            {upcoming.length === 0 ? <EmptyState title="No upcoming reminders." /> : (
-              <div className="list">{upcoming.map(item => <div className="row" key={item.id}><div className="row-main"><div className="row-title">{item.title}</div><div className="row-meta">{new Date(item.dueAtMs).toLocaleString()}</div></div></div>)}</div>
-            )}
-          </section>
-        </div>
+      <TodayHero date={formatLongDate()} greeting={`${greetingForHour(new Date().getHours())}${profile ? `, ${profile.displayName}` : ""}.`} done={done} total={routines.length} taskCount={tasks.length} />
+      <div className="today-grid">
+        <Group title="Due today" tone="indigo" action={<Link className="text-button" href="/tasks">Tasks</Link>}>
+          {tasks.length === 0 ? <EmptyState title="Nothing due" action="Tasks for today will land here." /> : tasks.map(item => {
+            const due = textOf(item.data.dueDate);
+            const overdue = Boolean(due && due < today);
+            return (
+              <div className="row" key={item.id}>
+                <CheckButton done={false} label={`Complete ${textOf(item.data.title, "task")}`} onToggle={() => void save({ id: item.remoteId, kind: "task", scope: item.scope, data: { ...item.data, isCompleted: true, completedAt: isoNow(), updatedAt: isoNow() } })} />
+                <div className="row-main"><div className="row-title">{textOf(item.data.title, "Task")}</div><div className="row-meta">{due || "No date"} · {textOf(item.data.priority, "normal")}</div></div>
+                <span className={`badge ${overdue ? "fern" : due ? "steel" : ""}`}>{!due ? "Anytime" : overdue ? "Overdue" : "Today"}</span>
+              </div>
+            );
+          })}
+        </Group>
+        <Group title="Routines" tone="sage" action={<Link className="text-button" href="/routines">All</Link>}>
+          {routines.length === 0 ? <EmptyState title="No routines today" action="Add a rhythm you want to keep." cta={<Link className="text-button" href="/routines">Add a routine</Link>} /> : routines.map(item => {
+            const complete = isCompletedOn(records, item, today);
+            return (
+              <div className="row" key={item.id}>
+                <CheckButton done={complete} label={`${complete ? "Undo" : "Complete"} ${textOf(item.data.name, "routine")}`} onToggle={() => void toggleRoutineCompletion({ records, routine: item, localDate: today, save, remove })} />
+                <div className="row-main"><div className={`row-title ${complete ? "done-text" : ""}`}>{textOf(item.data.name, "Routine")}</div></div>
+                <span className={`badge ${complete ? "sage" : "indigo"}`}>{complete ? "Done" : "Due"}</span>
+              </div>
+            );
+          })}
+        </Group>
       </div>
+      {goals.length > 0 ? <Group title="Goals" tone="plum" action={<Link className="text-button" href="/goals">All</Link>}>{goals.map(item => { const value = portableValue(item); const progress = numberOf(value.progress); const target = numberOf(value.target, 100) || 100; return <div className="row" key={item.id}><div className="row-main"><div className="row-title">{textOf(value.title, "Goal")}</div><div className="row-meta">{progress}/{target}</div><ProgressBar value={(progress / target) * 100} label={`${textOf(value.title, "Goal")} progress`} tone="plum" /></div></div>; })}</Group> : null}
+      <TodayLifeTiles />
+      {inbox.length > 0 ? <Group title="On your mind" tone="steel" action={<Link className="text-button" href="/inbox">See all</Link>}>{inbox.slice(0, 3).map(item => <div className="row" key={item.id}><div className="row-main"><div className="row-title">{textOf(item.data.content)}</div><div className="row-meta">{item.scope}</div></div></div>)}</Group> : <Group title="On your mind" tone="steel"><EmptyState title="A clear mind starts here." action="Capture a thought before it fades." cta={<button className="text-button" type="button" onClick={openCapture}>Capture something</button>} /></Group>}
+      <Group title="Reminders" tone="fern" action={<Link className="text-button" href="/reminders">All</Link>}>
+        {upcoming.length === 0 ? <EmptyState title="No upcoming reminders" /> : upcoming.map(item => (
+          <div className="row" key={item.id}><div className="row-main"><div className="row-title">{item.title}</div><div className="row-meta">{new Date(item.dueAtMs).toLocaleString()}</div></div></div>
+        ))}
+      </Group>
     </>
   );
 }

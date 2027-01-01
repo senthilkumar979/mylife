@@ -1,12 +1,25 @@
 import type { Metadata, Viewport } from "next";
+import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import { Providers } from "@/app/providers";
 import { WorkspaceProvider } from "@/features/workspace/WorkspaceProvider";
 import { AppGate } from "@/features/workspace/AppGate";
 import "./globals.css";
 
+const display = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap"
+});
+
+const ui = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-ui",
+  display: "swap"
+});
+
 export const metadata: Metadata = {
   title: "MyLife",
-  description: "A calm, personal space for routines, tasks and ideas.",
+  description: "A warm, personal space for routines, tasks, captures, and the rest of your day.",
   applicationName: "MyLife",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "MyLife" },
@@ -21,12 +34,12 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#20233D" }, { media: "(prefers-color-scheme: dark)", color: "#12131F" }]
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#F3F6F4" }, { media: "(prefers-color-scheme: dark)", color: "#16121A" }]
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${display.variable} ${ui.variable}`}>
       <body>
         <Providers>
           <WorkspaceProvider>

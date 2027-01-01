@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="120" fill="#20233D"/><path d="M256 82c15 79 48 112 127 127-79 15-112 48-127 127-15-79-48-112-127-127 79-15 112-48 127-127Z" fill="#B7A8FF"/><circle cx="365" cy="365" r="44" fill="#F16B73"/><circle cx="146" cy="367" r="24" fill="#29A889"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#41658A"/>
+      <stop offset="55%" stop-color="#414073"/>
+      <stop offset="100%" stop-color="#4C3957"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="120" fill="url(#bg)"/>
+  <path d="M256 86c16 82 50 116 132 132-82 16-116 50-132 132-16-82-50-116-132-132 82-16 116-50 132-132Z" fill="#F7F4F8"/>
+  <circle cx="368" cy="368" r="42" fill="#79B473"/>
+  <circle cx="148" cy="370" r="24" fill="#70A37F"/>
+</svg>

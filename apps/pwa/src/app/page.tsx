@@ -16,5 +16,5 @@ export default function HomePage() {
     const hash = window.location.hash.replace("#", "");
     router.replace(hashRoutes[hash] ?? "/today");
   }, [router]);
-  return <main className="main-content"><div className="panel panel-pad">Opening MyLife…</div></main>;
+  return <main className="boot"><p>Opening MyLife…</p></main>;
 }
