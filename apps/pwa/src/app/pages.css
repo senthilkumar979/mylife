@@ -139,3 +139,64 @@
 @media (prefers-reduced-motion: reduce) {
   .module-page * { scroll-behavior: auto; }
 }
+
+
+/* Personal spaces — goals, reading, finance, notes and journal. */
+.module-page--goals .goal-card,
+.module-page--reading .book-card {
+  min-width: 0;
+  align-items: start;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--surface) 92%, var(--plum-soft)), var(--surface) 58%);
+}
+.module-page--goals .goal-card { padding: clamp(16px, 2.4vw, 22px); }
+.module-page--goals .goal-copy { display: grid; gap: var(--space-2); }
+.module-page--goals .goal-copy .row-title { font-family: var(--font-display), Georgia, serif; font-size: var(--type-title); }
+.module-page--goals .goal-copy select { width: 100%; min-height: 42px; }
+.module-page--goals .card-actions { align-items: center; flex-wrap: wrap; }
+.module-page--reading .book-card {
+  display: grid; align-content: start; gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + 5px);
+}
+.module-page--reading .book-card .card-title { font-family: var(--font-display), Georgia, serif; font-size: var(--type-title); }
+.module-page--reading .book-card .card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.module-page--reading .pages-input { width: 76px; min-height: 40px; }
+.module-page--finance .summary-grid { margin-bottom: var(--space-4); }
+.module-page--finance .summary-card { min-width: 0; padding: clamp(16px, 2.5vw, 24px); }
+.module-page--finance .summary-card strong { font-size: clamp(1.35rem, 3vw, 2rem); overflow-wrap: anywhere; }
+.module-page--finance .row { align-items: center; padding-block: 15px; }
+.module-page--finance .row-title { font-variant-numeric: tabular-nums; }
+.module-page--notes .search-field {
+  width: 100%; min-height: 46px; padding: 0 15px; border: 1px solid var(--line);
+  border-radius: var(--radius-control); background: var(--surface); color: var(--ink);
+  box-shadow: var(--shadow); font: inherit;
+}
+.module-page--notes .search-field:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.module-page--notes .row { align-items: start; padding-block: 15px; }
+.module-page--notes .row-main { min-width: 0; }
+.module-page--notes .row-meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: pre-wrap; line-height: 1.5; }
+.module-page--journal { gap: var(--space-4); }
+.module-page--journal .journal-paper { padding: clamp(8px, 1.8vw, 16px); }
+.module-page--journal .journal-body { gap: var(--space-3); padding: clamp(12px, 2.4vw, 24px); }
+.module-page--journal .journal-body label { gap: 8px; font-family: var(--font-display), Georgia, serif; font-size: var(--type-body); }
+.module-page--journal .journal-body textarea {
+  min-height: 118px; padding: 13px 14px; border: 1px solid color-mix(in srgb, var(--plum) 18%, var(--line));
+  border-radius: var(--radius-control); background: color-mix(in srgb, var(--surface) 74%, transparent);
+  font-family: var(--font-body), sans-serif; font-size: var(--type-body); line-height: 1.6;
+}
+.module-page--journal .journal-body textarea:focus-visible { outline: 2px solid var(--plum); outline-offset: 2px; background: var(--surface); }
+.module-page--journal .row { align-items: start; padding-block: 15px; }
+.module-page--journal .row-meta { white-space: pre-wrap; line-height: 1.5; }
+.module-page--goals button:focus-visible,
+.module-page--reading button:focus-visible,
+.module-page--finance button:focus-visible,
+.module-page--notes button:focus-visible,
+.module-page--journal button:focus-visible { outline: 2px solid var(--sage); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .module-page--goals .goal-card { grid-template-columns: 64px minmax(0, 1fr); gap: var(--space-3); }
+  .module-page--goals .goal-card .progress-ring,
+  .module-page--goals .goal-card .progress-ring svg { width: 64px; height: 64px; }
+  .module-page--finance .summary-grid { grid-template-columns: 1fr; }
+  .module-page--notes .row { flex-wrap: wrap; }
+  .module-page--notes .row-main { flex-basis: 100%; }
+}
