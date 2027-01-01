@@ -51,12 +51,12 @@
   --space-8: 64px;
   --type-caption: 0.75rem;
   --type-small: 0.875rem;
-  --type-body: 1rem;
-  --type-title: 1.25rem;
-  --type-section: 1.5rem;
+  --type-body: 0.875rem;
+  --type-title: 1rem;
+  --type-section: 1.25rem;
   --type-page: clamp(2rem, 3.2vw, 2.25rem);
   --type-display: 2.5rem;
-  --type-hero: clamp(2.5rem, 4.5vw, 3rem);
+  --type-hero: clamp(2rem, 4.5vw, 2.5rem);
   --leading-caption: 1rem;
   --leading-small: 1.25rem;
   --leading-body: 1.5rem;
