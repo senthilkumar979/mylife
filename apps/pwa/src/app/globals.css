@@ -3,6 +3,7 @@
 @import "./shell.css";
 @import "./components.css";
 @import "./pages.css";
+@import "./crm.css";
 
 * { box-sizing: border-box; }
 html, body { min-height: 100%; }

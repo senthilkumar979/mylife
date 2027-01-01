@@ -52,10 +52,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className={`app-shell ${collapsed ? "collapsed" : ""}`} data-accent={accentForPath(pathname)}>
-      <div className="ambient" aria-hidden="true">
-        <span className="ambient-orb sage" />
-        <span className="ambient-orb steel" />
-      </div>
       <Sidebar pathname={pathname} displayName={profile.displayName} syncLabel={syncLabel} inboxCount={inboxCount} collapsed={collapsed} onToggle={toggleSidebar} />
       <main className="main-content">
         <div className="topbar">

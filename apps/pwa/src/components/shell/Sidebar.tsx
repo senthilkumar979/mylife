@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { accountNav, lifeNav, primaryNav, type NavItem } from "@/components/shell/nav";
-import { formatLongDate } from "@/lib/dates";
-import { greetingForHour } from "@/lib/greeting";
 
 interface SidebarProps {
   pathname: string;
@@ -27,7 +25,6 @@ function NavLink({ item, active, count }: { item: NavItem; active: boolean; coun
 
 export function Sidebar({ pathname, displayName, syncLabel, inboxCount, collapsed, onToggle }: SidebarProps) {
   const isActive = (href: string) => pathname === href;
-  const hello = greetingForHour(new Date().getHours());
 
   return (
     <aside className="sidebar">
@@ -35,13 +32,9 @@ export function Sidebar({ pathname, displayName, syncLabel, inboxCount, collapse
         <span className="brand-mark">M</span>
         <span className="brand-copy">
           <span className="brand-name">MyLife</span>
-          <span className="brand-meta">Your day, in colour</span>
+          <span className="brand-meta">Personal workspace</span>
         </span>
       </Link>
-      <div className="sidebar-hello">
-        <p className="sidebar-kicker">{formatLongDate()}</p>
-        <h2>{hello}.</h2>
-      </div>
       <nav className="nav-group" aria-label="Daily">
         <div className="nav-label">Today</div>
         {primaryNav.map(item => <NavLink key={item.href} item={item} active={isActive(item.href)} count={item.href === "/inbox" ? inboxCount : undefined} />)}
